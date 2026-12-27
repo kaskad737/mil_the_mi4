@@ -1,0 +1,24 @@
+GeometryTemplate.setSubGeometryLodDistance 0 0 15
+GeometryTemplate.setSubGeometryLodDistance 0 1 40
+GeometryTemplate.setSubGeometryLodDistance 1 0 15
+GeometryTemplate.setSubGeometryLodDistance 1 1 40
+GeometryTemplate.compressVertexData 1
+GeometryTemplate.maxTextureRepeat 16
+ObjectTemplate.activeSafe Rotor mil_the_mi4_tailrotor
+ObjectTemplate.setNetworkableInfo BasicInfo
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.castsDynamicShadow 1
+ObjectTemplate.cullRadiusScale 6
+ObjectTemplate.geometry mil_the_mi4_tailrotor
+ObjectTemplate.setCollisionMesh mil_the_mi4_tailrotor
+ObjectTemplate.mapMaterial 0 col_heli_engine 31
+ObjectTemplate.floaterMod 0
+ObjectTemplate.hasMobilePhysics 0
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType Mesh
+ObjectTemplate.changeLodAt 0.3
+ObjectTemplate.tolerance 3.05175e-006
+ObjectTemplate.rotationSpeedMod 0.45
+ObjectTemplate.rotationSpeedModBlur -0.1
+ObjectTemplate.rotationAxle 1
+ObjectTemplate.engineName mil_the_mi4_TailEngine

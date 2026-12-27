@@ -1,0 +1,99 @@
+rem *** Generated with Bf2Editor.exe [created: 2005/1/17 16:47]
+ObjectTemplate.activeSafe GenericFireArm mil_the_mi4_supplydrop
+ObjectTemplate.saveInSeparateFile 1
+rem ---BeginComp:WeaponHud ---
+ObjectTemplate.createComponent WeaponHud
+ObjectTemplate.weaponHud.hudName "Light Supply Crate"
+ObjectTemplate.weaponHud.guiIndex 0
+ObjectTemplate.weaponHud.altGuiIndex 0
+ObjectTemplate.weaponHud.showClips 1
+ObjectTemplate.weaponHud.displaySelectOnActivation 0
+rem ---EndComp ---
+rem ---BeginComp:SingleFireComp ---
+ObjectTemplate.createComponent SingleFireComp
+ObjectTemplate.fire.roundsPerMinute 300
+ObjectTemplate.fire.fireInput PIAltFire
+ObjectTemplate.fire.addFireRate 1
+ObjectTemplate.fire.burstSize 1
+ObjectTemplate.fire.maxProjectilesInWorld 10
+rem ---EndComp ---
+rem ---BeginComp:DefaultAmmoComp ---
+ObjectTemplate.createComponent DefaultAmmoComp
+ObjectTemplate.ammo.nrOfMags 1
+ObjectTemplate.ammo.magSize 1
+ObjectTemplate.ammo.reloadTime 1
+ObjectTemplate.ammo.minimumTimeUntilReload 1
+ObjectTemplate.ammo.autoReload 1
+ObjectTemplate.ammo.reloadWithoutPlayer 1
+include ../../../weapons/common/ammousage.con "supply" "helilight"
+rem ---EndComp ---
+rem ---BeginComp:SimpleDeviationComp ---
+ObjectTemplate.createComponent SimpleDeviationComp
+ObjectTemplate.deviation.minDev 5
+rem ---EndComp ---
+rem ---BeginComp:DefaultSoundComp ---
+ObjectTemplate.createComponent DefaultSoundComp
+rem ---EndComp ---
+ObjectTemplate.gravityModifier 0.5
+ObjectTemplate.floaterMod 0
+ObjectTemplate.hasMobilePhysics 0
+rem -------------------------------------
+ObjectTemplate.addTemplate S_mil_the_mi4_supplydrop_Fire1P
+ObjectTemplate.addTemplate S_mil_the_mi4_supplydrop_Fire1P_Outdoor
+ObjectTemplate.addTemplate S_mil_the_mi4_supplydrop_Fire3P
+ObjectTemplate.addTemplate S_mil_the_mi4_supplydrop_BoltClick
+ObjectTemplate.addTemplate S_mil_the_mi4_supplydrop_TriggerClick
+ObjectTemplate.addTemplate S_mil_the_mi4_supplydrop_SwitchFireRate
+ObjectTemplate.addTemplate S_mil_the_mi4_supplydrop_Reload1P
+ObjectTemplate.addTemplate S_mil_the_mi4_supplydrop_Reload3P
+ObjectTemplate.addTemplate S_mil_the_mi4_supplydrop_Deploy1P
+ObjectTemplate.addTemplate S_mil_the_mi4_supplydrop_Deploy3P
+ObjectTemplate.addTemplate S_mil_the_mi4_supplydrop_Zoom
+rem -------------------------------------
+ObjectTemplate.projectileTemplate light_supply_crate_mil
+ObjectTemplate.keepProjectiles 1200
+ObjectTemplate.velocity 10
+ObjectTemplate.ItemIndex 1
+
+ObjectTemplate.activeSafe Sound S_mil_the_mi4_supplydrop_Fire1P
+ObjectTemplate.lowSamples 2147483647
+ObjectTemplate.mediumSamples 2147483647
+ObjectTemplate.soundFilename "objects/vehicles/xpak_vehicles/xpak_forklift/sounds/forklift_idle.wav"
+ObjectTemplate.loopCount 1
+ObjectTemplate.is3dSound 0
+ObjectTemplate.stopType 1
+ObjectTemplate.volume 0.42
+ObjectTemplate.pitch 1
+ObjectTemplate.pan 0.5
+ObjectTemplate.reverbLevel 1
+ObjectTemplate.position 0/0/-1.57456
+
+ObjectTemplate.activeSafe Sound S_mil_the_mi4_supplydrop_Fire1P_Outdoor
+
+ObjectTemplate.activeSafe Sound S_mil_the_mi4_supplydrop_Fire3P
+ObjectTemplate.soundFilename "objects/vehicles/xpak_vehicles/xpak_forklift/sounds/forklift_idle.wav"
+ObjectTemplate.loopCount 0
+ObjectTemplate.is3dSound 1
+ObjectTemplate.stopType 1
+ObjectTemplate.volume 0.42
+ObjectTemplate.pitch 1
+ObjectTemplate.reverbLevel 1
+ObjectTemplate.minDistance 3
+ObjectTemplate.halfVolumeDistance 10
+
+ObjectTemplate.activeSafe Sound S_mil_the_mi4_supplydrop_BoltClick
+
+ObjectTemplate.activeSafe Sound S_mil_the_mi4_supplydrop_TriggerClick
+
+ObjectTemplate.activeSafe Sound S_mil_the_mi4_supplydrop_SwitchFireRate
+
+ObjectTemplate.activeSafe Sound S_mil_the_mi4_supplydrop_Reload1P
+
+ObjectTemplate.activeSafe Sound S_mil_the_mi4_supplydrop_Reload3P
+
+ObjectTemplate.activeSafe Sound S_mil_the_mi4_supplydrop_Deploy1P
+
+ObjectTemplate.activeSafe Sound S_mil_the_mi4_supplydrop_Deploy3P
+
+ObjectTemplate.activeSafe Sound S_mil_the_mi4_supplydrop_Zoom
+

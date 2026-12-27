@@ -1,0 +1,4 @@
+ObjectTemplate.create Bundle mil_the_mi4_passengers
+ObjectTemplate.saveInSeparateFile 1
+
+include mil_the_mi4_passengers.tweak

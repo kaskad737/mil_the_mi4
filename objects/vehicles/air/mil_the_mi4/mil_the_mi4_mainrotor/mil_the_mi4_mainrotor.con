@@ -1,0 +1,12 @@
+GeometryTemplate.create BundledMesh mil_the_mi4_mainrotor
+CollisionManager.createTemplate mil_the_mi4_mainrotor
+
+ObjectTemplate.create Rotor mil_the_mi4_mainrotor
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.collisionMesh mil_the_mi4_mainrotor
+ObjectTemplate.mapMaterial 0 col_heli_engine 0
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType 3
+ObjectTemplate.geometry mil_the_mi4_mainrotor
+
+include mil_the_mi4_mainrotor.tweak

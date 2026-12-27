@@ -1,0 +1,75 @@
+"""Ничего не торчит и не висит. Читает готовые файлы. python3 mil_the_mi4/tools/stick.py"""
+from concurrent.futures import ProcessPoolExecutor
+import numpy as np
+import conf, model as M, preview as V
+from bake import OFF
+from holes import near, norm, A, raster
+
+
+def first(soup, eye, at, W=600, H=450, fov=70):
+    """Какой материал виден первым в каждой точке (изнанка не видна) и где это в пространстве."""
+    eye, at = A(*eye), A(*at); f = norm(at - eye); r = norm(np.cross(A(0, 1, 0), f)); u = np.cross(f, r); s = H / 2 / np.tan(np.radians(fov / 2)); Z = np.full((H, W), 1e30); K = np.zeros((H, W), int)
+    for n, (k, P, N, UV) in enumerate(soup):
+        P, _, _ = near(P, N, UV, eye, f)
+        if not len(P): continue
+        d = P - eye; q = (np.einsum("ij,ij->i", np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), -d[:, 0]) > 0) | (k == "glass")
+        if not q.any(): continue
+        c = np.maximum(d @ f, .01)[q]; i, _, z = raster(np.stack([W / 2 + s * (d @ r)[q] / c, H / 2 - s * (d @ u)[q] / c, -1 / c], 2), W, H); b = (i >= 0) & (z < Z - 1e-9); Z[b] = z[b]; K[b] = {"ext": 1, "int": 2, "pit": 2, "glass": 3, "disk": 4, "gun": 1}[k]
+    y, x = np.nonzero(K); dep = 1 / -Z[y, x]; X = eye + dep[:, None] * (f + ((x - W / 2) / s)[:, None] * r - ((y - H / 2) / s)[:, None] * u); return K, (y, x), X
+
+
+def job(a):
+    n, bad, *q = a; K, (y, x), X = first(*q); b = K[y, x] == bad
+    if bad == 1: b &= ~((X[:, 0] < -.75) & (X[:, 2] < -1.0) & (X[:, 2] > -2.4))      # станок пулемёта и косяк двери - не обшивка
+    return n, int(b.sum()), X[b].mean(0).round(2).tolist() if b.any() else None
+
+
+def parts(soup):
+    """Отдельные куски сетки: склейка вершин по положению."""
+    T = np.concatenate([x[1] for x in soup]); q = np.round(T.reshape(-1, 3) / .0015).astype(int); _, inv = np.unique(q, axis=0, return_inverse=True); inv = inv.reshape(-1, 3); p = np.arange(inv.max() + 1)
+    while True:
+        m = p[inv].min(1); o = p.copy()
+        for c in range(3): np.minimum.at(p, inv[:, c], m)
+        p = p[p]
+        if (o == p).all(): break
+    return T, p[inv[:, 0]]
+
+
+def floating(T, L, cell=.02):
+    """Куски, не касающиеся ничего другого (зазор больше примерно 2 см)."""
+    pts, own = [], []
+    for t, l in zip(T, L):
+        n = int(max(np.linalg.norm(t[1] - t[0]), np.linalg.norm(t[2] - t[0]), np.linalg.norm(t[2] - t[1])) / (cell * .8)) + 1; a, b = np.meshgrid(np.arange(n + 1), np.arange(n + 1)); k = a + b <= n; a, b = a[k] / n, b[k] / n
+        pts.append(t[0] + a[:, None] * (t[1] - t[0]) + b[:, None] * (t[2] - t[0])); own.append(np.full(len(a), l))
+    P = np.concatenate(pts); O = np.concatenate(own); g = np.floor((P - P.min(0)) / cell).astype(np.int64) + 1; D = g.max(0) + 3; key = g[:, 0] * D[1] * D[2] + g[:, 1] * D[2] + g[:, 2]
+    u = np.unique(np.stack([key, O], 1), axis=0); root = {l: l for l in np.unique(L)}
+    def f(x):
+        while root[x] != x: x = root[x]
+        return x
+    for dx in (0, 1):
+        for dy in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                s = u[:, 0] + dx * D[1] * D[2] + dy * D[2] + dz; i = np.searchsorted(u[:, 0], s)
+                for e in range(3):
+                    j = np.minimum(i + e, len(u) - 1); h = (u[j, 0] == s) & (u[j, 1] != u[:, 1])
+                    for a, b in np.unique(np.stack([u[h, 1], u[j[h], 1]], 1), axis=0): root[f(a)] = f(b)
+    big = f(L[np.argmax(np.bincount(L)[L])]); return [(T[L == l].reshape(-1, 3).min(0).round(2).tolist(), T[L == l].reshape(-1, 3).max(0).round(2).tolist()) for l in root if f(l) != big]
+
+
+if __name__ == "__main__":
+    b, r, t, tex, gun = V.scene(); J = []
+    q = [(-1.0, -.72, -1.18), (-1.0, .74, -1.18), (-1.0, .74, -2.2), (-1.0, -.72, -2.2)]; q3 = [(-1.0, -.72, -1.1), (-1.0, -.72, -2.3), (-.3, -.86, -2.3), (-.3, -.86, -1.1)]; Q = np.array([[p[0], p[1], p[2]] for p in (q, q3)] + [[p[0], p[2], p[3]] for p in (q, q3)], float); door = [("glass", Q, Q * 0, Q[..., :2] * 0)]
+    for l in (0, 1):
+        s = V.soup(b, 1, l, OFF) + door
+        for y in range(0, 360, 15):
+            for h in (-2.5, .6, 4): a = np.radians(y); J.append((f"салон наружу, LOD{l}, {y}/{h}", 2, s, (6 * np.sin(a), h, 6 * np.cos(a) - .3), (0, .3, .2)))
+    q2 = [(-1.25, -1.6, -.4), (-1.25, 1.2, -.4), (-1.25, 1.2, -9.), (-1.25, -1.6, -9.)]; w2 = [(-1.25, -1.6, -.4), (-1.25, -1.6, -9.), (-.7, -1.6, -9.), (-.7, -1.6, -.4)]; Q = np.array([[p[0], p[1], p[2]] for p in (q, w2)] + [[p[0], p[2], p[3]] for p in (q, w2)], float); d2 = [("glass", Q, Q * 0, Q[..., :2] * 0)]
+    for n, l, e in (("пилот", 0, conf.EYE), ("второй пилот", 0, (.47, 1.69, 1.07)), ("пассажир Л", 1, V.px(1)), ("пассажир П", 1, V.px(6))):
+        s = V.soup(b, 0, l, OFF) + d2
+        for y in range(0, 360, 45):
+            for p in (-55, 0, 45): a, c = np.radians(y), np.radians(p); J.append((f"обшивка внутрь, {n}, {y}/{p}", 1, s, e, tuple(A(*e) + [np.sin(a) * np.cos(c), np.sin(c), np.cos(a) * np.cos(c)])))
+    with ProcessPoolExecutor(6) as ex: R = list(ex.map(job, J, chunksize=8))
+    for g in ("салон наружу, LOD0", "салон наружу, LOD1", "обшивка внутрь, пилот", "обшивка внутрь, второй", "обшивка внутрь, пассажир Л", "обшивка внутрь, пассажир П"):
+        k = [x for x in R if x[0].startswith(g)]; print(g, "точек:", sum(x[1] for x in k), sorted(k, key=lambda x: -x[1])[:3])
+    for n, s in (("снаружи LOD0", V.soup(b, 1, 0, OFF)), ("снаружи LOD1", V.soup(b, 1, 1, OFF)), ("кабина", V.soup(b, 0, 0, OFF)), ("салон", V.soup(b, 0, 1, OFF)), ("несущий винт", V.soup(r, 0, 0)), ("хвостовой винт", V.soup(t, 0, 0))):
+        print("висит в воздухе,", n, floating(*parts(s)) or "нет")

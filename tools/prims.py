@@ -1,0 +1,213 @@
+"""Простые тела: лофт, труба, коробка, тело вращения, рама с окном. Развёртка в долях куска [0..1]."""
+import numpy as np
+from meshlib import A, norm
+
+
+def grid(m, P, chart, size, sheet="ext", mat="skin", dens=1., part=0, skip=None, flip=False, s=None, t=None, crease=45, draw=None, cx=False):
+    """P[i][j] - сетка точек. s, t - доли по развёртке. skip(i,j) - вырезать клетку."""
+    P = np.asarray(P, float); n, k = P.shape[:2]
+    m.c.add(chart, size[0], size[1], sheet, mat, dens)
+    s = np.linspace(0, 1, n) if s is None else np.asarray(s, float)
+    t = np.linspace(0, 1, k) if t is None else np.asarray(t, float)
+    S = np.broadcast_to(s[:, None], (n, k)) if s.ndim == 1 else s
+    T = np.broadcast_to(t[None], (n, k)) if t.ndim == 1 else t
+    F = []
+    for i in range(n - 1):
+        for j in range(k - 1):
+            if skip and skip(i, j): continue
+            a, b, c, d = i * k + j, (i + 1) * k + j, (i + 1) * k + j + 1, i * k + j + 1
+            p = P.reshape(-1, 3)
+            # диагональ короче
+            F += [[a, b, c], [a, c, d]] if np.linalg.norm(p[a] - p[c]) <= np.linalg.norm(p[b] - p[d]) + 1e-6 else [[a, b, d], [b, c, d]]
+    m.add(P.reshape(-1, 3), np.stack([S.reshape(-1), T.reshape(-1)], 1), F, chart, draw or sheet, part, crease, flip)
+
+
+def tube(m, pts, r, seg, chart, sheet="ext", mat="metal", dens=.6, part=0, cap=False, crease=60, flat=1., mouth=None):
+    pts = np.asarray(pts, float); r = np.broadcast_to(np.asarray(r, float), (len(pts),))
+    L = np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()
+    d = np.gradient(pts, axis=0); d = norm(d)
+    up = A(0, 1, 0) if abs(d[0][1]) < .8 else A(1, 0, 0)
+    a = np.linspace(0, 2 * np.pi, seg + 1); G = []
+    for p, q, w in zip(pts, d, r):
+        e1 = norm(np.cross(up, q)); e2 = np.cross(q, e1)
+        G.append(p + w * (np.cos(a)[:, None] * e1 + flat * np.sin(a)[:, None] * e2))
+    grid(m, G, chart, (L, 2 * np.pi * r.mean()), sheet, mat, dens, part, crease=crease, flip=True)
+    if cap:
+        for k, fl in ((0, False), (-1, True)):
+            disc(m, G[k][:-1], pts[k], chart + "_cap", (2 * r[k], 2 * r[k]), sheet, mat, dens, part, not fl)
+    if mouth:       # срез трубы: тёмное отверстие с ободком
+        i = pts[-1] + (G[-1] - pts[-1]) * .82; grid(m, [G[-1], i], chart + "_lip", (.03, 2 * np.pi * r[-1]), sheet, mat, dens, part, flip=True)
+        disc(m, i[:-1], pts[-1], chart + "_mouth", (2 * r[-1], 2 * r[-1]), sheet, mouth, dens, part, False)
+
+
+def disc(m, ring, c, chart, size, sheet="ext", mat="metal", dens=.6, part=0, flip=False):
+    n = len(ring); a = np.arange(n) / n * 2 * np.pi
+    m.c.add(chart, size[0], size[1], sheet, mat, dens)
+    P = np.concatenate([ring, [c]]); ST = np.concatenate([np.stack([.5 + .5 * np.cos(a), .5 + .5 * np.sin(a)], 1), [[.5, .5]]])
+    m.add(P, ST, [[i, (i + 1) % n, n] for i in range(n)], chart, sheet, part, 45, flip)
+
+
+def lathe(m, prof, seg, chart, axis, o, sheet="ext", mat="metal", dens=.8, part=0, crease=50, a0=0.):
+    """prof: [(вдоль оси, радиус)]"""
+    axis = norm(np.asarray(axis, float)); up = A(0, 1, 0) if abs(axis[1]) < .8 else A(0, 0, 1)
+    e1 = norm(np.cross(up, axis)); e2 = np.cross(axis, e1); a = np.linspace(0, 2 * np.pi, seg + 1) + a0
+    G = [np.asarray(o) + x * axis + r * (np.cos(a)[:, None] * e1 + np.sin(a)[:, None] * e2) for x, r in prof]
+    q = np.asarray(prof, float); l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+    grid(m, G, chart, (l[-1], 2 * np.pi * max(q[:, 1]) * .8), sheet, mat, dens, part, s=l / l[-1], crease=crease, flip=True)
+
+
+def box(m, c, size, chart, sheet="ext", mat="metal", dens=.6, part=0, R=None, faces="xXyYzZ", taper=None):
+    """Коробка; грани в ряд по развёртке. R - матрица 3x3 (столбцы - оси)."""
+    h = np.asarray(size, float) / 2; R = np.eye(3) if R is None else np.asarray(R, float)
+    fs = {"x": ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), "X": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "y": ((0, -1, 0), (1, 0, 0), (0, 0, 1)),
+          "Y": ((0, 1, 0), (1, 0, 0), (0, 0, -1)), "z": ((0, 0, -1), (-1, 0, 0), (0, 1, 0)), "Z": ((0, 0, 1), (1, 0, 0), (0, 1, 0))}
+    dims = [(2 * abs(np.dot(h, fs[f][1])), 2 * abs(np.dot(h, fs[f][2]))) for f in faces]
+    W = sum(d[0] for d in dims); H = max(d[1] for d in dims); m.c.add(chart, W, H, sheet, mat, dens); x = 0
+    P, ST, F = [], [], []
+    for f, d in zip(faces, dims):
+        if True:
+            n, u, v = (np.array(q, float) for q in fs[f]); b = len(P)
+            for a1, a2 in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                p = (n + a1 * u + a2 * v) * h
+                if taper and p[1] > 0: p = p * [taper[0], 1, taper[1]]
+                P.append(np.asarray(c) + R @ p)
+                ST.append([(x + (a1 + 1) / 2 * d[0]) / W, (1 - (a2 + 1) / 2) * d[1] / H])
+            q = np.array(P[b:]); nn = np.cross(q[1] - q[0], q[2] - q[0]); fl = nn @ (R @ n) < 0
+            F += [[b, b + 1, b + 2], [b, b + 2, b + 3]] if not fl else [[b, b + 2, b + 1], [b, b + 3, b + 2]]
+        x += d[0]
+    m.add(P, ST, F, chart, sheet, part, 30)
+
+
+def poly(m, pts, chart, out, sheet="ext", mat="skin", dens=1., part=0, two=False, draw=None):
+    """Выпуклый многоугольник; out - куда смотрит нормаль."""
+    P = np.asarray(pts, float); n = np.cross(P[1] - P[0], P[2] - P[0]) if np.linalg.norm(np.cross(P[1] - P[0], P[2] - P[0])) > 1e-9 else np.cross(P[2] - P[0], P[3] - P[0])
+    n = norm(n); u = norm(P[1] - P[0]); v = np.cross(n, u)
+    q = np.stack([(P - P[0]) @ u, (P - P[0]) @ v], 1); q -= q.min(0); sz = np.maximum(q.max(0), 1e-3)
+    m.c.add(chart, sz[0], sz[1], sheet, mat, dens)
+    F = [[0, i, i + 1] for i in range(1, len(P) - 1)]
+    fl = n @ np.asarray(out, float) < 0
+    m.add(P, q / sz, F, chart, draw or sheet, part, 30, fl)
+    if two: m.add(P, q / sz, F, chart, draw or sheet, part, 30, not fl)
+
+
+def window(m, q, mg, chart, out, inner=True, glass=True, sheet="ext", dens=1., back=False):
+    """Четырёхугольник q (низ-лево, низ-право, верх-право, верх-лево) с окном; mg - поля в метрах (низ, право, верх, лево)."""
+    q = [np.asarray(x, float) for x in q]
+    w = (np.linalg.norm(q[1] - q[0]) + np.linalg.norm(q[2] - q[3])) / 2; h = (np.linalg.norm(q[3] - q[0]) + np.linalg.norm(q[2] - q[1])) / 2
+    m.c.add(chart, w, h, sheet, "skin", dens)
+    b = lambda s, t: (1 - t) * ((1 - s) * q[0] + s * q[1]) + t * ((1 - s) * q[3] + s * q[2])
+    s0, s1, t0, t1 = mg[3] / w, 1 - mg[1] / w, mg[0] / h, 1 - mg[2] / h
+    O = [(0, 0), (1, 0), (1, 1), (0, 1)]; I = [(s0, t0), (s1, t0), (s1, t1), (s0, t1)]
+    P = [b(*x) for x in O + I]; ST = [(x[0], 1 - x[1]) for x in O + I]
+    F = []
+    for i in range(4): j = (i + 1) % 4; F += [[i, j, 4 + j], [i, 4 + j, 4 + i]]
+    n = np.cross(P[1] - P[0], P[2] - P[0]); fl = n @ np.asarray(out, float) < 0
+    m.add(P, ST, F, chart, "ext", 0, 30, fl)
+    if inner or back:
+        m.c.add("frame_in", .4, .4, "int", "frame", .6)
+        n = norm(n) * (-1 if fl else 1)
+        m.add(P, ST, F, "frame_in", "int", 0, 30, not fl)
+    if glass:
+        gp = [b(*x) for x in I]
+        m.add(gp, [(x[0], x[1]) for x in O], [[0, 1, 2], [0, 2, 3]], "_glass", "glass", 0, 30, fl)
+        if inner: m.add(gp, [(x[0], x[1]) for x in O], [[0, 1, 2], [0, 2, 3]], "_glass", "glass", 0, 30, not fl)
+
+
+def rot(ax, deg):
+    c, s = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+    return {"x": np.array([[1, 0, 0], [0, c, -s], [0, s, c]]), "y": np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]]),
+            "z": np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])}[ax]
+
+
+# --- отверстия ---------------------------------------------------------
+def earcut(O, holes=()):
+    """Треугольники многоугольника с отверстиями (2D). -> точки (внешний контур, потом отверстия), тройки номеров."""
+    pts = [tuple(p) for p in O]; ar = lambda q: sum(q[i][0] * q[(i + 1) % len(q)][1] - q[(i + 1) % len(q)][0] * q[i][1] for i in range(len(q)))
+    L = list(range(len(pts))); L = L if ar(O) > 0 else L[::-1]; cr = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); hs = []
+    for h in holes:
+        i = list(range(len(pts), len(pts) + len(h))); pts += [tuple(p) for p in h]; hs.append(i if ar(h) < 0 else i[::-1])
+    for h in sorted(hs, key=lambda h: -max(pts[i][0] for i in h)):      # мостик к отверстию: кратчайший отрезок, который ничего не пересекает
+        E = [(L[i], L[(i + 1) % len(L)]) for i in range(len(L))] + [(g[i], g[(i + 1) % len(g)]) for g in hs for i in range(len(g))]
+        def free(a, b): return not any(len({a, b, c, d}) == 4 and cr(pts[a], pts[b], pts[c]) * cr(pts[a], pts[b], pts[d]) < 0 and cr(pts[c], pts[d], pts[a]) * cr(pts[c], pts[d], pts[b]) < 0 for c, d in E)
+        for d, j, k in sorted((np.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1]), j, k) for j, a in enumerate(L) for k, b in enumerate(h)):
+            if free(L[j], h[k]): L = L[:j + 1] + h[k:] + h[:k + 1] + L[j:]; break
+    F = []
+    while len(L) > 3:
+        best = None
+        for i in range(len(L)):
+            a, b, c = L[i - 1], L[i], L[(i + 1) % len(L)]; A_, B_, C_ = pts[a], pts[b], pts[c]; w = cr(A_, B_, C_)
+            if w <= 1e-10: continue
+            if any(cr(A_, B_, pts[p]) >= -1e-12 and cr(B_, C_, pts[p]) >= -1e-12 and cr(C_, A_, pts[p]) >= -1e-12 for p in L if p not in (a, b, c) and pts[p] not in (A_, B_, C_)): continue
+            l = max((A_[0] - B_[0]) ** 2 + (A_[1] - B_[1]) ** 2, (C_[0] - B_[0]) ** 2 + (C_[1] - B_[1]) ** 2, (A_[0] - C_[0]) ** 2 + (A_[1] - C_[1]) ** 2); q = w / l
+            if best is None or q > best[0]: best = (q, i)
+        if best is None: break
+        i = best[1]; F.append([L[i - 1], L[i], L[(i + 1) % len(L)]]); L.pop(i)
+    if len(L) == 3: F.append(L)
+    return np.array(pts), np.array(F)
+
+
+def rounded(Q, r, n=3):
+    """Скруглить углы выпуклого многоугольника дугами."""
+    Q = np.asarray(Q, float); o = []
+    for i in range(len(Q)):
+        a, b, c = Q[i - 1], Q[i], Q[(i + 1) % len(Q)]; u, v = a - b, c - b; k = min(r, .48 * np.linalg.norm(u), .48 * np.linalg.norm(v)); p, q = b + norm(u) * k, b + norm(v) * k
+        for t in np.linspace(0, 1, n + 1): o.append((1 - t) ** 2 * p + 2 * t * (1 - t) * b + t * t * q)
+    return np.array(o)
+
+
+def relax(U, P, S, F, sf, tol=.009):
+    """Поделить внутренние рёбра заплатки, которые срезают выпуклую поверхность глубже tol. Край не трогаем, иначе щель."""
+    U, P, S, F = [tuple(u) for u in U], list(P), list(S), [tuple(f) for f in F]
+    for _ in range(200):
+        E = {}
+        for t, f in enumerate(F):
+            for i in range(3): E.setdefault(frozenset((f[i], f[(i + 1) % 3])), []).append(t)
+        best = (tol, None)
+        for e, ts in E.items():
+            if len(ts) != 2: continue
+            a, b = e; u = tuple((np.array(U[a]) + U[b]) / 2); q = sf(*u); d = np.linalg.norm(q[0] - (P[a] + P[b]) / 2)
+            if d > best[0]: best = (d, (a, b, ts, u, q))
+        if best[1] is None: break
+        a, b, ts, u, q = best[1]; n = len(P); U.append(u); P.append(np.array(q[0])); S.append(q[1:]); new = []
+        for t in ts: f = F[t]; new += [tuple(n if v == b else v for v in f), tuple(n if v == a else v for v in f)]
+        F = [f for t, f in enumerate(F) if t not in ts] + new
+    return np.array(P), np.array(S), np.array(F)
+
+
+def pierced(m, G, holes, surf, st, side, chart, size, skip=None, s=None, t=None, cols=None, areas=(), **kw):
+    """grid() с отверстиями. holes: контуры (z, y); surf(z, y) -> (точка, s, t). cols - разрешённые столбцы. Клетки вокруг отверстия заменяет точная заплатка по тем же вершинам."""
+    G = np.asarray(G, float); n, k = G.shape[:2]; cut = set(); R = []
+    for h in holes:
+        a = max(i for i in range(n) if G[i, 0, 2] >= h[:, 0].max() + .012); b = min(i for i in range(n) if G[i, 0, 2] <= h[:, 0].min() - .012); J = range(*cols) if cols else range(k)
+        lo = [j for j in J if G[a:b + 1, j, 1].max() <= h[:, 1].min() - .012]; hi = [j for j in J if G[a:b + 1, j, 1].min() >= h[:, 1].max() + .012]
+        c, d = (max(lo), min(hi)) if max(lo) < min(hi) else (max(hi), min(lo)); R.append((a, b, c, d, [h], (2, 1), surf, A(side, 0, 0))); cut |= {(i, j) for i in range(a, b) for j in range(c, d)}
+    for q in areas: R.append(q); cut |= {(i, j) for i in range(q[0], q[1]) for j in range(q[2], q[3])}      # (ряды, столбцы, контуры, проекция, поверхность, куда смотрит)
+    grid(m, G, chart, size, skip=lambda i, j: (i, j) in cut or bool(skip and skip(i, j)), s=s, t=t, **kw); g = m.g[-1]
+    for a, b, c, d, hs, pr, sf, out in R:
+        rim = [(i, c) for i in range(a, b)] + [(b, j) for j in range(c, d)] + [(i, d) for i in range(b, a, -1)] + [(a, j) for j in range(d, c, -1)]
+        U, F = earcut([(G[i, j, pr[0]], G[i, j, pr[1]]) for i, j in rim], hs); H = [sf(*p) for h in hs for p in h]
+        P = np.array([G[i, j] for i, j in rim] + [q[0] for q in H]); S = np.array([(s[i], t[j]) for i, j in rim] + [q[1:] for q in H])
+        if pr == (2, 0): P, S, F = relax(U, P, S, F, sf)      # капот сильно выпуклый
+        x = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]) @ out; F = np.where((x < 0)[:, None], F[:, ::-1], F)
+        g[2] = np.concatenate([g[2], F + len(g[0])]); g[0] = np.concatenate([g[0], P]); g[1] = np.concatenate([g[1], S])
+
+
+def fan(m, ring, c, out, chart="_glass", draw="glass", part=0, two=False):
+    """Плоское или выпуклое стекло: контур и середина."""
+    R = np.asarray(ring, float); n = len(R); P = np.concatenate([R, [c]]); a = np.arange(n) / n * 2 * np.pi; ST = np.concatenate([np.stack([.5 + .48 * np.cos(a), .5 + .48 * np.sin(a)], 1), [[.5, .5]]]); F = np.array([[i, (i + 1) % n, n] for i in range(n)])
+    v = np.cross(R - P[-1], np.roll(R, -1, 0) - P[-1]).sum(0) @ np.asarray(out, float) < 0; m.add(P, ST, F, chart, draw, part, 80, v)
+    if two: m.add(P, ST, F, chart, draw, part, 80, not v)
+
+
+def panel(m, q, holes, chart, out, inner=False, glass=True, n=3, r=.06, gasket=True, back=True):
+    """Стенка кабины q (низ-перед, низ-зад, верх-зад, верх-перед) с окнами любой формы; holes в долях (u назад, v вверх)."""
+    q = [np.asarray(x, float) for x in q]; w = max(np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[2] - q[3])); h = (np.linalg.norm(q[3] - q[0]) + np.linalg.norm(q[2] - q[1])) / 2; m.c.add(chart, w, h, "ext", "skin", 1.1); m.c.add("frame_in", .4, .4, "int", "frame", .6)
+    b = lambda u, v: (1 - v) * ((1 - u) * q[0] + u * q[1]) + v * ((1 - u) * q[3] + u * q[2]); H = [rounded(np.array(x) * [w, h], r, n) / [w, h] for x in holes]; U, F = earcut([(0, 0), (1, 0), (1, 1), (0, 1)], H); P = np.array([b(*u) for u in U]); ST = np.stack([U[:, 0], 1 - U[:, 1]], 1)
+    nn = np.cross(q[1] - q[0], q[3] - q[0]); fl = nn @ np.asarray(out, float) < 0; nn = norm(nn) * (-1 if fl else 1); m.add(P, ST, F, chart, "ext", 0, 30, fl)
+    if inner or back: m.add(P - (nn * .004 if not inner else 0), ST, F, "frame_in", "int", 0, 30, not fl)
+    for x in H:
+        R = np.array([b(*u) for u in x]); c = R.mean(0)
+        if glass: fan(m, R, c, nn, two=inner)
+        if gasket and not inner:      # резиновый кант
+            o = R + (c - R) * .0 + norm(R - c) * .016; i = R - norm(R - c) * .010; k = len(R); L = [np.concatenate([X, X[:1]]) for X in (o + nn * .001, R + nn * .009, i - nn * .004)]; grid(m, L, "gask", (.03, 1.6), "ext", "black", .5, crease=70); g = m.g[-1]
+            if np.cross(g[0][g[2][:, 1]] - g[0][g[2][:, 0]], g[0][g[2][:, 2]] - g[0][g[2][:, 0]]).sum(0) @ nn < 0: g[2] = g[2][:, ::-1]

@@ -1,0 +1,3 @@
+ObjectTemplate.create GenericFireArm mil_the_mi4_supplydrop
+
+include mil_the_mi4_supplydrop.tweak

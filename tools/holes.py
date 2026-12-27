@@ -1,0 +1,44 @@
+"""Щели и открытые торцы в готовых файлах: где видно насквозь или изнанку. python3 mil_the_mi4/tools/holes.py"""
+from concurrent.futures import ProcessPoolExecutor
+import numpy as np
+from PIL import Image
+import conf, model as M, preview as V
+from meshlib import raster, norm, A
+from show import near
+
+
+def look(soup, eye, at, W=600, H=450, fov=75, inside=False):
+    """0 - фон, 1 - лицо, 2 - изнанка (как в игре: изнанка невидима, сквозь неё видно то, что дальше)."""
+    eye, at = A(*eye), A(*at); f = norm(at - eye); r = norm(np.cross(A(0, 1, 0), f)) if abs(f[1]) < .99 else A(1, 0, 0); u = np.cross(f, r); s = H / 2 / np.tan(np.radians(fov / 2))
+    Z = np.full((2, H, W), 1e30)
+    for k, P, N, UV in soup:
+        P, _, _ = near(P, N, UV, eye, f)
+        if not len(P): continue
+        d = P - eye; fr = (np.einsum("ij,ij->i", np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), -d[:, 0]) > 0) | (k == "glass")
+        c = np.maximum(d @ f, .01); sc = np.stack([W / 2 + s * (d @ r) / c, H / 2 - s * (d @ u) / c, -1 / c], 2)
+        for j, q in ((0, fr), (1, ~fr)):
+            if q.any(): i, _, z = raster(sc[q], W, H); Z[j] = np.where((i >= 0) & (z < Z[j]), z, Z[j])
+    o = np.where(Z[0] < 1e29, 1, 0); back = (Z[1] < 1e29) & (1 / -Z[1] < 1 / -np.where(Z[0] < 1e29, Z[0], -1e-9) - .012); o[back & (Z[0] > 1e29) if inside else back] = 2; return o
+
+
+def job(a): return a[0], look(*a[1:], inside=not a[0].startswith('снаружи'))
+
+
+if __name__ == "__main__":
+    b, r, t, *_ = V.scene(); g1 = {l: V.soup(b, 1, l, V.OFF) for l in (0, 1)}; hub = V.soup(r, 0, 0, at=M.HUB) + V.soup(t, 0, 0, at=M.TAIL); J = []
+    q = [(-1.25, -1.6, -.4), (-1.25, 1.2, -.4), (-1.25, 1.2, -9.), (-1.25, -1.6, -9.)]; w = [(-1.25, -1.6, -.4), (-1.25, -1.6, -9.), (-.7, -1.6, -9.), (-.7, -1.6, -.4)]     # заслонка за открытой дверью: дверь не щель
+    door = [("glass", np.array([[p[0], p[1], p[2]] for p in (q, w)] + [[p[0], p[2], p[3]] for p in (q, w)], float), np.zeros((4, 3, 3)), np.zeros((4, 3, 2)))]
+    for n, geo, e, cab in (("пилот", 0, conf.EYE, 0), ("второй пилот", 0, (.47, 1.69, 1.07), 0), ("пассажир Л", 1, V.px(1), 1), ("пассажир П", 1, V.px(6), 1), ("стрелок", 2, tuple(M.GUN + [.72, .165, .05]), 1), ("запас стрелка", 3, tuple(M.GUN + [.72, .165, .05]), 1)):
+        s = V.soup(b, 0, 0, V.OFF) if geo == 0 else (V.soup(b, 1, 0, V.OFF) if geo == 2 else V.soup(b, 0, 0 if geo == 3 else 1, V.OFF)) + door      # стрелок видит внешнюю модель (geom 1), на запас проверена и кабина пилотов
+        for y in range(0, 360, 45):
+            for p in (-50, 0, 50): a, q = np.radians(y), np.radians(p); J.append((f"{n} {y} {p}", s, e, tuple(A(*e) + [np.sin(a) * np.cos(q), np.sin(q), np.cos(a) * np.cos(q)])))
+    for l in (0, 1):
+        for y in range(0, 360, 30):
+            for h in (-1.6, 0.8, 5): a = np.radians(y); J.append((f"снаружи{l} {y} {h}", g1[l] + hub, (8.5 * np.sin(a), h, 8.5 * np.cos(a) - 1), (0, 0, -.6)))
+    out = {}
+    with ProcessPoolExecutor(6) as ex:
+        for n, o in ex.map(job, J, chunksize=4): out[n] = o
+    for grp in ("пилот", "второй", "пассажир Л", "пассажир П", "стрелок", "запас", "снаружи0", "снаружи1"):
+        q = {n: ((o != 1).sum() if not n.startswith("снаружи") else 0, (o == 2).sum() if n.startswith("снаружи") else 0) for n, o in out.items() if n.startswith(grp)}
+        print(grp, "| насквозь:", sum(v[0] for v in q.values()), "| изнанка:", sum(v[1] for v in q.values()), "| худшие:", sorted(((int(sum(v)), n) for n, v in q.items()), reverse=True)[:3])
+    np.savez_compressed(V.R.parent / "work/holes.npz", **{n.replace(" ", "_"): o.astype(np.uint8) for n, o in out.items()})
