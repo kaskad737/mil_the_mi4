@@ -266,7 +266,7 @@ rem ---BeginComp:WarningHud ---
 ObjectTemplate.createComponent WarningHud
 ObjectTemplate.WarningHud.warningType 2
 ObjectTemplate.WarningHud.firstWarningSound HUD_Heatseeker_Track_Warning
-ObjectTemplate.WarningHud.secondWarningSound HUD_ALR67_RWR_Lock_Warning
+ObjectTemplate.WarningHud.secondWarningSound HUD_SPO15_RWR_Lock_Warning
 ObjectTemplate.WarningHud.warningIcon Ingame\GeneralIcons\empty.tga
 rem ---EndComp ---
 ObjectTemplate.floaterMod 0
