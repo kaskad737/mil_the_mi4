@@ -1,4 +1,4 @@
-"""Сетки, развёртка и запись файлов Refractor 2 (.bundledmesh / .collisionmesh) для своей техники."""
+"""Meshes, UV layout and Refractor 2 file writing (.bundledmesh / .collisionmesh) for custom vehicles."""
 import ctypes, math, os, struct, subprocess, tempfile
 from pathlib import Path
 import hashlib, json
@@ -16,7 +16,7 @@ A = lambda *a: np.array(a, float)
 
 
 def raster(tri, W, H):
-    """tri (n,3,3) в точках экрана + глубина -> id (-1 = пусто), веса, глубина."""
+    """tri (n,3,3) in screen points + depth -> id (-1 = empty), weights, depth."""
     v = np.ascontiguousarray(tri, np.float32)
     z = np.full(W * H, 1e30, np.float32); i = np.full(W * H, -1, np.int32); b0 = np.zeros(W * H, np.float32); b1 = b0.copy()
     p = lambda a: a.ctypes.data_as(ctypes.c_void_p)
@@ -30,7 +30,7 @@ def norm(v):
 
 
 class Charts:
-    """Реестр кусков развёртки: имя -> размер в метрах. Одинаковое имя у разных LOD = те же пиксели."""
+    """Registry of UV charts: name -> size in metres. The same name on different LODs means the same pixels."""
     def __init__(self):
         self.d = {}
 
@@ -38,20 +38,20 @@ class Charts:
         self.d.setdefault(name, dict(w=max(w, .02), h=max(h, .02), sheet=sheet, mat=mat, dens=dens))
 
     def pack(self, sheet, W, H, levels, cache=None):
-        """Упаковка по настоящему контуру кусков (мелочь ложится в окна и вырезы крупных). levels: [(Mesh, LOD)]. Возвращает пикселей на метр."""
+        """Packs charts by their real outline (small ones go into windows and cut-outs of large ones). levels: [(Mesh, LOD)]. Returns pixels per metre."""
         self.shape(levels); it = [n for n, c in self.d.items() if c["sheet"] == sheet]; T, L = {n: [] for n in it}, {n: 9 for n in it}
         for m, l in levels:
             for g in m.g:
                 if g[3] in T: q = np.asarray(g[1], float)[g[2]]; q = self.bend(g[3], q); T[g[3]].append(q if g[3] != "body" or l < 2 else q[~hidden(g[0][g[2]])]); L[g[3]] = min(L[g[3]], l)
         it = [n for n in it if T[n]]; T = {n: np.unique(np.concatenate(T[n]).round(4), axis=0) for n in it}
-        far = {0: 1, 1: .8, 2: .45, 3: .3, 4: .3}       # куски, которые есть только на дальних LOD, вблизи никто не видит
+        far = {0: 1, 1: .8, 2: .45, 3: .3, 4: .3}       # charts that exist only on distant LODs are never seen up close
         job = [(n, self.d[n]["w"] * self.d[n]["dens"] * far.get(L[n], .3), self.d[n]["h"] * self.d[n]["dens"] * far.get(L[n], .3), T[n]) for n in it]
         key = hashlib.sha1(repr((W, H, PACKV, [(n, round(w, 4), round(h, 4), t.tobytes()) for n, w, h, t in job])).encode()).hexdigest(); f = Path(cache) / (sheet + "_uv.json") if cache else None
         best = json.loads(f.read_text()) if f and f.exists() else None
         if not best or best["key"] != key:
             lo = .60 * math.sqrt(W * H / sum(w * h for _, w, h, _ in job)); hi = 2.2 * lo; best = None
             with ProcessPoolExecutor(6) as ex:
-                for _ in range(4):       # три масштаба, два порядка укладки
+                for _ in range(4):       # three scales, two packing orders
                     S = [lo + (hi - lo) * (k + 1) / 4 for k in range(3)]; ok = list(ex.map(place, [(q, W, H, job, o) for q in S for o in (0, 1)])); good = [k for k in range(3) if ok[2 * k] or ok[2 * k + 1]]
                     if good: k = good[-1]; b = ok[2 * k] or ok[2 * k + 1]; best = dict(key=key, s=S[k], r=b[0], used=b[1]); lo, hi = S[k], S[k + 1] if k < 2 else hi
                     else: hi = S[0]
@@ -61,14 +61,14 @@ class Charts:
         self.used = getattr(self, "used", {}); self.used[sheet] = best["used"]; return best["s"]
 
     def shape(self, levels):
-        """Настоящая форма вместо прямоугольника: ширина ряда по развёртке равна длине ряда на машине (нос и хвост сужаются, как у ch_the_z9b)."""
+        """Real shape instead of a rectangle: the UV row width equals the row length on the machine (nose and tail taper, as on ch_the_z9b)."""
         for n in REAL:
             if n not in self.d or "bend" in self.d[n]: continue
             g = max((g for m, l in levels for g in m.g if g[3] == n and l == 0), key=lambda g: len(g[0]), default=None)
             if g is None: continue
             P, S, k = g[0], np.round(np.asarray(g[1], float), 5), []
             U, C = np.unique(S[:, 0], return_counts=True)
-            for v in U[C >= .5 * C.max()]:      # только ряды сетки, без вершин вокруг отверстий
+            for v in U[C >= .5 * C.max()]:      # grid rows only, without vertices around holes
                 i = np.where(S[:, 0] == v)[0]; i = i[np.argsort(S[i, 1])]; w = np.ptp(S[i, 1])
                 if len(i) >= 2 and w > .6: _, u = np.unique(S[i, 1], return_index=True); k.append((v, np.linalg.norm(np.diff(P[i[u]], axis=0), axis=1).sum() / w))
             if len(k) < 2: continue
@@ -84,7 +84,7 @@ class Charts:
 
 
 REAL = ("body", "boom", "fin", "gond", "roofL", "roofR", "cabin", "cfloor", "earL")
-PACKV, CELL = 5, 2                             # версия правил упаковки; клетка сетки занятости в пикселях
+PACKV, CELL = 5, 2                             # version of the packing rules; occupancy grid cell in pixels
 
 
 def turned_st(st, r):
@@ -92,12 +92,12 @@ def turned_st(st, r):
 
 
 def hidden(P):
-    """Обшивка дальних LOD под фонарём кабины: её не видно, места в текстуре не занимает."""
+    """Distant-LOD skin under the canopy: invisible, takes no texture space."""
     return ((P[..., 2] > .62) & (P[..., 2] < 1.95) & (abs(P[..., 0]) < .60) & (P[..., 1] > .7)).all(1)
 
 
 def place(a):
-    """Разложить все куски при масштабе s. -> ({имя: (x, y, w, h, поворот)}, доля занятых пикселей) или None."""
+    """Place all charts at scale s. -> ({name: (x, y, w, h, rotation)}, share of filled pixels) or None."""
     s, W, H, job, order = a; Wc, Hc = W // CELL, H // CELL; occ = np.zeros((Hc, Wc), np.float32); out, used = {}, 0; J = []
     for n, w, h, T in job: J.append((max(4, math.ceil(w * s)), max(4, math.ceil(h * s)), n, T))
     J.sort(key=lambda q: -max(q[0], q[1]) ** 2 - .02 * q[0] * q[1] if order else -q[0] * q[1])
@@ -107,7 +107,7 @@ def place(a):
         i, *_ = raster(p + [z, z, 0], ww, hh); m |= i >= 0; e = np.concatenate([p[:, [0, 1]], p[:, [1, 2]], p[:, [2, 0]]])
         for f in np.linspace(0, 1, max(2, int(max(w, h) * 1.2))): q = (e[:, 0] * (1 - f) + e[:, 1] * f)[:, :2] + z; m[np.clip(q[:, 1].astype(int), 0, hh - 1), np.clip(q[:, 0].astype(int), 0, ww - 1)] = True
         px = m.sum(); d = m.copy()
-        for k in (1, 2):       # поле 2 пикселя вокруг куска
+        for k in (1, 2):       # 2 pixel margin around a chart
             d[k:] |= m[:-k]; d[:-k] |= m[k:]
         m = d.copy()
         for k in (1, 2): d[:, k:] |= m[:, :-k]; d[:, :-k] |= m[:, k:]
@@ -132,7 +132,7 @@ def place(a):
 
 class Mesh:
     def __init__(self, charts):
-        self.c, self.g = charts, []           # группы: P, ST, F, chart, draw, part, crease
+        self.c, self.g = charts, []           # groups: P, ST, F, chart, draw, part, crease
 
     def add(self, P, ST, F, chart, draw="ext", part=0, crease=45, flip=False, smooth=None):
         P, F = np.asarray(P, float), np.asarray(F, int).reshape(-1, 3)
@@ -152,9 +152,9 @@ class Mesh:
             m.g.append([fn(g[0]) if parts is None or g[5] in parts else g[0]] + g[1:])
         return m
 
-    # --- сборка -------------------------------------------------------
+    # --- assembly -----------------------------------------------------
     def build(self, draws=("ext", "int", "pit", "glass")):
-        """-> {draw: (V(n,12 float32 вид), I)}"""
+        """-> {draw: (V(n,12 float32 view), I)}"""
         out = {}
         for d in draws:
             Vs, Is, n0 = [], [], 0
@@ -167,7 +167,7 @@ class Mesh:
         return out
 
     def soup(self, offs=None, draws=("ext", "int", "pit", "glass")):
-        """Все треугольники в координатах машины: позиции, нормали, uv, материал."""
+        """All triangles in vehicle coordinates: positions, normals, uv, material."""
         b = self.build(draws); R = []
         for k, (V, I) in b.items():
             pos = V[:, :3].copy(); part = V[:, 6].view("<u4") & 255
@@ -177,7 +177,7 @@ class Mesh:
 
 
 def impose(V, P, sm):
-    """Заданные нормали (строка на вершину, nan = считать самим): стык двух кусков без излома света."""
+    """Given normals (one row per vertex, nan = compute): joins two pieces without a break in the shading."""
     if sm is None: return
     d = {tuple(k): n for k, n in zip(np.round(P * 2000).astype(int), sm) if n[0] == n[0]}
     for v, k in zip(V, np.round(V[:, :3].astype(float) * 2000).astype(int)):
@@ -226,14 +226,14 @@ LUT = b"Common\\Textures\\SpecularLUT_pow36.dds"
 
 
 def eight(v, i):
-    """Прозрачные материалы хранят 8 копий индексов: порядок отрисовки от дальних к ближним для 8 азимутов взгляда."""
+    """Transparent materials store 8 index copies: draw order from far to near for 8 view azimuths."""
     c = v[:, :3][i].mean(1)
     a = np.radians(22.5 + 45 * np.arange(8))
     return np.concatenate([i[np.argsort(c[:, 0] * math.sin(q) + c[:, 2] * math.cos(q), kind="stable")] for q in a])
 
 
 def write_bundled(path, geoms, mats):
-    """geoms: [[Mesh или {draw:(V,I)}, ...LOD], ...]; mats: draw -> (alpha, technique, [maps])"""
+    """geoms: [[Mesh or {draw:(V,I)}, ...LODs], ...]; mats: draw -> (alpha, technique, [maps])"""
     V, I, meta = [], [], []; nv = ni = 0
     for g in geoms:
         lods = []
@@ -261,7 +261,7 @@ def write_bundled(path, geoms, mats):
 
 # --- .collisionmesh ---------------------------------------------------
 def bsp(verts, faces):
-    """Дерево как в файлах PR: 16-байтные узлы, младшие 2 бита - ось, 4/8 - левый/правый лист, до 255 граней в листе."""
+    """Tree as in PR files: 16-byte nodes, low 2 bits - axis, 4/8 - left/right leaf, up to 255 faces per leaf."""
     t = verts[faces[:, :3]].astype(float); lo, hi = t.min(1), t.max(1); nodes, order = [], []
 
     def split(ix, depth):
@@ -294,7 +294,7 @@ def bsp(verts, faces):
 
 
 def make_col(kind, P, F, M):
-    """P вершины, F грани, M материал каждой грани."""
+    """P vertices, F faces, M material of each face."""
     P = np.asarray(P, float); F = np.asarray(F, int); M = np.asarray(M, int)
     k = np.concatenate([np.round(P[F].reshape(-1, 3) * 2000), np.repeat(M, 3)[:, None]], 1).astype(int)
     _, first, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); inv = inv.reshape(-1, 3)

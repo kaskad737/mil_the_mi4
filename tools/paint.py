@@ -1,13 +1,13 @@
-"""Запекание текстур: каждый пиксель знает место на машине, краска кладётся в 3D."""
+"""Texture baking: every pixel knows its place on the machine, paint is applied in 3D."""
 import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from meshlib import raster, norm, A, corner, impose
 import model as M, rivets
 
-GREEN, BROWN, AQUA = A(80, 88, 63), A(112, 73, 52), A(120, 142, 144)      # борт и пятна с фото № 569, низ блёклый серо-голубой, как на венгерском и албанском
-PALE, TOPB = A(166, 170, 166), A(54, 56, 54)      # механика светло-серая (стойки, втулка, лопасти снизу), лопасти сверху тёмные
-# коричневые полосы: для каждого борта ряд (высота, передний край z, задний край z); между рядами линейно
+GREEN, BROWN, AQUA = A(80, 88, 63), A(112, 73, 52), A(120, 142, 144)      # side and patches from photos of No. 569, underside pale grey-blue as on the Hungarian and Albanian machines
+PALE, TOPB = A(166, 170, 166), A(54, 56, 54)      # mechanical parts light grey (struts, hub, blade undersides), blade tops dark
+# brown bands: for each side a row (height, front edge z, rear edge z); linear between rows
 BANDS = {-1: [((-1.0, 2.7, 1.45), (-.3, 3.30, 1.35), (.3, 3.10, 1.25), (.9, 2.75, 1.20), (1.3, 2.50, 1.05), (2.2, 2.45, .95)),
               ((-1.0, -.75, -2.10), (-.3, -.85, -2.25), (.4, -.95, -2.50), (.9, -1.05, -2.95), (1.3, -1.20, -3.55), (1.8, -1.35, -3.95)),
               ((.6, -6.35, -7.75), (1.3, -6.60, -8.05), (1.9, -6.80, -8.30))],
@@ -15,7 +15,7 @@ BANDS = {-1: [((-1.0, 2.7, 1.45), (-.3, 3.30, 1.35), (.3, 3.10, 1.25), (.9, 2.75
              ((-1.0, -.95, -1.95), (-.3, -.80, -2.25), (.4, -1.00, -2.80), (.9, -1.20, -3.40), (1.3, -1.30, -3.85), (1.8, -1.35, -3.95)),
              ((.6, -6.20, -7.55), (1.3, -6.50, -7.95), (1.9, -6.80, -8.30))]}
 
-# отдельные пятна: высота, z, полуразмеры по y и z, наклон, +1 коричневое / -1 зелёное
+# separate patches: height, z, half-sizes along y and z, tilt, +1 brown / -1 green
 SPOTS = {-1: [(-.35, .35, .30, .42, .7, 1), (.75, -2.55, .24, .38, -.9, -1), (.95, -4.35, .20, .30, .5, 1), (-.25, 2.35, .26, .30, .8, -1), (1.35, -10.2, .4, .42, .8, 1), (-.05, 3.95, .30, .24, .4, 1)],
          1: [(-.45, -.05, .26, .34, -.8, 1), (-.25, -1.65, .28, .30, .9, -1), (1.15, -2.55, .22, .45, .8, -1), (.45, -3.55, .26, .28, -.6, 1), (1.30, -9.4, .4, .50, -.8, 1), (1.3, -5.15, .3, .30, .7, 1), (.45, 3.75, .22, .26, -.6, 1)]}
 
@@ -36,7 +36,7 @@ sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 
 
 
 def texels(charts, meshes, sheet, W, H, SS=1):
-    """Карта: пиксель -> точка на машине, нормаль, кусок. Первый положенный кусок остаётся."""
+    """Map: pixel -> point on the machine, normal, chart. The first chart placed wins."""
     names = [n for n, c in charts.d.items() if c["sheet"] == sheet]; ix = {n: i for i, n in enumerate(names)}
     P = np.zeros((H, W, 3)); N = np.zeros((H, W, 3)); K = np.full((H, W), -1)
     for m, off in meshes:
@@ -45,7 +45,7 @@ def texels(charts, meshes, sheet, W, H, SS=1):
             if ch not in ix: continue
             uv = charts.uv(ch, st) * [W, H]; p0 = pts + np.asarray(off.get(g[5], (0, 0, 0))); V, I = corner(p0, uv, F, 0, 60 if g[6] < 60 else g[6]); impose(V, p0, g[7])
             i, b, _ = raster(np.concatenate([V[:, 7:9], np.zeros((len(V), 1))], 1)[I], W, H)
-            # край куска: расширить на пиксель
+            # chart edge: grow by a pixel
             m0 = (i >= 0) & (K < 0)
             if not m0.any(): continue
             t = i[m0]; P[m0] = np.einsum("ij,ijk->ik", b[m0], V[I][t][..., :3]); N[m0] = norm(np.einsum("ij,ijk->ik", b[m0], V[I][t][..., 3:6])); K[m0] = ix[ch]
@@ -61,7 +61,7 @@ def dilate(a, mask, n=6):
 
 
 def ao(P, N, tris, n=90, res=640, reach=None, down=.55):
-    """Доля открытого неба (или ближнего пространства при reach)."""
+    """Share of open sky (or of nearby space when reach is set)."""
     i = np.arange(n) + .5; y = 1 - 2 * i / n; a = np.pi * (1 + 5 ** .5) * i; D = np.stack([np.cos(a) * np.sqrt(1 - y * y), y, np.sin(a) * np.sqrt(1 - y * y)], 1)
     s, w = np.zeros(len(P)), np.zeros(len(P)); lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0); c = (lo + hi) / 2; R = np.linalg.norm(hi - lo) / 2
     Q = P + N * .025
@@ -77,7 +77,7 @@ def ao(P, N, tris, n=90, res=640, reach=None, down=.55):
 
 
 def soften(v, m, k, r=5):
-    """Размытие по развёртке: убирает зубцы от сетки, в которой считается затенение. Соседние куски не смешиваются."""
+    """Blur along the UV: removes sawteeth from the grid used for shading. Neighbouring charts do not mix."""
     K = np.full(m.shape, -1); K[m] = k; X = np.zeros(m.shape); X[m] = v
     for _ in range(2):
         for ax in (0, 1):
@@ -93,7 +93,7 @@ box2 = lambda a, a0, a1, b, b0, b1, e=.006: sm(a0 - e, a0 + e, a) * (1 - sm(a1 -
 
 
 def rounded(q, u, v, r):
-    """Расстояние до выпуклого четырёхугольника со скруглёнными углами: внутри минус."""
+    """Distance to a convex quadrilateral with rounded corners: negative inside."""
     q = np.asarray(q, float); c = q.mean(0); o = []
     for a, b in zip(q, np.roll(q, -1, 0)):
         n = np.array([b[1] - a[1], a[0] - b[0]]); n /= np.linalg.norm(n); n *= np.sign(n @ (a - c)); o.append((u - a[0]) * n[0] + (v - a[1]) * n[1] + r)
@@ -106,7 +106,7 @@ def rim(a, a0, a1, b, b0, b1, w=.008):
 
 MAINLEG = ("oleo", "varm", "axle", "brkt", "brkt2"); NOSELEG = ("nleg", "nbr", "fork", "forkt", "scis", "pitot"); GEAR = MAINLEG + NOSELEG + ("collar",)
 
-HATCH = ((-1, 1.30, 1.70, -.10, .10), (-1, -.75, -.42, -.10, .22), (-1, 1.02, 1.36, .52, .80), (1, 1.05, 1.45, -.30, .02), (1, -.98, -.62, -.36, -.05), (1, -2.62, -2.34, .12, .40), (-1, -2.60, -2.34, .10, .36))      # лючки: борт, z, z, y, y
+HATCH = ((-1, 1.30, 1.70, -.10, .10), (-1, -.75, -.42, -.10, .22), (-1, 1.02, 1.36, .52, .80), (1, 1.05, 1.45, -.30, .02), (1, -.98, -.62, -.36, -.05), (1, -2.62, -2.34, .12, .40), (-1, -2.60, -2.34, .10, .36))      # hatches: side, z, z, y, y
 
 
 def exterior(charts, meshes, tris, W, H):
@@ -114,8 +114,8 @@ def exterior(charts, meshes, tris, W, H):
     n1, n2, n3 = Noise(4), Noise(9), Noise(21); mat = np.array([charts.d[n]["mat"] for n in names])[k]; nm = np.array(names)[k]
     big = n1.fbm(P * [1, 1, .8], .9, 3); fine = n2.fbm(P, 6, 4); grain = np.random.default_rng(1).normal(0, 1, len(P))
     col = np.zeros((len(P), 3)); gl = np.full(len(P), 40.); h = np.zeros(len(P))
-    # --- краска по фото: зелёный борт, широкие коричневые полосы с мягким краем, бирюзовый низ
-    # ломаный край: крупный увод полосы + излом (складка шума даёт углы) + мелкая рвань; рисунок на бортах разный
+    # --- paint from photos: green sides, wide brown bands, pale grey-blue underside
+    # broken edge: large band shift + kinks (folded noise gives corners) + fine raggedness; the pattern differs per side
     fold = lambda v: 1 - np.abs(2 * v - 1) * 2
     def broken(Q): return (n1.fbm(Q + 5.3, .85, 2) - .5) * 1.5 + fold(n2(Q + 1.7, 1.9)) * .20 + fold(n3(Q * [1, 1.2, 1] + 3.1, 4.3)) * .085 + (n2.fbm(Q, 6, 3) - .5) * .10
     def field(s, Q):
@@ -124,7 +124,7 @@ def exterior(charts, meshes, tris, W, H):
             u, v = z - pz - (y - py) * tilt, y - py; g = (1 - np.hypot(u / rz, v / ry)) * min(ry, rz); d = np.maximum(d, g) if sg > 0 else np.minimum(d, -g)
         return d + broken(Q) * .62
     wob = broken(P); e = .032; q = sm(-.22, .22, x); lf = field(-1, P * [0, 1, 1] - np.stack([ax, 0 * ax, 0 * ax], 1))
-    # боковины капота и окна у бортов общие на развёртке: рядом с ними правый борт подходит к левому рисунку, чтобы на стыке не было ступеньки
+    # hood sides and side windows share UV between the two sides: near them the right side follows the left pattern so the joint has no step
     near = sm(.55, .95, y) * sm(-2.35, -1.85, z) * sm(2.75, 2.40, z) * sm(.2, .5, ax); q = q * (1 - near)
     brown = lf * (1 - q) + field(1, P) * q
     kb = sm(-e, e, brown); skinny = np.array([n in GEAR for n in names])[k] | np.isin(nm, ["fin", "stabL"]); kb = kb * ~skinny * (1 - sm(1.16, 1.24, y) * sm(.35, .5, N[:, 2]) * (z > 1)) * (1 - sm(1.90, 1.96, y) * (z > .8))
@@ -135,9 +135,9 @@ def exterior(charts, meshes, tris, W, H):
     c = c * (1 - kt) + AQUA * kt * (1 + (big[:, None] - .5) * .16)
     kp = np.isin(nm, NOSELEG)[:, None]; c = c * (1 - kp) + PALE * .92 * kp * (1 + (fine[:, None] - .5) * .25)
     pid = np.digitize(z, [-11, -10.2, -9.4, -8.6, -7.8, -6.9, -6.1, -5.4, -4.05, -3.3, -2.66, -2.3, -1.1, -.55, .2, .98, 1.64, 2.6, 3.5]) + 30 * np.digitize(y, [-.42, .36, .98, 1.24]) + 200 * (x > 0)
-    tone = np.random.default_rng(8).uniform(-1, 1, (400, 3)) * [.030, .022, .030] + np.random.default_rng(9).uniform(-.045, .045, (400, 1)); c = c * (1 + tone[pid] * np.isin(nm, ["body", "boom"])[:, None])          # листы чуть разного тона
+    tone = np.random.default_rng(8).uniform(-1, 1, (400, 3)) * [.030, .022, .030] + np.random.default_rng(9).uniform(-.045, .045, (400, 1)); c = c * (1 + tone[pid] * np.isin(nm, ["body", "boom"])[:, None])          # panels of slightly different tone
     skin = np.isin(mat, ["skin"]); body = nm == "body"; bm = nm == "boom"; hull = body | bm
-    # листы обшивки: стыки и заклёпки
+    # skin panels: joints and rivets
     seams = np.zeros(len(P)); rows = []; RP = .062
     zs = [3.50, 1.64, .98, .20, -.55, -1.10, -2.30, -2.66, -3.30, -4.05] + list(np.arange(-4.95, -11.6, -.82)); along = np.where(ax > .5, y, x)
     for q in zs:
@@ -145,10 +145,10 @@ def exterior(charts, meshes, tris, W, H):
         for d in ((-.030, .030) if q in (3.50, -4.05) else (.030,)): rows.append((z - q - d, on, RP))
     for q in (.98, -.42):
         on = body & (z < 2.32) & (z > -3.6); seams += line(y, q, .007) * on; rows += [(y - q + .03, on, RP)]
-    sz = M.seam_z(y); seams += line(z, sz, .009) * body                  # косой шов капота и двойной ряд заклёпок
+    sz = M.seam_z(y); seams += line(z, sz, .009) * body                  # slanted cowling seam and a double row of rivets
     for d in (-.030, .030): rows.append((z - sz - d, body, RP))
     seams += line(y, .06, .008) * body * (z > 3.5); rows += [(y - .03, body & (z > 3.5), RP)]
-    lid = body & (ax > .3); pz0, pz1, py0, py1 = M.LID   # боковая крышка капота: рамка, рёбра, заклёпки в два ряда
+    lid = body & (ax > .3); pz0, pz1, py0, py1 = M.LID   # cowling side panel: frame and rivets
     seams += rim(z, pz0, pz1, y, py0, py1, .007) * lid + line(y, py1, .010) * (z > pz0) * (z < pz1) * lid
     lr = np.maximum(np.maximum(pz0 - z, z - pz1), np.maximum(py0 - y, y - py1)); rows += [(lr - d, lid & (z < 3.47), RP) for d in (.030,)]
     on = body & (z >= sz) & (z < 3.5); seams += line(y, .36, .008) * on; seams += line(y, 1.24, .006) * bm; seams += line(x, 0, .008) * (body & (z < -2.66) & (y < 1.0) & (N[:, 1] < .5))
@@ -164,21 +164,21 @@ def exterior(charts, meshes, tris, W, H):
         seams += rim(z, a0, a1, y, b0, b1) * (side & (L if s < 0 else Rr))
     vents = np.zeros(len(P))
     for s, a, b in ((L, 1.14, .36), (Rr, .30, -.55), (L, 1.02, -.62), (Rr, 1.10, -.40)): vents += box2(z, a, a + .16, y, b, b + .12) * (side & s)
-    # капот: щели на лбу носа, сетчатые окна сверху
+    # cowling: slots on the nose, mesh windows on top
     fr = body & (z > 3.42) & (y > .10)
     X_, B_, T_ = M.NOSEG; sx = sum(sm(a + .008, a + .016, ax) * (1 - sm(b - .016, b - .008, ax)) for a, b in zip(X_, X_[1:])); slot = fr * sx * sm(B_[0], B_[0] + .02, y) * (1 - sm(-.02, 0, y - np.interp(ax, X_, T_)))
-    # как на фото: два веера по три окна с каждой стороны, посередине сплошная полоса; сетка ромбическая
+    # as in the photo: two fans of windows on each side, a solid strip in the middle; diamond mesh
     top = body & (N[:, 1] > .12) & (z > 2.2); dg = np.full(len(P), 9.)
     for s, sd in ((L, -1), (Rr, 1)):
         for q in M.HOODWIN[sd]: dg = np.where(top & s, np.minimum(dg, rounded(q, ax, z, .028)), dg)
     gr = 1 - sm(-.005, .005, dg); grr = np.exp(-((dg - .013) / .008) ** 2)
-    # иллюминаторы, нарисованные для дальних LOD, и снятая дверь
+    # portholes painted for distant LODs, and the removed door
     wr = np.full(len(P), 9.)
     for s, Q in ((L, M.PORT), (Rr, M.PORT_R)):
         for a, b in Q: wr = np.where(side & s, np.minimum(wr, np.hypot(z - a, y - b)), wr)
     port = 1 - sm(.185, .195, wr); prim = line(wr, .215, .016)
     dr = box2(z, M.DOOR[1], M.DOOR[0], y, -.66, .70) * (side & L); seams += rim(z, M.DOOR[1] - .03, M.DOOR[0] + .03, y, -.73, .74, .010) * (side & L)
-    # остальные ряды: рамы окон, люки, иллюминаторы, дверь, стрингеры, хвост, киль, гондола, воздухозаборники
+    # other rows: window frames, hatches, portholes, door, stringers, tail, fin, gondola, air intakes
     px = np.sqrt(m.sum() / (.87 * 2048 * 1024)); D = rivets.edge(K, np.isin(K, np.where([n.startswith(("win", "hside", "skirt", "fair", "fin", "stabL")) and not n.startswith("win2") for n in names])[0]), 9)[m]
     rows += [(D - 3.1 * px, hd | np.isin(nm, ["fin", "stabL"]), RP, 1.6)]
     nose = body & (z > 3.42) & (y > .09); rows += [(np.maximum(np.maximum(B_[0] - y, y - np.interp(ax, X_, T_)), np.maximum(X_[0] - ax, ax - X_[-1])) - .030, nose, RP)]
@@ -193,10 +193,10 @@ def exterior(charts, meshes, tris, W, H):
     for _ in range(2): bad = bad | np.roll(bad, 1, 0) | np.roll(bad, -1, 0) | np.roll(bad, 1, 1) | np.roll(bad, -1, 1)
     RC = rivets.place(rows, P3, K, m, bad, px); print("заклёпок на развёртке:", len(RC)); dome, rhi, rlo, rid = (q[m] for q in rivets.draw(RC, P3, K, px))
     h += -.0035 * np.clip(seams, 0, 1) + .0026 * dome - .012 * (slot + vents * (np.cos(y * 2 * np.pi / .03) > 0)) - .010 * gr + .006 * np.clip(grr, 0, 1) + .008 * prim
-    h += .0016 * (n1.fbm(P, 2.2, 2) - .5) * hull * 6          # мятая обшивка
+    h += .0016 * (n1.fbm(P, 2.2, 2) - .5) * hull * 6          # dented skin
     c *= (1 - .42 * np.clip(seams, 0, 1))[:, None]
-    c *= (1 - .55 * sum(line(z, q - .004, .007) for q in np.linspace(pz1 - .004, pz0 + .004, 7)[1:]) * box2(z, pz0 - .01, pz1, y, py0, py1) * lid)[:, None]          # тень под ступенькой жалюзи
-    # выгорание, потёки, грязь, копоть
+    c *= (1 - .55 * sum(line(z, q - .004, .007) for q in np.linspace(pz1 - .004, pz0 + .004, 7)[1:]) * box2(z, pz0 - .01, pz1, y, py0, py1) * lid)[:, None]          # shadow under the louvre step
+    # fading, streaks, dirt, soot
     c *= (1 + .16 * np.clip(N[:, 1], -.3, 1) + .05 * (fine - .5) * 4 + grain * .012)[:, None]
     st = n3.fbm(P * [3.2, .55, 3.2], 3.2, 3); drip = sm(.55, .74, st) * (N[:, 1] < .6) * skin; c *= (1 - .22 * drip)[:, None]
     low = sm(.15, -.95, y) * (hull | (nm == "gond")); mud = np.clip(low * (.20 + .8 * (fine - .4)), 0, 1)[:, None]; c = c * (1 - .55 * mud) + A(86, 74, 55) * .55 * mud
@@ -204,37 +204,37 @@ def exterior(charts, meshes, tris, W, H):
     oil = sm(.52, .75, n2.fbm(P * [4, 4, .35], 2.6, 3)) * body * (z > 1.6) * (z < 2.95); c *= (1 - .34 * oil)[:, None]
     chip = (n3.fbm(P, 22, 2) > .80) * (np.clip(seams * 1.0, 0, 1) > .12) * skin; chip |= (n3.fbm(P, 24, 2) > .90) & skin; c[chip] = c[chip] * .35 + A(128, 126, 118) * .65; gl[chip] = 95
     c *= (1 - .40 * rlo)[:, None]; c = c + (A(196, 200, 184) - c) * (.32 * rhi)[:, None]
-    rr_ = np.random.default_rng(5).random(len(RC) + 1); bare = (rr_[rid] < .04) & (rid >= 0); c[bare] = c[bare] * .35 + A(158, 157, 148) * .65; gl[bare] = 95          # часть головок стёрта до металла
-    vw = np.zeros(len(P))      # вентиляционные окна: на дальних LOD нарисованы
+    rr_ = np.random.default_rng(5).random(len(RC) + 1); bare = (rr_[rid] < .04) & (rid >= 0); c[bare] = c[bare] * .35 + A(158, 157, 148) * .65; gl[bare] = 95          # some rivet heads worn to bare metal
+    vw = np.zeros(len(P))      # vent openings: painted on distant LODs
     for s, sd in ((L, -1), (Rr, 1)): q_ = np.array(M.VENT[sd]); vw += box2(z, q_[:, 0].min(), q_[:, 0].max(), y, q_[:, 1].min(), q_[:, 1].max(), .012) * (side & s)
     vents = np.clip(vents + vw, 0, 1)
     for q, v, g in ((slot, A(16, 16, 15), 10), (gr, A(30, 30, 27) , 12), (vents, A(26, 26, 23), 10), (port, A(30, 36, 38), 190), (dr, A(24, 25, 23), 8)):
         q = np.clip(q, 0, 1)[:, None]; c = c * (1 - q) + v * q; gl = gl * (1 - q[:, 0]) + g * q[:, 0]
     w1, w2 = (x * 1.25 + z) / .042, (x * 1.25 - z) / .042; net = gr * np.maximum(line(w1 - np.round(w1), 0, .15), line(w2 - np.round(w2), 0, .15))
-    eng = sm(.45, .75, n2.fbm(P * [1, .3, 1], 5, 2)) * gr; c = c * (1 - .45 * eng[:, None]) + A(74, 66, 54) * .45 * eng[:, None]          # в глубине угадывается двигатель
+    eng = sm(.45, .75, n2.fbm(P * [1, .3, 1], 5, 2)) * gr; c = c * (1 - .45 * eng[:, None]) + A(74, 66, 54) * .45 * eng[:, None]          # the engine is faintly visible in the depth
     c *= (1 - .55 * gr * sm(-.035, -.004, dg))[:, None]; c = c * (1 - .8 * net[:, None]) + A(96, 97, 80) * .8 * net[:, None]; h += .006 * net
     c *= (1 + .16 * np.clip(grr, 0, 1) * (1 - gr))[:, None]
     c = c * (1 - .5 * np.clip(prim, 0, 1)[:, None] * (1 - port[:, None])) + A(60, 58, 46) * .5 * np.clip(prim, 0, 1)[:, None] * (1 - port[:, None])
     col[:] = c
-    # --- остальные материалы
+    # --- other materials
     def put(name, v, g, var=.25):
         q = mat == name; col[q] = np.asarray(v) * (1 + (fine[q, None] - .5) * var * 2 + grain[q, None] * .015); gl[q] = g
     q = mat == "metal"; col[q] = c[q] * .85 + A(92, 92, 80) * .15 * (1 + (fine[q, None] - .5) * .5); gl[q] = 60
-    rot = {g[3] for g_, off in meshes if not off for g in g_.g}; q &= np.array([n in rot and n not in ("ttip", "bladeroot") for n in names])[k]; col[q] = A(158, 162, 160) * (1 + (fine[q, None] - .5) * .5) * (1 - .35 * sm(.5, .72, st[q]))[:, None]; gl[q] = 70          # втулка серая
+    rot = {g[3] for g_, off in meshes if not off for g in g_.g}; q &= np.array([n in rot and n not in ("ttip", "bladeroot") for n in names])[k]; col[q] = A(158, 162, 160) * (1 + (fine[q, None] - .5) * .5) * (1 - .35 * sm(.5, .72, st[q]))[:, None]; gl[q] = 70          # grey hub
     q = nm == "ttip"; col[q] = A(150, 36, 30)
     put("chrome", (150, 152, 150), 210, .15); put("exhaust", (36, 34, 32), 25, .7); put("dark", (14, 14, 13), 5); put("black", (26, 26, 25), 30); put("glassdark", (34, 40, 43), 200, .1); put("glassfar", (46, 50, 47), 150, .1)
     put("pglass", (40, 48, 50), 220, .1); put("hubcap", (134, 40, 28), 90, .35); put("beacon", (128, 24, 18), 150, .1); put("lamp", (176, 178, 172), 230, .05); put("navL", (150, 26, 20), 150, .1); put("navR", (26, 120, 60), 150, .1); put("earlip", BROWN * .85, 45); put("lidw", (50, 45, 35), 25, .12)
-    # сетка в окнах капота: ромб из проволоки, за ней двигатель
+    # mesh in the hood windows: wire diamonds, engine behind
     q = mat == "net"; w1, w2 = (x * 1.3 + z) / .036, (x * 1.3 - z) / .036; f1, f2 = np.abs(w1 - np.round(w1)), np.abs(w2 - np.round(w2)); wire = np.maximum(1 - sm(.09, .17, f1), 1 - sm(.09, .17, f2)); fins = .5 + .5 * np.cos(z * 2 * np.pi / .022); blob = sm(.42, .70, n2.fbm(P * [1, .3, 1], 3.2, 2))
     v = A(13, 13, 12) + (A(62, 54, 42) * (.35 + .65 * fins)[:, None]) * blob[:, None]; v = v * (1 - wire[:, None]) + A(84, 84, 70) * (.75 + .5 * fine)[:, None] * wire[:, None]; col[q] = v[q]; gl[q] = (12 + 50 * wire)[q]; h[q] = (.004 * wire)[q]
-    q = mat == "ngrill"; shut = .5 + .5 * np.cos(y * 2 * np.pi / .045); v = A(15, 15, 14) + A(20, 20, 18) * shut[:, None]; col[q] = v[q]; gl[q] = 14; h[q] = (.004 * shut)[q]          # жалюзи за рёбрами
+    q = mat == "ngrill"; shut = .5 + .5 * np.cos(y * 2 * np.pi / .045); v = A(15, 15, 14) + A(20, 20, 18) * shut[:, None]; col[q] = v[q]; gl[q] = 14; h[q] = (.004 * shut)[q]          # shutters behind the ribs
     for i, (a, b, r) in enumerate(M.LIGHT[:2]):
         q = mat == ("landl" if i == 0 else "landl2"); d = np.hypot(np.where(i == 0, x, ax) - a, y - b) / r
         if i == 0: e = np.hypot(x - a, y - b - .012) / r; v = A(38, 38, 35) * (1 - .4 * line(d, .85, .08))[:, None]; v = v + (A(150, 152, 146) - v) * (1 - sm(.52, .60, e))[:, None]; v = v * (1 - .45 * line(e, .56, .05)[:, None]); v = v + (A(236, 234, 220) - v) * (1 - sm(.12, .24, e))[:, None]
         else: v = A(26, 27, 27) + A(70, 40, 34) * (1 - sm(.3, .45, d))[:, None]
         col[q] = v[q]; gl[q] = 190
     q = mat == "wheel"; rr = np.zeros(len(P)); st_ = None
-    # колёса: радиус берём по кривой профиля (доля вдоль развёртки)
+    # wheels: radius comes from the profile curve (share along the UV)
     S3 = np.full((H, W), 0.)
     for g_, off in meshes:
         for g in g_.g:
@@ -256,12 +256,12 @@ def exterior(charts, meshes, tris, W, H):
     occ = np.where(np.isin(mat, ["blade", "bladetip", "tblade", "landl"]) | np.isin(nm, ["wheel", "wheelfar", *rot]), 1, soften(ao(P, N, tris), m, k)); col *= (.40 + .60 * np.clip(occ * 1.08, 0, 1) ** .9)[:, None]; gl *= .5 + .5 * occ
     C = np.zeros((H, W, 4)); C[..., :3] = GREEN * .8; C[..., 3] = 30; C[m, :3] = np.clip(col, 0, 255); C[m, 3] = np.clip(gl, 0, 255); Hh = np.zeros((H, W)); Hh[m] = h
     C, _ = dilate(C, m); Hh, _ = dilate(Hh[..., None], m, 3); Hh = Hh[..., 0]
-    # нормали: уклон рельефа в пикселях развёртки
+    # normals: relief slope in UV pixels
     dens = np.ones((H, W)) * 90
     for i, n in enumerate(names): q = charts.d[n]; r = q["rect"]; dens[K == i] = max(r[2], r[3]) / max(q["w"], q["h"])
     gx = (np.roll(Hh, -1, 1) - np.roll(Hh, 1, 1)) / 2 * dens; gy = (np.roll(Hh, -1, 0) - np.roll(Hh, 1, 0)) / 2 * dens; e_ = m & np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1)
     same = e_ & (np.roll(K, 1, 1) == K) & (np.roll(K, -1, 1) == K) & (np.roll(K, 1, 0) == K) & (np.roll(K, -1, 0) == K); gx *= same; gy *= same
-    # мелкий рельеф запечён в цвет (свет сверху): карта нормалей по стандарту PR всего 512, швы и заклёпки в ней почти теряются
+    # fine relief baked into colour (light from above): the PR-standard normal map is only 512, seams and rivets nearly vanish in it
     yy = P3[..., 1]; ux, uy = (np.roll(yy, -1, 1) - np.roll(yy, 1, 1)) * same, (np.roll(yy, -1, 0) - np.roll(yy, 1, 0)) * same; ul = np.maximum(np.hypot(ux, uy), 1e-6); C[..., :3] = np.clip(C[..., :3] * (1 + np.clip(-(gx * ux + gy * uy) / ul * .8, -.26, .26))[..., None], 0, 255)
     v = norm(np.stack([-np.clip(gx, -.8, .8), -np.clip(gy, -.8, .8), np.ones_like(gx)], -1)); w = m.astype(float); f = H // 512; sh = lambda a: a.reshape(512, f, 512, f, -1).sum((1, 3)); n_ = sh(w[..., None]); v = norm(sh(v * [1.25, 1.25, 1] * w[..., None]) + (n_ == 0) * A(0, 0, 1)); g_ = sh(C[..., 3:] * w[..., None]) / np.maximum(n_, 1) + (n_ == 0) * 30
     B = np.concatenate([np.round(v * 127 + 128), g_], -1); B, _ = dilate(B, n_[..., 0] > 0, 2); C[..., 3] = 255
@@ -281,7 +281,7 @@ def interior(charts, meshes, tris, W, H):
     for s, Q in ((x < 0, M.PORT), (x > 0, M.PORT_R)):
         for a, b in Q: wr = np.where(cab & s & (ax > .7), np.minimum(wr, np.hypot(z - a, y - b)), wr)
     q = (1 - sm(.18, .19, wr))[:, None]; c = c * (1 - q) + A(178, 192, 200) * q; g += 150 * q[:, 0]; c *= 1 - .5 * line(wr, .215, .014)[:, None]
-    # пол: стальной рифлёный лист (чечевица), стыки листов с болтами, протёртый проход, грязь
+    # floor: steel tread plate, sheet joints with bolts, worn walkway, dirt
     fl = mat == "floor"; p = .062; u, w = (x + 50) / p, (z + 50) / p; iu, iw = np.floor(u), np.floor(w); sg = np.where((iu + iw) % 2 > 0, 1, -1); du, dw = u - iu - .5, w - iw - .5
     a_, b_ = (du + sg * dw) * .7071, (du - sg * dw) * .7071; lz = lambda o: np.clip(1.25 - np.hypot(a_ / .46, (b_ + o) / .17), 0, 1)
     f0 = fine[:, 0]; walk = 1 - sm(.18, .50, ax); steel = A(92, 95, 96) * (1 + (f0[:, None] - .5) * .30 + (big - .5) * .25)
@@ -296,7 +296,7 @@ def interior(charts, meshes, tris, W, H):
     kr = mat == "krear"; c = np.where(kr[:, None], c * (1 - .4 * rim(x, -.32, .32, y, .55, 1.72, .010)[:, None]), c)
     ks = mat == "kside"
     for a0, a1, b0, b1 in ((.62, .92, .62, .90), (1.05, 1.45, .66, .88)): c = np.where(ks[:, None], c * (1 - .45 * rim(z, a0, a1, y, b0, b1, .008)[:, None]), c)
-    # приборы: круг, риски, стрелка
+    # instruments: circle, marks, needle
     pn = mat == "panel"; dials = []
     for s in (-1, 1):
         for i, u in enumerate((-.135, -.045, .045, .135)): dials += [(s * .36 + u, 1.235, .042), (s * .36 + u, 1.125, .042)] + ([(s * .36 + u, 1.03, .036)] if i in (0, 1, 2) else [])
@@ -313,14 +313,14 @@ def interior(charts, meshes, tris, W, H):
 
 
 def glass(S=128):
-    """Остекление: прозрачность как у Ми-8 в PR (альфа 48-103), к раме грязнее."""
+    """Glazing: transparency as on the PR Mi-8 (alpha 48-103), dirtier toward the frame."""
     y, x = np.mgrid[0:S, 0:S] / (S - 1.); P = np.stack([x.ravel() * 2, y.ravel() * 2, np.zeros(S * S)], 1); f = Noise(5).fbm(P, 2.2, 4).reshape(S, S); st = Noise(8).fbm(P * [4, .5, 1], 2.5, 3).reshape(S, S)
     e = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)); d = np.clip(np.exp(-e / .06) * (.5 + f) + .25 * sm(.55, .8, st), 0, 1)
     return np.dstack([A(62, 76, 82) * (1 - d[..., None]) + A(120, 112, 90) * d[..., None], 50 + 52 * d]).astype(np.float32)
 
 
 def rotor_disc(S=256):
-    """Слева - несущий винт, справа - рулевой. Полупрозрачный смаз."""
+    """Left - main rotor, right - tail rotor. Semi-transparent blur."""
     y, x = np.mgrid[0:S, 0:S]; r = np.hypot(x + .5 - S / 2, y + .5 - S / 2) / (S / 2 * .992); t = np.arctan2(y - S / 2, x - S / 2); out = []
     for blades, tips, a0 in ((4, [(.955, .995, (168, 128, 34))], 30), (3, [(.74, .81, (150, 36, 30)), (.89, 1, (150, 36, 30))], 44)):
         c = np.tile(A(52, 52, 49) if blades == 4 else PALE * .85, (S, S, 1)); a = a0 + 26 * np.maximum(0, np.cos(t * blades)) ** 6 + 60 * np.exp(-(r / .10) ** 2)

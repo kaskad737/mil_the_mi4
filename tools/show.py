@@ -1,11 +1,11 @@
-"""Картинки модели без игры. Не вид из движка: простое освещение, без его шейдеров."""
+"""Model pictures without the game. Not an engine view: simple lighting, none of its shaders."""
 import numpy as np
 from PIL import Image
 from meshlib import raster, norm, A
 
 
 def near(P, N, UV, eye, f, zn=.04):
-    """Отсечение по ближней плоскости."""
+    """Near-plane clipping."""
     z = (P - eye) @ f; n = (z > zn).sum(1); keep = n == 3; o = [(P[keep], N[keep], UV[keep])]
     for i in np.where((n == 1) | (n == 2))[0]:
         X = np.concatenate([P[i], N[i], UV[i]], 1); r = []
@@ -42,7 +42,7 @@ def view(soup, eye, at, W=1200, H=750, fov=40, tex=None, bg=(176, 190, 200), sun
             if tex and k in tex:
                 c, nm = tex[k]; y = np.clip((uv[:, 1] % 1 * c.shape[0]).astype(int), 0, c.shape[0] - 1); x = np.clip((uv[:, 0] % 1 * c.shape[1]).astype(int), 0, c.shape[1] - 1)
                 col = c[y, x, :3].astype(float); g = c[y, x, 3] / 255.
-                if nm is not None:          # карта нормалей мельче цвета: сгладить, как делает игра
+                if nm is not None:          # the normal map is smaller than the colour map: smooth it as the game does
                     a_, b_ = uv[:, 0] % 1 * nm.shape[1] - .5, uv[:, 1] % 1 * nm.shape[0] - .5; i0, j0 = np.floor(a_).astype(int), np.floor(b_).astype(int); fa, fb = (a_ - i0)[:, None], (b_ - j0)[:, None]; q_ = lambda dj, di: nm[(j0 + dj) % nm.shape[0], (i0 + di) % nm.shape[1]]
                     bm = (q_(0, 0) * (1 - fa) + q_(0, 1) * fa) * (1 - fb) + (q_(1, 0) * (1 - fa) + q_(1, 1) * fa) * fb; g = bm[:, 3] / 255.
                 if nm is not None:

@@ -1,4 +1,4 @@
-"""Готовит файлы для испытания Ми-4 на карте test_airfield: только в папке проекта, в игру копируются отдельно."""
+"""Prepares files for testing the Mi-4 on the test_airfield map: writes only to the project folder, copying to the game is a separate step."""
 import re, zipfile, shutil
 from pathlib import Path
 G = Path("/mnt/d/Games/Project Reality/mods/pr_backup"); W = Path(__file__).parents[1] / "test_install"; N = "mil_the_mi4"

@@ -75,7 +75,7 @@ bash mil_the_mi4/tools/all.sh
 ```
 This builds the archives and runs the checks: `check` (references, budgets, collision, cargo), `holes` (gaps and back faces), `stick` (parts that poke through or float), `solid` (close-ups looking for holes in parts), `preview` (pictures).
 
-Comments and messages in the scripts are in Russian. `ИТОГ: чисто` from `check` means "result: clean".
+Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `check` means "result: clean".
 
 ## Cockpit and UV
 - The pilots' cockpit is `tools/pit.py` (shape) and `tools/pitpaint.py` (instruments, labels, paint), with its own texture `mil_the_mi4_pit_c.dds`, 2048×1024. From outside you see the simpler cockpit from `model.py`. Instrument labels are in Russian, as on the real aircraft.

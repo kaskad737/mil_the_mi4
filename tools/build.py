@@ -1,4 +1,4 @@
-"""Сборка вертолёта: python3 mil_the_mi4/tools/build.py (из корня проекта). Папку игры только читает."""
+"""Builds the helicopter: python3 mil_the_mi4/tools/build.py (from the project root). Only reads the game folder."""
 import sys, zipfile
 from pathlib import Path
 import numpy as np
@@ -29,7 +29,7 @@ def tris(m, mat=lambda chart: 0, only=None):
     for g in m.g:
         if only and not only(g[3]): continue
         P.append(g[0]); F.append(g[2] + n); Q += [mat(g[3])] * len(g[2]); n += len(g[0])
-    return np.concatenate(P), np.concatenate(F)[:, ::-1], np.array(Q)       # в коллизии PR обход обратный
+    return np.concatenate(P), np.concatenate(F)[:, ::-1], np.array(Q)       # PR collision meshes use reversed winding
 
 
 def collision(c, d):
@@ -60,13 +60,13 @@ def main():
     me(f"{N}_mainrotor", f"{N}_mainrotor.collisionmesh").write_bytes(C.dump(rotcol(s, h)))
     s = M.tailrotor(c, 2); h = Mesh(c); M.lathe(h, [(-.1, 0), (-.08, .12), (.08, .12), (.12, 0)], 5, "thub", (1, 0, 0), (0, 0, 0)); s.g += h.g
     me(f"{N}_tailrotor", f"{N}_tailrotor.collisionmesh").write_bytes(C.dump(rotcol(s, h)))
-    X = OUT / "textures"; wtex(X / f"{N}_c.dds", T["c"], False); wtex(X / f"{N}_b.dds", T["b"], True)          # стандарт PR: цвет DXT1 2048, нормали + блеск в альфе DXT5 512, техника пустая
+    X = OUT / "textures"; wtex(X / f"{N}_c.dds", T["c"], False); wtex(X / f"{N}_b.dds", T["b"], True)          # PR standard: colour DXT1 2048, normals + specular in alpha DXT5 512, empty technique
     wtex(X / f"{N}_cockpit_c.dds", T["i"], True); wtex(X / f"{N}_pit_c.dds", T["p"], True); wtex(X / f"{N}_rotor_c.dds", T["r"], True); wtex(X / f"{N}_glass_c.dds", T["g"], True)
     def put(rel, t): p = OUT / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(t.replace("\r", "").replace("\n", "\r\n").encode("ascii"))
     put(N + ".con", conf.con()); put(N + ".tweak", conf.tweak(REF))
     z = zipfile.ZipFile(WEAP); a, b = conf.supply(lambda n: z.read(n).decode("latin1").replace("\r", "")); put(N + "_supplydrop.con", a); put(N + "_supplydrop.tweak", b)
     for n, (a, b) in ((N + "_passengers", conf.passengers(REF)), (N + "_mainrotor", conf.rotor("mainrotor")), (N + "_tailrotor", conf.rotor("tailrotor"))): put(f"{n}/{n}.con", a); put(f"{n}/{n}.tweak", b)
-    for side, ext in (("server", (".con", ".tweak", ".collisionmesh")), ("client", (".bundledmesh", ".dds"))):     # раскладка как в архивах PR
+    for side, ext in (("server", (".con", ".tweak", ".collisionmesh")), ("client", (".bundledmesh", ".dds"))):     # layout as in the PR archives
         with zipfile.ZipFile(ROOT / f"mil_the_mi4/{N}_{side}.zip", "w", zipfile.ZIP_DEFLATED) as z:
             for p in sorted(OUT.rglob("*")):
                 if p.suffix in ext: z.write(p, p.relative_to(ROOT / "mil_the_mi4/objects").as_posix())

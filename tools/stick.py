@@ -1,4 +1,4 @@
-"""Ничего не торчит и не висит. Читает готовые файлы. python3 mil_the_mi4/tools/stick.py"""
+"""Nothing pokes through and nothing floats. Reads the finished files. python3 mil_the_mi4/tools/stick.py"""
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import conf, model as M, preview as V
@@ -7,7 +7,7 @@ from holes import near, norm, A, raster
 
 
 def first(soup, eye, at, W=600, H=450, fov=70):
-    """Какой материал виден первым в каждой точке (изнанка не видна) и где это в пространстве."""
+    """Which material is seen first at each point (back faces are invisible) and where it is in space."""
     eye, at = A(*eye), A(*at); f = norm(at - eye); r = norm(np.cross(A(0, 1, 0), f)); u = np.cross(f, r); s = H / 2 / np.tan(np.radians(fov / 2)); Z = np.full((H, W), 1e30); K = np.zeros((H, W), int)
     for n, (k, P, N, UV) in enumerate(soup):
         P, _, _ = near(P, N, UV, eye, f)
@@ -20,12 +20,12 @@ def first(soup, eye, at, W=600, H=450, fov=70):
 
 def job(a):
     n, bad, *q = a; K, (y, x), X = first(*q); b = K[y, x] == bad
-    if bad == 1: b &= ~((X[:, 0] < -.75) & (X[:, 2] < -1.0) & (X[:, 2] > -2.4))      # станок пулемёта и косяк двери - не обшивка
+    if bad == 1: b &= ~((X[:, 0] < -.75) & (X[:, 2] < -1.0) & (X[:, 2] > -2.4))      # gun mount and door jamb are not skin
     return n, int(b.sum()), X[b].mean(0).round(2).tolist() if b.any() else None
 
 
 def parts(soup):
-    """Отдельные куски сетки: склейка вершин по положению."""
+    """Separate mesh pieces: vertices merged by position."""
     T = np.concatenate([x[1] for x in soup]); q = np.round(T.reshape(-1, 3) / .0015).astype(int); _, inv = np.unique(q, axis=0, return_inverse=True); inv = inv.reshape(-1, 3); p = np.arange(inv.max() + 1)
     while True:
         m = p[inv].min(1); o = p.copy()
@@ -36,7 +36,7 @@ def parts(soup):
 
 
 def floating(T, L, cell=.02):
-    """Куски, не касающиеся ничего другого (зазор больше примерно 2 см)."""
+    """Pieces that touch nothing else (gap over about 2 cm)."""
     pts, own = [], []
     for t, l in zip(T, L):
         n = int(max(np.linalg.norm(t[1] - t[0]), np.linalg.norm(t[2] - t[0]), np.linalg.norm(t[2] - t[1])) / (cell * .8)) + 1; a, b = np.meshgrid(np.arange(n + 1), np.arange(n + 1)); k = a + b <= n; a, b = a[k] / n, b[k] / n

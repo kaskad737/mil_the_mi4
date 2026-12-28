@@ -1,10 +1,10 @@
-"""Заклёпки: ряд задаётся линией поля f = 0 на обшивке, точки ставятся по ней с ровным шагом в метрах.
-Каждая заклёпка круглая: бугорок для карты нормалей, блик сверху и тень снизу для цвета (как у UH-1 в PR). Полигонов не добавляет."""
+"""Rivets: a row is the line where field f = 0 on the skin; dots are placed along it at an even step in metres.
+Each rivet is round: a bump for the normal map, a highlight above and a shadow below for colour (as on the PR UH-1). Adds no polygons."""
 import numpy as np
 
 
 def edge(K, ok, r=7):
-    """Расстояние в пикселях до края своего куска развёртки (до r)."""
+    """Distance in pixels to the edge of the own UV chart (up to r)."""
     D = np.full(K.shape, float(r)); ys, xs = np.where(ok); y0, y1, x0, x1 = max(ys.min() - r, 0), ys.max() + r + 1, max(xs.min() - r, 0), xs.max() + r + 1
     k = np.pad(K[y0:y1, x0:x1], r, constant_values=-9); H, W = k.shape; c = k[r:H - r, r:W - r]; d = np.full(c.shape, float(r))
     for a in range(-r, r + 1):
@@ -24,7 +24,7 @@ def crossings(F, K, jump):
 
 
 def walk(pts, reach=2.1):
-    """Точки пересечения -> упорядоченные линии."""
+    """Crossing points -> ordered lines."""
     g = {}; key = lambda p: (int(p[0] // 2), int(p[1] // 2)); left = np.ones(len(pts), bool); P = pts.tolist()
     for i, p in enumerate(P): g.setdefault(key(p), []).append(i)
     def go(i):
@@ -44,7 +44,7 @@ def walk(pts, reach=2.1):
 
 
 def place(rows, P3, K, m, bad, k_=1.):
-    """rows: (поле, где, шаг м[, скачок]) -> центры (u, v) в пикселях."""
+    """rows: (field, where, step m[, jump]) -> centres (u, v) in pixels."""
     out = []; busy = {}
     for f, on, pitch, *j in rows:
         F = np.full(K.shape, np.nan); F[m] = np.where(on, f, np.nan)
@@ -63,10 +63,10 @@ def place(rows, P3, K, m, bad, k_=1.):
 
 
 def draw(C, P3, K, k_=1.):
-    """-> бугорок 0..1, блик 0..1, тень 0..1, номер заклёпки (или -1)"""
+    """-> bump 0..1, highlight 0..1, shadow 0..1, rivet number (or -1)"""
     r = 1.25 * k_; H, W = K.shape; dome, hi, lo = (np.zeros((H, W)) for _ in range(3)); who = np.full((H, W), -1); q = np.round(C).astype(int); a, b = np.clip(q[:, 0], 2, W - 3), np.clip(q[:, 1], 2, H - 3)
     up = np.stack([P3[b, a + 1, 1] - P3[b, a - 1, 1], P3[b + 1, a, 1] - P3[b - 1, a, 1]], 1); fl = np.stack([P3[b, a + 1, 2] - P3[b, a - 1, 2], P3[b + 1, a, 2] - P3[b - 1, a, 2]], 1)
-    weak = np.linalg.norm(up, axis=1) < .35 * np.linalg.norm(fl, axis=1); up[weak] = fl[weak]; up /= np.maximum(np.linalg.norm(up, axis=1), 1e-9)[:, None]      # на горизонтальных местах свет спереди
+    weak = np.linalg.norm(up, axis=1) < .35 * np.linalg.norm(fl, axis=1); up[weak] = fl[weak]; up /= np.maximum(np.linalg.norm(up, axis=1), 1e-9)[:, None]      # on horizontal areas light comes from the front
     for i in range(-6, 7):
         for j in range(-6, 7):
             x, y = q[:, 0] + i, q[:, 1] + j; ok = (x >= 0) & (x < W) & (y >= 0) & (y < H); ok[ok] = K[y[ok], x[ok]] == K[b[ok], a[ok]]; x, y = x[ok], y[ok]; d = np.stack([x, y], 1) - C[ok]; e = np.hypot(*d.T)

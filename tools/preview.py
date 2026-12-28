@@ -1,4 +1,4 @@
-"""Картинки и замеры по ГОТОВЫМ файлам (.bundledmesh + .dds с диска). Это не вид из игры."""
+"""Pictures and measurements from the FINISHED files (.bundledmesh + .dds on disk). This is not an in-game view."""
 import os, zipfile
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -70,7 +70,7 @@ def measure(b, r, t):
                 s = soup(m, gi, li, OFF if m is b else {}); F = np.concatenate([x[1] for x in s]); n_ = np.concatenate([x[2] for x in s]); c = np.cross(F[:, 1] - F[:, 0], F[:, 2] - F[:, 0]); ok = (np.einsum("ij,ij->i", c, n_.mean(1)) > 0).mean()
                 q.append(f"{len(F)}тр/{len(g[li].materials)}мат y{F[..., 1].min():.2f}..{F[..., 1].max():.2f} норм{ok * 100:.0f}% uv{min(x[3].min() for x in s):.2f}..{max(x[3].max() for x in s):.2f}")
             print(n, gi, " | ".join(q))
-    z = lambda g, l: np.concatenate([x[1] for x in soup(b, g, l, OFF)])[..., 2]      # все части на месте: длина обломков и дальних LOD против целой машины
+    z = lambda g, l: np.concatenate([x[1] for x in soup(b, g, l, OFF)])[..., 2]      # all parts present: length of the wreck and distant LODs against the intact machine
     L0 = np.ptp(z(1, 0)); print("длина:", [f"{g}/{l} {np.ptp(z(g, l)):.1f}" for g in (1, 2) for l in range(len(b.geoms[g]))], "ОШИБКА: у LOD нет хвоста" if min(np.ptp(z(g, l)) for g in (1, 2) for l in range(len(b.geoms[g]))) < .85 * L0 else "все LOD полной длины")
 
 

@@ -1,10 +1,10 @@
-"""Простые тела: лофт, труба, коробка, тело вращения, рама с окном. Развёртка в долях куска [0..1]."""
+"""Simple solids: loft, tube, box, lathe, framed window. UV in chart fractions [0..1]."""
 import numpy as np
 from meshlib import A, norm
 
 
 def grid(m, P, chart, size, sheet="ext", mat="skin", dens=1., part=0, skip=None, flip=False, s=None, t=None, crease=45, draw=None, cx=False):
-    """P[i][j] - сетка точек. s, t - доли по развёртке. skip(i,j) - вырезать клетку."""
+    """P[i][j] - point grid. s, t - UV fractions. skip(i,j) - cut out a cell."""
     P = np.asarray(P, float); n, k = P.shape[:2]
     m.c.add(chart, size[0], size[1], sheet, mat, dens)
     s = np.linspace(0, 1, n) if s is None else np.asarray(s, float)
@@ -17,7 +17,7 @@ def grid(m, P, chart, size, sheet="ext", mat="skin", dens=1., part=0, skip=None,
             if skip and skip(i, j): continue
             a, b, c, d = i * k + j, (i + 1) * k + j, (i + 1) * k + j + 1, i * k + j + 1
             p = P.reshape(-1, 3)
-            # диагональ короче
+            # the shorter diagonal
             F += [[a, b, c], [a, c, d]] if np.linalg.norm(p[a] - p[c]) <= np.linalg.norm(p[b] - p[d]) + 1e-6 else [[a, b, d], [b, c, d]]
     m.add(P.reshape(-1, 3), np.stack([S.reshape(-1), T.reshape(-1)], 1), F, chart, draw or sheet, part, crease, flip)
 
@@ -35,7 +35,7 @@ def tube(m, pts, r, seg, chart, sheet="ext", mat="metal", dens=.6, part=0, cap=F
     if cap:
         for k, fl in ((0, False), (-1, True)):
             disc(m, G[k][:-1], pts[k], chart + "_cap", (2 * r[k], 2 * r[k]), sheet, mat, dens, part, not fl)
-    if mouth:       # срез трубы: тёмное отверстие с ободком
+    if mouth:       # tube cut: dark hole with a rim
         i = pts[-1] + (G[-1] - pts[-1]) * .82; grid(m, [G[-1], i], chart + "_lip", (.03, 2 * np.pi * r[-1]), sheet, mat, dens, part, flip=True)
         disc(m, i[:-1], pts[-1], chart + "_mouth", (2 * r[-1], 2 * r[-1]), sheet, mouth, dens, part, False)
 
@@ -48,7 +48,7 @@ def disc(m, ring, c, chart, size, sheet="ext", mat="metal", dens=.6, part=0, fli
 
 
 def lathe(m, prof, seg, chart, axis, o, sheet="ext", mat="metal", dens=.8, part=0, crease=50, a0=0.):
-    """prof: [(вдоль оси, радиус)]"""
+    """prof: [(along the axis, radius)]"""
     axis = norm(np.asarray(axis, float)); up = A(0, 1, 0) if abs(axis[1]) < .8 else A(0, 0, 1)
     e1 = norm(np.cross(up, axis)); e2 = np.cross(axis, e1); a = np.linspace(0, 2 * np.pi, seg + 1) + a0
     G = [np.asarray(o) + x * axis + r * (np.cos(a)[:, None] * e1 + np.sin(a)[:, None] * e2) for x, r in prof]
@@ -57,7 +57,7 @@ def lathe(m, prof, seg, chart, axis, o, sheet="ext", mat="metal", dens=.8, part=
 
 
 def box(m, c, size, chart, sheet="ext", mat="metal", dens=.6, part=0, R=None, faces="xXyYzZ", taper=None):
-    """Коробка; грани в ряд по развёртке. R - матрица 3x3 (столбцы - оси)."""
+    """Box; faces in a row on the UV. R - 3x3 matrix (columns are axes)."""
     h = np.asarray(size, float) / 2; R = np.eye(3) if R is None else np.asarray(R, float)
     fs = {"x": ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), "X": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "y": ((0, -1, 0), (1, 0, 0), (0, 0, 1)),
           "Y": ((0, 1, 0), (1, 0, 0), (0, 0, -1)), "z": ((0, 0, -1), (-1, 0, 0), (0, 1, 0)), "Z": ((0, 0, 1), (1, 0, 0), (0, 1, 0))}
@@ -79,7 +79,7 @@ def box(m, c, size, chart, sheet="ext", mat="metal", dens=.6, part=0, R=None, fa
 
 
 def poly(m, pts, chart, out, sheet="ext", mat="skin", dens=1., part=0, two=False, draw=None):
-    """Выпуклый многоугольник; out - куда смотрит нормаль."""
+    """Convex polygon; out - where the normal points."""
     P = np.asarray(pts, float); n = np.cross(P[1] - P[0], P[2] - P[0]) if np.linalg.norm(np.cross(P[1] - P[0], P[2] - P[0])) > 1e-9 else np.cross(P[2] - P[0], P[3] - P[0])
     n = norm(n); u = norm(P[1] - P[0]); v = np.cross(n, u)
     q = np.stack([(P - P[0]) @ u, (P - P[0]) @ v], 1); q -= q.min(0); sz = np.maximum(q.max(0), 1e-3)
@@ -91,7 +91,7 @@ def poly(m, pts, chart, out, sheet="ext", mat="skin", dens=1., part=0, two=False
 
 
 def window(m, q, mg, chart, out, inner=True, glass=True, sheet="ext", dens=1., back=False):
-    """Четырёхугольник q (низ-лево, низ-право, верх-право, верх-лево) с окном; mg - поля в метрах (низ, право, верх, лево)."""
+    """Quadrilateral q (bottom-left, bottom-right, top-right, top-left) with a window; mg - margins in metres (bottom, right, top, left)."""
     q = [np.asarray(x, float) for x in q]
     w = (np.linalg.norm(q[1] - q[0]) + np.linalg.norm(q[2] - q[3])) / 2; h = (np.linalg.norm(q[3] - q[0]) + np.linalg.norm(q[2] - q[1])) / 2
     m.c.add(chart, w, h, sheet, "skin", dens)
@@ -119,14 +119,14 @@ def rot(ax, deg):
             "z": np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])}[ax]
 
 
-# --- отверстия ---------------------------------------------------------
+# --- holes -------------------------------------------------------------
 def earcut(O, holes=()):
-    """Треугольники многоугольника с отверстиями (2D). -> точки (внешний контур, потом отверстия), тройки номеров."""
+    """Triangles of a polygon with holes (2D). -> points (outer outline, then holes), index triples."""
     pts = [tuple(p) for p in O]; ar = lambda q: sum(q[i][0] * q[(i + 1) % len(q)][1] - q[(i + 1) % len(q)][0] * q[i][1] for i in range(len(q)))
     L = list(range(len(pts))); L = L if ar(O) > 0 else L[::-1]; cr = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); hs = []
     for h in holes:
         i = list(range(len(pts), len(pts) + len(h))); pts += [tuple(p) for p in h]; hs.append(i if ar(h) < 0 else i[::-1])
-    for h in sorted(hs, key=lambda h: -max(pts[i][0] for i in h)):      # мостик к отверстию: кратчайший отрезок, который ничего не пересекает
+    for h in sorted(hs, key=lambda h: -max(pts[i][0] for i in h)):      # bridge to a hole: the shortest segment that crosses nothing
         E = [(L[i], L[(i + 1) % len(L)]) for i in range(len(L))] + [(g[i], g[(i + 1) % len(g)]) for g in hs for i in range(len(g))]
         def free(a, b): return not any(len({a, b, c, d}) == 4 and cr(pts[a], pts[b], pts[c]) * cr(pts[a], pts[b], pts[d]) < 0 and cr(pts[c], pts[d], pts[a]) * cr(pts[c], pts[d], pts[b]) < 0 for c, d in E)
         for d, j, k in sorted((np.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1]), j, k) for j, a in enumerate(L) for k, b in enumerate(h)):
@@ -147,7 +147,7 @@ def earcut(O, holes=()):
 
 
 def rounded(Q, r, n=3):
-    """Скруглить углы выпуклого многоугольника дугами."""
+    """Round the corners of a convex polygon with arcs."""
     Q = np.asarray(Q, float); o = []
     for i in range(len(Q)):
         a, b, c = Q[i - 1], Q[i], Q[(i + 1) % len(Q)]; u, v = a - b, c - b; k = min(r, .48 * np.linalg.norm(u), .48 * np.linalg.norm(v)); p, q = b + norm(u) * k, b + norm(v) * k
@@ -156,7 +156,7 @@ def rounded(Q, r, n=3):
 
 
 def relax(U, P, S, F, sf, tol=.009):
-    """Поделить внутренние рёбра заплатки, которые срезают выпуклую поверхность глубже tol. Край не трогаем, иначе щель."""
+    """Split inner patch edges that cut a convex surface deeper than tol. The border stays untouched, otherwise a gap appears."""
     U, P, S, F = [tuple(u) for u in U], list(P), list(S), [tuple(f) for f in F]
     for _ in range(200):
         E = {}
@@ -175,32 +175,32 @@ def relax(U, P, S, F, sf, tol=.009):
 
 
 def pierced(m, G, holes, surf, st, side, chart, size, skip=None, s=None, t=None, cols=None, areas=(), **kw):
-    """grid() с отверстиями. holes: контуры (z, y); surf(z, y) -> (точка, s, t). cols - разрешённые столбцы. Клетки вокруг отверстия заменяет точная заплатка по тем же вершинам."""
+    """grid() with holes. holes: outlines (z, y); surf(z, y) -> (point, s, t). cols - allowed columns. Cells around a hole are replaced by an exact patch on the same vertices."""
     G = np.asarray(G, float); n, k = G.shape[:2]; cut = set(); R = []
     for h in holes:
         a = max(i for i in range(n) if G[i, 0, 2] >= h[:, 0].max() + .012); b = min(i for i in range(n) if G[i, 0, 2] <= h[:, 0].min() - .012); J = range(*cols) if cols else range(k)
         lo = [j for j in J if G[a:b + 1, j, 1].max() <= h[:, 1].min() - .012]; hi = [j for j in J if G[a:b + 1, j, 1].min() >= h[:, 1].max() + .012]
         c, d = (max(lo), min(hi)) if max(lo) < min(hi) else (max(hi), min(lo)); R.append((a, b, c, d, [h], (2, 1), surf, A(side, 0, 0))); cut |= {(i, j) for i in range(a, b) for j in range(c, d)}
-    for q in areas: R.append(q); cut |= {(i, j) for i in range(q[0], q[1]) for j in range(q[2], q[3])}      # (ряды, столбцы, контуры, проекция, поверхность, куда смотрит)
+    for q in areas: R.append(q); cut |= {(i, j) for i in range(q[0], q[1]) for j in range(q[2], q[3])}      # (rows, columns, outlines, projection, surface, facing)
     grid(m, G, chart, size, skip=lambda i, j: (i, j) in cut or bool(skip and skip(i, j)), s=s, t=t, **kw); g = m.g[-1]
     for a, b, c, d, hs, pr, sf, out in R:
         rim = [(i, c) for i in range(a, b)] + [(b, j) for j in range(c, d)] + [(i, d) for i in range(b, a, -1)] + [(a, j) for j in range(d, c, -1)]
         U, F = earcut([(G[i, j, pr[0]], G[i, j, pr[1]]) for i, j in rim], hs); H = [sf(*p) for h in hs for p in h]
         P = np.array([G[i, j] for i, j in rim] + [q[0] for q in H]); S = np.array([(s[i], t[j]) for i, j in rim] + [q[1:] for q in H])
-        if pr == (2, 0): P, S, F = relax(U, P, S, F, sf)      # капот сильно выпуклый
+        if pr == (2, 0): P, S, F = relax(U, P, S, F, sf)      # the hood is strongly convex
         x = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]) @ out; F = np.where((x < 0)[:, None], F[:, ::-1], F)
         g[2] = np.concatenate([g[2], F + len(g[0])]); g[0] = np.concatenate([g[0], P]); g[1] = np.concatenate([g[1], S])
 
 
 def fan(m, ring, c, out, chart="_glass", draw="glass", part=0, two=False):
-    """Плоское или выпуклое стекло: контур и середина."""
+    """Flat or convex glass: outline and centre."""
     R = np.asarray(ring, float); n = len(R); P = np.concatenate([R, [c]]); a = np.arange(n) / n * 2 * np.pi; ST = np.concatenate([np.stack([.5 + .48 * np.cos(a), .5 + .48 * np.sin(a)], 1), [[.5, .5]]]); F = np.array([[i, (i + 1) % n, n] for i in range(n)])
     v = np.cross(R - P[-1], np.roll(R, -1, 0) - P[-1]).sum(0) @ np.asarray(out, float) < 0; m.add(P, ST, F, chart, draw, part, 80, v)
     if two: m.add(P, ST, F, chart, draw, part, 80, not v)
 
 
 def panel(m, q, holes, chart, out, inner=False, glass=True, n=3, r=.06, gasket=True, back=True):
-    """Стенка кабины q (низ-перед, низ-зад, верх-зад, верх-перед) с окнами любой формы; holes в долях (u назад, v вверх)."""
+    """Cockpit wall q (bottom-front, bottom-rear, top-rear, top-front) with windows of any shape; holes in fractions (u back, v up)."""
     q = [np.asarray(x, float) for x in q]; w = max(np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[2] - q[3])); h = (np.linalg.norm(q[3] - q[0]) + np.linalg.norm(q[2] - q[1])) / 2; m.c.add(chart, w, h, "ext", "skin", 1.1); m.c.add("frame_in", .4, .4, "int", "frame", .6)
     b = lambda u, v: (1 - v) * ((1 - u) * q[0] + u * q[1]) + v * ((1 - u) * q[3] + u * q[2]); H = [rounded(np.array(x) * [w, h], r, n) / [w, h] for x in holes]; U, F = earcut([(0, 0), (1, 0), (1, 1), (0, 1)], H); P = np.array([b(*u) for u in U]); ST = np.stack([U[:, 0], 1 - U[:, 1]], 1)
     nn = np.cross(q[1] - q[0], q[3] - q[0]); fl = nn @ np.asarray(out, float) < 0; nn = norm(nn) * (-1 if fl else 1); m.add(P, ST, F, chart, "ext", 0, 30, fl)
@@ -208,6 +208,6 @@ def panel(m, q, holes, chart, out, inner=False, glass=True, n=3, r=.06, gasket=T
     for x in H:
         R = np.array([b(*u) for u in x]); c = R.mean(0)
         if glass: fan(m, R, c, nn, two=inner)
-        if gasket and not inner:      # резиновый кант
+        if gasket and not inner:      # rubber edging
             o = R + (c - R) * .0 + norm(R - c) * .016; i = R - norm(R - c) * .010; k = len(R); L = [np.concatenate([X, X[:1]]) for X in (o + nn * .001, R + nn * .009, i - nn * .004)]; grid(m, L, "gask", (.03, 1.6), "ext", "black", .5, crease=70); g = m.g[-1]
             if np.cross(g[0][g[2][:, 1]] - g[0][g[2][:, 0]], g[0][g[2][:, 2]] - g[0][g[2][:, 0]]).sum(0) @ nn < 0: g[2] = g[2][:, ::-1]

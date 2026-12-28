@@ -1,11 +1,11 @@
-"""Модель плотная? Крупные планы узлов со всех сторон: видна ли изнанка (в игре это дыра) и сколько. Читает готовые файлы. python3 mil_the_mi4/tools/solid.py"""
+"""Is the model solid? Close-ups of parts from all sides: is a back face visible (a hole in game) and how much. Reads the finished files. python3 mil_the_mi4/tools/solid.py"""
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import model as M, preview as V
 from bake import OFF
 from meshlib import raster, norm, A
 
-# узел: центр, размер окна в метрах
+# part: centre, window size in metres
 SPOTS = {"втулка": (M.HUB, 1.7), "лопасть комель": (M.HUB + [0, 0, 1.2], 1.2), "лопасть конец": (M.HUB + [0, -.4, 10.3], 1.0), "хвостовой винт": (M.TAIL, 1.3), "киль": ((.1, 2.2, -11.8), 2.6), "балка": ((0, 1.2, -7.5), 6.5), "нос": ((0, .1, 3.2), 2.4),
          "воздухозаборник Л": ((-1.1, .45, 1.7), 1.2), "воздухозаборник П": ((1.1, .45, 1.7), 1.2), "вентиляция Л": ((-.95, -.17, 2.1), .7), "вентиляция П": ((.95, -.25, 2.1), .9), "фонарь": ((0, 1.5, 1.1), 2.4), "крыша": ((0, 1.7, -.6), 3.0), "выхлоп": ((0, -.95, 2.2), 1.6),
          "нос. стойка": ((.76, -1.2, 2.7), 1.6), "осн. стойка Л": ((-1.5, -.6, -1.2), 2.6), "осн. стойка П": ((1.5, -.6, -1.2), 2.6), "подножка": ((-.9, -1.05, 1.6), 1.2), "гондола": ((0, -1.1, 1.2), 2.2), "поручни": ((-1., .6, .5), 2.2), "корма": ((0, .4, -3.4), 2.6), "костыль": ((0, .7, -10.5), 1.6), "порог двери": ((-.80, -.60, -1.68), 1.1), "скамья Л": ((-.7, -.1, -.6), 1.5), "скамья П": ((.7, -.1, -.6), 2.0)}
@@ -20,14 +20,14 @@ def one(a):
         for j, w in ((0, f), (1, ~f)):
             if w.any(): i, _, zz = raster(sc[w], S, S); Z[j] = np.where((i >= 0) & (zz < Z[j]), zz, Z[j])
     bad = (Z[1] < 1e29) & (Z[1] < Z[0] - .006); e = bad.copy()
-    for ax in (0, 1): e &= np.roll(bad, 1, ax) & np.roll(bad, -1, ax)       # волосяные линии по краю не считаем
+    for ax in (0, 1): e &= np.roll(bad, 1, ax) & np.roll(bad, -1, ax)       # hairlines along an edge are not counted
     yy, xx = np.nonzero(e); return name, tuple(d.round(1).tolist()), int(e.sum()), (c + r * np.median((xx - S / 2) * size / S) + u * np.median(-(yy - S / 2) * size / S) + d * np.median(Z[1][e])).round(2).tolist() if e.any() else None
 
 
 if __name__ == "__main__":
     b, r, t, *_ = V.scene(); D = [(x, y, z) for x in (-1, 0, 1) for y in (-.8, 0, .8) for z in (-1, 0, 1) if x or y or z]; S = 260; T = 0
     for l in (0, 1):
-        Q = M.DOOR; q = [(-.96, -.78, Q[0] + .06), (-.96, .80, Q[0] + .06), (-.96, .80, Q[1] - .06), (-.96, -.78, Q[1] - .06)]; door = [("glass", np.array([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], float), np.zeros((2, 3, 3)), np.zeros((2, 3, 2)))]       # открытая дверь: заслонка
+        Q = M.DOOR; q = [(-.96, -.78, Q[0] + .06), (-.96, .80, Q[0] + .06), (-.96, .80, Q[1] - .06), (-.96, -.78, Q[1] - .06)]; door = [("glass", np.array([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], float), np.zeros((2, 3, 3)), np.zeros((2, 3, 2)))]       # open door: plate
         s = V.soup(b, 1, l, OFF) + V.soup(r, 0, l, at=M.HUB) + V.soup(t, 0, l, at=M.TAIL) + door; J = [(n, s, c, z, d, S) for n, (c, z) in SPOTS.items() for d in D]
         with ProcessPoolExecutor(6) as ex: R = list(ex.map(one, J, chunksize=8))
         for n in SPOTS:

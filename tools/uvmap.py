@@ -1,4 +1,4 @@
-"""Развёртка поверх текстур, по готовым файлам -> mil_the_mi4/preview/uv. Из корня проекта: python3 mil_the_mi4/tools/uvmap.py"""
+"""UV layout over the textures, from the finished files -> mil_the_mi4/preview/uv. From the project root: python3 mil_the_mi4/tools/uvmap.py"""
 import numpy as np
 from PIL import Image, ImageDraw
 import preview as V

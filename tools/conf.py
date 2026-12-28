@@ -1,4 +1,4 @@
-"""Тексты .con/.tweak. Звуки, посадка и служебные блоки берутся из эталонов PR (work/reference/heli), остальное своё."""
+"""Texts of the .con/.tweak files. Sounds, boarding and service blocks come from PR references (work/reference/heli), the rest is our own."""
 import re
 import model as M
 import physics
@@ -18,7 +18,7 @@ def blocks(path):
 
 
 def setl(b, **k):
-    """Заменить значения строк ObjectTemplate.<ключ>."""
+    """Replace the values of ObjectTemplate.<key> lines."""
     for key, val in k.items():
         key = key.replace("__", "."); b, n = re.subn(r"(?m)^(ObjectTemplate\.%s) .*$" % re.escape(key), lambda m: f"{m[1]} {val}", b); assert n, key
     return b
@@ -75,22 +75,22 @@ def tweak(ref):
     add(ren(H["s_us_the_h-34_ambient"])); add(ren(H["s_us_the_h-34_ambientdamaged"]))
     for w in ("LMainWheel", "RMainWheel", "LNoseWheel", "RNoseWheel"):
         add(ren(H["us_the_h-34_lmainwheel"]).replace("LMainWheel", w)); add(f"{O}activeSafe Sound S_{N}_{w}_Rotation\n")
-    # второй пилот
+    # co-pilot
     loc = lambda T, P: v(*(a - b for a, b in zip(T, P)))
     c = ren(H["us_the_h-34_copilot"]); c = setl(c, vehicleHud__vehicleIconPos="58/18", setSoldierExitLocation=loc(EXIT_R, COP) + " 45/0/0", altSoldierExitPosition=loc(EXIT_L, COP))
     c = setl(c, setPosition="0/0.72/-0.13"); add(c)
     for k in ("s_us_the_h-34_copilot_ambient", "s_us_the_h-34_copilot_ambientdamaged"): add(ren(H[k]))
     add(ren(H["us_the_h-34_copilot_camera"]).rstrip() + f"\n{O}cockpitSubGeom 0\n{O}cockpitLod 0\n"); add(f"{O}activeSafe Sound S_{N}_CoPilot_Camera_RotationRpm\n")
-    # стрелок у левой двери: ПКМ на штатном станке PR
-    g = ren8(E["ru_the_mi8_llavett_cupolabase"]).replace("LLavett_CupolaBase", "Gunner"); g = setl(g, vehicleHud__vehicleIconPos="40/4", setSoldierExitLocation="-0.95/-0.6/0 -90/0/0", altSoldierExitPosition="-0.95/-0.6/0.8", seatInformation=f"{N}_Gunner 0.62/0.24/0 -90/0/0"); assert "cockpitSubGeom 1" in g; add(g)      # как у Ми-17 PR: стрелок видит внешнюю модель (cockpitSubGeom 1). cockpitLod 1 на месте стрелка игра не слушает, показывала кабину пилотов
+    # gunner at the left door: PKM on the standard PR mount
+    g = ren8(E["ru_the_mi8_llavett_cupolabase"]).replace("LLavett_CupolaBase", "Gunner"); g = setl(g, vehicleHud__vehicleIconPos="40/4", setSoldierExitLocation="-0.95/-0.6/0 -90/0/0", altSoldierExitPosition="-0.95/-0.6/0.8", seatInformation=f"{N}_Gunner 0.62/0.24/0 -90/0/0"); assert "cockpitSubGeom 1" in g; add(g)      # as on the PR Mi-17: the gunner sees the outside model (cockpitSubGeom 1). The game ignores cockpitLod 1 on the gunner seat and showed the pilots' cockpit
     for k in ("ambient", "ambientdamaged"): add(ren8(E["s_ru_the_mi8_llavett_cupolabase_" + k]).replace("LLavett_CupolaBase", "Gunner"))
     add(ren8(E["ru_the_mi8_llavett_cupola"]).replace("LLavett", "Gunner")); add(f"{O}activeSafe Sound S_{N}_Gunner_Cupola_RotationRpm\n")
     add(setl(ren8(E["ru_the_mi8_llavett_gunmount"]).replace("LLavett", "Gunner").replace("chhmg_kord_nofreeview", "insrglmg_pkm_stationary"), setPosition="0/-0.015/0.08", setMaxRotation="0/45/0")); add(f"{O}activeSafe Sound S_{N}_Gunner_Gunmount_RotationRpm\n")
-    # ручки в кабине: устройство как у MH-6 и Kiowa (тангаж и крен от тех же осей, возврат в середину), руки командира на рукоятке как у Merlin
+    # cockpit sticks: set up as on the MH-6 and Kiowa (pitch and roll from the same axes, return to centre), pilot's hands on the grip as on the Merlin
     for n in ("aStick_Pilot", "aStick_CoPilot"):
         ik = "" if n != "aStick_Pilot" else f"rem ---BeginComp:Ik ---\n{O}createComponent Ik\n{O}ik.positionLeft -0.048/0.645/-0.28\n{O}ik.rotationLeft -60/0/-80\n{O}ik.positionRight 0.066/0.63/-0.29\n{O}ik.rotationRight -120/0/100\nrem ---EndComp ---\n"
         add(f"{O}activeSafe RotationalBundle {N}_{n}\n{O}setNetworkableInfo BasicInfo\n{ik}{O}floaterMod 0\n{O}hasMobilePhysics 1\nrem -------------------------------------\n{O}addTemplate S_{N}_{n}_RotationRpm\nrem -------------------------------------\n{O}setMinRotation 0/-7/-7\n{O}setMaxRotation 0/7/7\n{O}setMaxSpeed 0/25/25\n{O}setAcceleration 0/12/-12\n{O}setInputToPitch PIPitch\n{O}setInputToRoll PIRoll\n{O}setAutomaticReset 1\n"); add(f"{O}activeSafe Sound S_{N}_{n}_RotationRpm\n")
-    # управление и подъёмная сила
+    # controls and lift
     for h, sg in (("rotorhead1", 1), ("rotorhead2", -1)):
         b = setl(ren(H["us_the_h-34_" + h]), setMinRotation=v(0, -p["pitch"], -p["roll"]), setMaxRotation=v(0, p["pitch"], p["roll"]), setMaxSpeed=v(0, p["headspeed"], p["headspeed"]))
         b = setl(b, setPosition=v(0, p["arm"], 0) if sg == 1 else "0/0/0")
@@ -109,7 +109,7 @@ def tweak(ref):
 
 
 def supply(weap):
-    """Только малый ящик: копия supply_drop_helilight_ru (класс Хьюи) со снарядом милиции."""
+    """Small crate only: a copy of supply_drop_helilight_ru (Huey class) with the militia projectile."""
     t = weap("weapons/armament/supply/helilight/supply_drop_helilight_ru.tweak").replace("supply_drop_helilight_ru", N + "_supplydrop").replace("light_supply_crate_ru", "light_supply_crate_mil").replace("../../../common/ammousage.con", "../../../weapons/common/ammousage.con")
     t = re.sub(r"(?m)^ObjectTemplate\.modifiedByUser.*\n", "", t)
     return f"{O}create GenericFireArm {N}_supplydrop\n\ninclude {N}_supplydrop.tweak\n", t

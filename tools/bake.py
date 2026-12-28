@@ -1,4 +1,4 @@
-"""Развёртка + текстуры -> кэш .npz, который читает build.py"""
+"""UV layout + textures -> .npz cache read by build.py"""
 from pathlib import Path
 import numpy as np
 import paint, pitpaint, model as M

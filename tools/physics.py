@@ -1,9 +1,9 @@
-"""Физика Ми-4 = смесь Ми-8 (ru_the_mi8) и H-34 (us_the_h-34) из Project Reality.
+"""Mi-4 physics = a blend of the Mi-8 (ru_the_mi8) and H-34 (us_the_h-34) from Project Reality.
 
-Независимые величины (масса, инерция, управление, стабилизаторы, рулевой винт) берутся посередине.
-Подъёмная группа (гравитация, момент, угол атаки) усредняется только внутри одной схемы: у ru_the_mi8 она старая
-(без gravityModifier, момент 170), у H-34 новая (gravityModifier 1.5, момент 50). Среднее между схемами - не вертолёт
-ни той, ни другой. Поэтому Ми-8 здесь представляет ru_the_mi8amtsh: тот же Ми-8 PR, но уже в новой схеме.
+Independent quantities (mass, inertia, controls, stabilisers, tail rotor) are taken in the middle.
+The lift group (gravity, torque, angle of attack) is averaged only within one scheme: ru_the_mi8 uses the old one
+(no gravityModifier, torque 170), the H-34 the new one (gravityModifier 1.5, torque 50). An average across schemes is
+neither helicopter. So the Mi-8 is represented here by ru_the_mi8amtsh: the same PR Mi-8, already in the new scheme.
 """
 import math
 
@@ -14,8 +14,8 @@ H34 = dict(mass=11000, grav=1.5, inertia=(1.39, 1.39, 1.45), arm=20, pitch=5, ro
            torque=50, diff=100, hsm=1.2, aoa=2, aoamax=85, attack=60)
 MTSH = dict(mass=10000, grav=2.25, torque=45, diff=180, hsm=3., aoa=2, aoamax=80, attack=60)      # ru_the_mi8amtsh
 
-offs = lambda p, k: p["arm"] * math.sin(math.radians(p[k]))                       # вынос тяги, м
-moment = lambda p, k, ax: offs(p, k) * p["grav"] / p["inertia"][ax]               # момент на единицу инерции при висении
+offs = lambda p, k: p["arm"] * math.sin(math.radians(p[k]))                       # thrust offset, m
+moment = lambda p, k, ax: offs(p, k) * p["grav"] / p["inertia"][ax]               # torque per unit of inertia in hover
 yaw = lambda p: p["tailT"] * p["tailD"] * -p["tailz"] / (p["mass"] * p["inertia"][1])
 lift = lambda p: p["torque"] * p["diff"] / (p["mass"] * p["grav"])
 

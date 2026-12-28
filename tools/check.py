@@ -1,4 +1,4 @@
-"""Проверка собранных файлов против архивов PR (только чтение): python3 mil_the_mi4/tools/check.py"""
+"""Checks the built files against the PR archives (read only): python3 mil_the_mi4/tools/check.py"""
 import re, sys, zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
