@@ -4,8 +4,8 @@ from pathlib import Path
 import numpy as np
 import cas
 
-G = Path("/mnt/d/Games/Project Reality/mods/pr"); W = Path(__file__).parents[1] / "test_install/cas"; SRC = G / "levels/test_airfield/server.zip"
-STEP = {"red": -28, "blue": 27}; KS = (cas.S5, cas.AT, cas.AF)          # metres between spots; the rotor is 21 m across
+G = Path("/mnt/d/Games/Project Reality/mods/pr"); W = Path(__file__).parents[1] / "test_install/cas"; ORIG = W / "original"; SRC = ORIG / "server.zip"          # the files as they were before the CAS versions were added; the game may already hold ours
+STEP = {"red": -28, "blue": 27}; KS = cas.ALL          # metres between spots; the rotor is 21 m across
 
 
 def add(t):
@@ -20,7 +20,7 @@ def add(t):
     return t, pos
 
 
-z = zipfile.ZipFile(SRC); (W / "original").mkdir(parents=True, exist_ok=True); (W / "modified").mkdir(exist_ok=True); shutil.copyfile(SRC, W / "original/server.zip"); done = 0
+z = zipfile.ZipFile(SRC); (W / "modified").mkdir(exist_ok=True); done = 0
 hm = next(n for n in z.namelist() if n.lower().endswith("heightmapprimary.raw")); H = np.frombuffer(z.read(hm), "<u2"); S = int(len(H) ** .5); H = H.reshape(S, S); con = next(z.read(n).decode("latin1") for n in z.namelist() if n.lower().endswith("heightdata.con")); sc = [float(q) for q in re.search(r"(?i)setScale (\S+)", con)[1].split("/")]; print("карта высот", S, "масштаб", sc)
 st = "".join(z.read(n).decode("latin1") for n in z.namelist() if n.lower().endswith(("staticobjects.con", "overgrowthcollision.con"))).replace("\r", ""); stat = [(m[1], *map(float, m[2].split("/"))) for m in re.finditer(r"(?m)^Object\.create (\S+)\n(?:.+\n)*?Object\.absolutePosition (\S+)", st)]
 with zipfile.ZipFile(W / "modified/server.zip", "w", zipfile.ZIP_DEFLATED) as o:
@@ -35,6 +35,6 @@ with zipfile.ZipFile(W / "modified/server.zip", "w", zipfile.ZIP_DEFLATED) as o:
         o.writestr(e, d, compress_type=e.compress_type)
 assert done == 2
 for s in ("server", "client"):
-    f = f"{s}archives.con"; b = (G / f).read_bytes(); (W / "original" / f).write_bytes(b); assert b"mil_ahe_mi4" not in b; t = b.rstrip() + f"\r\nfileManager.mountArchive content/mil_ahe_mi4_{s}.zip Objects\r\n".encode()
+    f = f"{s}archives.con"; b = (ORIG / f).read_bytes(); assert b"mil_ahe_mi4" not in b; t = b.rstrip() + f"\r\nfileManager.mountArchive content/mil_ahe_mi4_{s}.zip Objects\r\n".encode()
     if s == "server": k = t.lower().index(b"filemanager.mountarchive content/menu_server.zip"); t = t[:k] + b"fileManager.mountArchive content/mil_the_mi4_menu_server.zip Menu\r\n" + t[k:]
     (W / "modified" / f).write_bytes(t)

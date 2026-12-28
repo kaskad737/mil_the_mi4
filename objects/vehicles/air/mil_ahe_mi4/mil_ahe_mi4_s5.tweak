@@ -98,7 +98,7 @@ ObjectTemplate.setPosition 0/0.3/2.9
 ObjectTemplate.addTemplate mil_ahe_mi4_s5_Copilot
 ObjectTemplate.setPosition 0.47/0.97/1.18
 ObjectTemplate.addTemplate mil_ahe_mi4_s5_Gunner
-ObjectTemplate.setPosition 0/-1.02/2.17
+ObjectTemplate.setPosition 0/-1.24/2.19
 ObjectTemplate.addTemplate mil_the_mi4_Rotorhead1
 ObjectTemplate.setPosition 0/-40/0
 ObjectTemplate.addTemplate mil_the_mi4_WingL
@@ -369,8 +369,8 @@ ObjectTemplate.setPosition 0/0/0
 ObjectTemplate.addTemplate S_mil_ahe_mi4_s5_Gunner_Ambient
 ObjectTemplate.addTemplate S_mil_ahe_mi4_s5_Gunner_AmbientDamaged
 rem -------------------------------------
-ObjectTemplate.setSoldierExitLocation 1.95/0.22/0.83 45/0/0
-ObjectTemplate.altSoldierExitPosition -1.95/0.22/0.83
+ObjectTemplate.setSoldierExitLocation 1.95/0.44/0.81 45/0/0
+ObjectTemplate.altSoldierExitPosition -1.95/0.44/0.81
 ObjectTemplate.dontClearTeamOnExit 1
 ObjectTemplate.seatInformation mil_ahe_mi4_s5_Gunner 0/0/0 0/0/0
 ObjectTemplate.toggleWeapon 1

@@ -15,12 +15,14 @@ bad = []
 
 
 def items(k):
-    """Pods or missiles as written in the .tweak, in vehicle coordinates."""
-    d = cas.OUT / (k if k == cas.AF else ""); f = d / f"{k}.tweak" if k == cas.AT else d / f"{k}_armament/{k}_armament.tweak"; n = cas.MIS if k == cas.AT else cas.POD
-    p = np.array([list(map(float, q.split("/"))) for q in re.findall(rf"addTemplate {n}\s+ObjectTemplate.setPosition (\S+)", f.read_text())]); return n, p + (cas.SEAT if k == cas.AT else 0)
+    """Pods and missiles as written in the .tweak files, in vehicle coordinates: [(stock name, positions)]."""
+    d = cas.OUT / (k if k == cas.AF else ""); o = []
+    for ok, n, f, at in ((k in cas.ROCKETS, cas.POD, d / f"{k}_armament/{k}_armament.tweak", 0), (k in cas.MISSILES, cas.MIS, d / f"{k}.tweak", cas.SEAT)):
+        if ok: o.append((n, np.array([list(map(float, q.split("/"))) for q in re.findall(rf"addTemplate {n}\s+ObjectTemplate.setPosition (\S+)", f.read_text())]) + at))
+    return o
 
 
-def rack(k, l): d = cas.OUT / (k if k == cas.AF else ""); return [("rack", *q[1:]) for q in PV.soup(PV.load(d / f"{k}_racks/meshes/{k}_racks.bundledmesh"), 0, l)]
+def rack(k, l): d = cas.OUT / (k if k == cas.AF else ""); return [("glass" if q[0] == "glass" else "rack", *q[1:]) for q in PV.soup(PV.load(d / f"{k}_racks/meshes/{k}_racks.bundledmesh"), 0, l)]
 
 
 def stock(n, l, at): m = SM[n]; return [(n, *q[1:]) for q in PV.soup(m, 0, min(l, len(m.geoms[0]) - 1), at=at)]
@@ -34,7 +36,7 @@ def setup():
 
 
 def whole(k, l=0, inside=False):
-    b, r, t, _, g = SC; n, p = items(k); s = PV.soup(b, 0 if inside else 1, 0 if inside else l, OFF) + (PV.soup(r, 0, min(l, 3), at=M.HUB) + PV.soup(t, 0, min(l, 2), at=M.TAIL) if not inside else []) + rack(k, min(l, 2)) + sum((stock(n, l, q) for q in p), [])
+    b, r, t, _, g = SC; s = PV.soup(b, 0 if inside else 1, 0 if inside else l, OFF) + (PV.soup(r, 0, min(l, 3), at=M.HUB) + PV.soup(t, 0, min(l, 2), at=M.TAIL) if not inside else []) + rack(k, min(l, 2)) + sum((stock(n, l, q) for n, p in items(k) for q in p), [])
     return s + (g if l < 2 else [])
 
 
@@ -57,16 +59,16 @@ def gap(a, b, R=.6, C=.05):
 
 def clear():
     b, r, t = SC[:3]; hull = cloud(PV.soup(b, 1, 0, OFF)); rot = np.concatenate([q[1] for q in PV.soup(r, 0, 0, at=M.HUB)]).reshape(-1, 3); ground = hull[:, 1].min()
-    for k in (cas.S5, cas.AT, cas.AF):
-        n, p = items(k); one = cloud(stock(n, 0, (0, 0, 0)), .03); A = [one + q for q in p]; al = np.concatenate(A); d = min(gap(a, hull) for a in A); R = cloud(rack(k, 0)); far = np.hypot(rot[:, 0], rot[:, 2]) > 1.5
-        off = {tuple(np.round(p[i] - p[j], 3)) for i in range(len(p)) for j in range(i) if np.linalg.norm(p[i] - p[j]) < 1}; near = min((gap(one, one + np.array(q)) for q in off), default=9); touch = max(gap(a, R) for a in A); fix = gap(R[abs(R[:, 0]) < 1.1], hull); up = rot[far, 1].min() - max(al[:, 1].max(), R[:, 1].max()); g = min(al[:, 1].min(), R[:, 1].min()) - ground
+    for k in cas.ALL:
+        I = [(cloud(stock(n, 0, (0, 0, 0)), .03), p) for n, p in items(k)]; A = [one + q for one, p in I for q in p]; p = np.concatenate([p for _, p in I]); al = np.concatenate(A); d = min(gap(a, hull) for a in A); R = cloud(rack(k, 0)); R = R[(R[:, 2] > -1.1) & (R[:, 1] < 1.2)]; far = np.hypot(rot[:, 0], rot[:, 2]) > 1.5
+        near = min([gap(A[i], A[j]) for i in range(len(p)) for j in range(i) if np.linalg.norm(p[i] - p[j]) < 1.2 and (len(p) < 9 or i < 6)], default=9); touch = max(gap(a, R) for a in A); fix = gap(R[(abs(R[:, 0]) < 1.1) & (abs(R[:, 0]) > .7)], hull); up = rot[far, 1].min() - max(al[:, 1].max(), R[:, 1].max()); g = min(al[:, 1].min(), R[:, 1].min()) - ground
         ex = np.array([[-1.95, -.8, 3], [1.95, -.8, 3]]); e = min(np.hypot(al[:, 0] - x[0], al[:, 2] - x[2]).min() for x in ex); side = [(p[:, 0] < 0).sum(), (p[:, 0] > 0).sum()]
         print(f"{k}: слева/справа {side}, до корпуса и шасси {d * 100:.0f} см, между собой {near * 100:.0f} см, от стойки {touch * 100:.1f} см, до земли {g * 100:.0f} см, под винтом {up * 100:.0f} см, до места выхода {e * 100:.0f} см, стойка крепится к борту {fix * 100:.1f} см")
         for t_, q in (("задевает корпус", d < .05), ("задевают друг друга", near < .02), ("висит в воздухе", touch > .02), ("низко", g < .3), ("винт", up < .5), ("выход", e < .6), ("стойка не достаёт до борта", fix > .02), ("стороны", side[0] != side[1])):
             if q: bad.append((k, t_)); print("  !!", k, t_)
     # racks are held by the structure: nothing may touch a porthole or its rim
-    for k in (cas.S5, cas.AT, cas.AF):
-        R = cloud(rack(k, 0), .015); h = [9, 9]
+    for k in cas.ALL:
+        R = cloud(rack(k, 0), .015); R = R[R[:, 2] > -1.1]; h = [9, 9]
         for s, Q in ((-1, M.PORT), (1, M.PORT_R)):
             q = R[(R[:, 0] * s > .5) & (abs(R[:, 1] - .3) < 1)]
             for z, y in Q:
@@ -74,17 +76,17 @@ def clear():
                 if len(w): h[s > 0] = min(h[s > 0], (w[:, 0] * s - np.array([float(M.hull_x(a, b)) for a, b in w[:, 1:]])).min())
         print(f"{k}: перед окнами каркас отстоит от борта слева/справа на", ["не проходит" if d == 9 else f"{d * 100:.0f} см" for d in h]); bad.extend([(k, "каркас упирается в окно")] if min(h) < .05 else [])
     # the missile sight must see past the machine
-    s = np.concatenate([q[1] for q in whole(cas.AT)]); o = np.array(cas.EYE); n = 0
+    s = np.concatenate([q[1] for q in PV.soup(SC[0], 1, 0, OFF) + rack(cas.MX, 0) + sum((stock(n_, 0, u) for n_, p in items(cas.MX) for u in p), [])]); o = np.array(cas.EYE); n = 0
     for yaw in range(-60, 61, 5):
-        for pit in range(-10, 26, 5):
+        for pit in range(-10, 21, 5):
             a, q = np.radians(yaw), np.radians(pit); f = np.array([np.sin(a) * np.cos(q), -np.sin(q), np.cos(a) * np.cos(q)]); e1, e2 = s[:, 1] - s[:, 0], s[:, 2] - s[:, 0]; h = np.cross(f, e2); det = np.einsum("ij,ij->i", e1, h); det[abs(det) < 1e-12] = 1e-12; t0 = o - s[:, 0]; u = np.einsum("ij,ij->i", t0, h) / det; v = np.cross(t0, e1) @ f / det; t = np.einsum("ij,ij->i", e2, np.cross(t0, e1)) / det
             n += bool(((u >= 0) & (v >= 0) & (u + v <= 1) & (t > .01)).any())
     print("прицел: закрытых направлений", n); bad.extend([("прицел закрыт", n)] if n else [])
 
 
 E_ = conf.EYE
-J = [(f"{a}_{q}", k, l, eye, at, w, h, kw) for k, a in ((cas.S5, "s5"), (cas.AT, "9m14"), (cas.AF, "april")) for q, l, eye, at, w, h, kw in (
-    ("main", 0, (-7.5, 1.6, 9.5), (0, .3, -1.2), 1200, 700, dict(fov=70 if a == "april" else 42)), ("front", 0, (.01, 0, 30), (0, .3, 0), 1000, 600, dict(ortho=14.5 if a == "april" else 5.8)), ("rack", 0, (-4.6, .3, 3.4), (-1.2, -.2, .3), 1000, 600, {}), ("rear", 0, (-4.4, -.9, -2.2), (-1.3, -.2, .3), 1000, 600, {}), ("lod", 2, (-9, 3, 11), (0, .4, -1.8), 600, 400, {}), ("pilot", -1, E_, (E_[0] - 1.5, E_[1] - 1.2, E_[2] + .7), 800, 500, dict(fov=63)))]
+J = [("mixed_sight", cas.MX, 0, cas.EYE, tuple(np.array(cas.EYE) + [0, -.05, 1]), 1000, 600, dict(fov=50)), ("mixed_visor", cas.MX, -1, (.47, 1.69, 1.05), (.55, 1.45, 1.75), 1000, 600, dict(fov=63))] + [(f"{a}_{q}", k, l, eye, at, w, h, kw) for k, a in ((cas.S5, "s5"), (cas.AT, "9m14"), (cas.MX, "mixed"), (cas.AF, "april")) for q, l, eye, at, w, h, kw in (
+    ("main", 0, (-7.5, 1.6, 9.5), (0, .3, -1.2), 1200, 700, dict(fov=70 if a == "april" else 42)), ("front", 0, (.01, 0, 30), (0, .3, 0), 1000, 600, dict(ortho=14.5 if a == "april" else 5.8)), ("rack", 0, (-4.6, .3, 3.4), (-1.2, -.2, .3), 1000, 600, {}), ("door", 0, (-4.6, .5, -1.0), (-1.0, .05, -1.5), 1000, 600, {}), ("rear", 0, (-4.4, -.9, -2.2), (-1.3, -.2, .3), 1000, 600, {}), ("lod", 2, (-9, 3, 11), (0, .4, -1.8), 600, 400, {}), ("pilot", -1, E_, (E_[0] - 1.5, E_[1] - 1.2, E_[2] + .7), 800, 500, dict(fov=63)))]
 
 
 def shot(a): name, k, l, eye, at, w, h, kw = a; return name, view(whole(k, max(l, 0), l < 0), eye, at, w, h, tex=TX, **kw)

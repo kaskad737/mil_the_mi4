@@ -39,10 +39,10 @@ def fire(a):
 
 def inside():
     """Gun points that come out through the gondola walls behind the front pane."""
-    st = np.array([(2.24, -.84, .30), (2.20, -1.02, .32), (2.12, -1.20, .335), (2.00, -1.295, .345), (1.80, -1.315, .355), (1.10, -1.30, .365)])[::-1]; G = np.concatenate([q[1] for q in GUN[0]]).reshape(-1, 3); worst = (0, 0, 0)
+    G = np.concatenate([q[1] for q in GUN[0]]).reshape(-1, 3); worst = (0, 0, 0)
     for y in range(-Y0, Y0 + 1, 5):
         for p in range(P0, P1 + 1, 5):
-            Q = (G + OFF) @ R(y, p).T + U; Q = Q[(G[:, 2] < .02) & (Q[:, 1] < -.80)]; b, w = np.interp(Q[:, 2], st[:, 0], st[:, 1]), np.interp(Q[:, 2], st[:, 0], st[:, 2]); o = np.maximum(np.maximum(b - Q[:, 1], abs(Q[:, 0]) - w), Q[:, 2] - np.interp(Q[:, 1], (-1.295, -1.20, -1.02, -.84), (2.00, 2.12, 2.20, 2.24))); worst = max(worst, (round(float(o.max()), 3), y, p)) if len(o) else worst
+            Q = (G + OFF) @ R(y, p).T + U; Q = Q[(G[:, 2] < .02) & (Q[:, 1] < -.80)]; w = np.interp(Q[:, 2], (M.GS, M.GF), (M.GW, M.GX)); o = np.maximum(np.maximum(M.GB - Q[:, 1], abs(Q[:, 0]) - w), Q[:, 2] - M.GF); worst = max(worst, (round(float(o.max()), 3), y, p)) if len(o) else worst
     return worst
 
 
@@ -54,11 +54,11 @@ def shot(a):
 
 g = dict(fov=63)
 J = [("1_side", None, 0, 0, (-3.2, -.9, 4.6), (-.1, -.95, 1.7), 800, 480, {}), ("2_low", None, 25, 30, (1.6, -1.6, 4.6), (0, -.95, 1.9), 800, 480, {}), ("3_front", None, -20, 15, (-1.1, -1.0, 4.2), (0, -.95, 1.9), 800, 480, {}), ("4_all", None, 0, 10, (-7.5, .6, 8.5), (0, .2, -.6), 800, 480, dict(fov=40)),
-     ("5_eye0", None, 0, 0, None, None, 800, 480, g), ("6_eyedown", None, -20, 25, None, None, 800, 480, g), ("7_eyeright", None, 30, 5, None, None, 800, 480, g), ("8_eye9m14", cas.AT, 0, -4, None, None, 800, 480, g)]
+     ("5_eye0", None, 0, 0, None, None, 800, 480, g), ("6_eyedown", None, -20, 25, None, None, 800, 480, g), ("7_eyeright", None, 30, 5, None, None, 800, 480, g), ("8_eye9m14", cas.MX, 0, -4, None, None, 800, 480, g)]
 
 if __name__ == "__main__":
     setup(); bad = []; w = inside(); print("пулемёт выходит за стенки гондолы, м:", w); bad += ["стенки"] if w[0] > .02 else []; D = cas.ROOT / "mil_the_mi4/preview/ubt"; D.mkdir(parents=True, exist_ok=True)
-    Q = [(k, y, p) for k in (None, cas.AT) for y in range(-Y0, Y0 + 1, 5) for p in [P0] + list(range(0, P1 + 1, 5))] + [(cas.AF, y, p) for y in (-Y0, 0, Y0) for p in (P0, 0, 25, P1)]
+    Q = [(k, y, p) for k in (None, cas.MX) for y in range(-Y0, Y0 + 1, 5) for p in [P0] + list(range(0, P1 + 1, 5))] + [(cas.AF, y, p) for y in (-Y0, 0, Y0) for p in (P0, 0, 25, P1)]
     with ProcessPoolExecutor(6) as ex:
         F = ex.map(fire, Q, chunksize=8); I = ex.map(shot, J); own = [(k, y, p, round(float(d), 2)) for k, y, p, d in F if d < 50]; print("направлений", len(Q), "попадает в себя:", len(own), own[:30]); im = [i for _, i in I]
     im = [np.asarray(i).clip(0, 255).astype(np.uint8) for i in im]; Image.fromarray(np.concatenate([np.concatenate(im[i:i + 2], 1) for i in range(0, 8, 2)])).save(D / "ubt.png"); print("ИТОГ УБТ:", bad + (["стреляет в себя"] if own else []) or "чисто")

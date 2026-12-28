@@ -135,6 +135,28 @@ def on_hull(s):
     return f
 
 
+DOORY = (float(ring(DOOR[0], [-46.], -1)[0, 1]), float(ring(DOOR[0], [18.8], -1)[0, 1])); DOORR = .13          # doorway: bottom and top of the cut in the skin, radius of the corners (photos of Vantaa: all four are rounded)
+
+
+def doorline(d=0., n=6):
+    """Outline of the doorway as (z, y), moved inward by d."""
+    a, b = DOOR[0] - d, DOOR[1] + d; lo, hi = DOORY[0] + d, DOORY[1] - d; r = DOORR - d * .5; o = []
+    for cz, cy, a0 in ((a - r, hi - r, 0), (b + r, hi - r, 90), (b + r, lo + r, 180), (a - r, lo + r, 270)): o += [(cz + r * np.cos(q), cy + r * np.sin(q)) for q in np.radians(a0 + np.linspace(0, 90, n))]
+    return np.array(o)
+
+
+def doorcorners(m, lv, wall, cabin):
+    """Rounds the corners of the rectangular cut: skin outside, cabin wall inside, curved reveal between them. cabin(z, y) -> point and UV of the wall."""
+    n = 6 if lv == 0 else 3; skin = on_hull(-1); lo, hi = DOORY; wy = lambda y: FLOOR + (y - lo) / (hi - lo) * (.71 - FLOOR); inner = lambda z, y: cabin(z, wy(y))
+    for i, (cz, cy) in enumerate(((DOOR[0], hi), (DOOR[1], hi), (DOOR[1], lo), (DOOR[0], lo))):
+        arc = doorline(0, n)[i * n:(i + 1) * n]
+        for sf, nm_, sh, mt, sg in ((skin, "body", "ext", "skin", -1), (inner, "cabin", "int", "cabin", 1)):
+            V = [sf(cz, cy)] + [sf(*q) for q in arc]; P = np.array([q[0] for q in V], float); S = np.array([q[1:] for q in V], float); F = np.array([[0, j, j + 1] for j in range(1, len(V) - 1)]); w = np.cross(P[F[:, 1]] - P[0], P[F[:, 2]] - P[0])[:, 0].sum() * sg; m.add(P, S, F, nm_, sh, 0, 40, w < 0)
+        sz, sy = np.sign(cz - sum(DOOR) / 2), np.sign(cy - (lo + hi) / 2); e_ = lambda q: (q[0] + sz * .003, q[1] - sy * .03) if abs(q[0] - cz) < 1e-6 else (q[0] - sz * .03, q[1] + sy * .003); arc = [e_(arc[0]), *arc, e_(arc[-1])]          # the strip runs on behind the straight reveals, so no crack is left
+        o_, i_ = np.array([skin(*q)[0] for q in arc]), np.array([inner(*q)[0] for q in arc]); grid(m, [o_, i_], "jround", (.12, .22), "int", "metalint", .8, crease=60); g = m.g[-1]; T_ = g[0][g[2]]; w = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]).sum(0)
+        if w @ A(0, (lo + hi) / 2 - cy, sum(DOOR) / 2 - cz) < 0: g[2] = g[2][:, ::-1]
+
+
 def ports(m, lv, wall, out=True):
     """Transparent portholes: glass, rim, reveal to the cabin wall. out=False - inside view."""
     n = 14 if lv == 0 else 8
@@ -145,7 +167,7 @@ def ports(m, lv, wall, out=True):
             if out and lv == 0:
                 lathe(m, [(-.02, .215), (.020, .205), (.006, .176)], n, "pring", (s, 0, 0), (O[:, 0].mean(), y, z), mat="metal"); C = A(O[:, 0].mean(), y, z); d = [C + o * a + (O * A(0, 1, 1) + A(C[0], 0, 0) - C) * k for a, k in ((.012, 1), (.052, .66))]
                 a = np.arange(n + 1) / n * 2 * np.pi; e = lambda k: np.stack([.5 + .48 * k * np.cos(a), .5 + .48 * k * np.sin(a)], 1); P = np.concatenate([c(x) for x in d]); F = [[i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1] for i in (0,) for j in range(n)] + [[i * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1] for i in (0,) for j in range(n)]
-                F = np.array(F); v = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])[:, 0].sum() * s < 0; m.add(P, np.concatenate([e(1), e(.66)]), F, "_glass", "glass", 0, 80, v); fan(m, d[1], C + o * .072, o)
+                F = np.array(F); v = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])[:, 0].sum() * s < 0; m.add(P, np.concatenate([e(1), e(.66)]), F, "_glass", "glass", 0, 80, v); fan(m, d[1], C + o * .072, o); lathe(m, [(-.004, .046), (.012, .044), (.014, 0)], 8, "pgun", (s, 0, 0), C + o * .062, mat="metal")          # round shutter for a rifle
             else: fan(m, O, O.mean(0) + o * (.01 if out else 0), o if out else -o)
 
 
@@ -342,33 +364,64 @@ def ears(m, lv):
             tube(m, [(s * 1.09, Y0 - .27, 2.03), (s * 1.09, Y0 + .27, 2.03)], .012, 4, "vane", mat="dark"); lathe(m, [(-.01, .024), (.012, .022), (.036, 0)], 6, "earlamp", (s, 0, 0), (s * (.88 + W0), Y0 + .02, 1.80), mat="beacon")
 
 
-UBT = A(0, -1.02, 2.17)                     # pivot of the gondola machine gun, in the front pane
+# Gondola, from photos of the Mi-4A at Vantaa and of the Mi-4AV: glass only in front (a wide flat pane and two narrow ones swept back), a riveted tub below it,
+# the gun looks out of a recess in the tub, under the glass. Sides are solid. Scale from the front photos: distance between the nose legs
+GW, GB, GF, GS, GX, SILL, EMB = .395, -1.465, 2.235, 2.02, .24, -1.205, .165          # half width, bottom, front, start of the corner panes, half width of the middle pane, lower edge of the glass, half width of the recess
+UBT = A(0, -1.24, 2.19)                     # pivot of the gondola machine gun, in the recess
 
 
-def gunball(m, lv):
-    """Ball mount of the gun. It is round, so it stays still while the stock gun swings through it. Small: the gunner looks over it."""
-    n = (10, 7)[lv]; lathe(m, [(-.060, .012), (-.042, .044), (0, .062), (.036, .050), (.050, .036), (.046, 0)], n, "collar", (0, 0, 1), UBT, crease=80)
-    lathe(m, [(-.010, .125), (.016, .118), (.016, .056), (-.010, .056), (-.010, .125)], n + 4, "collar", (0, -.31, .95), (0, UBT[1], 2.200), crease=30)          # plate on the sloping glass
+def away(m, c):
+    """Turn the last added part so that it faces away from the point c."""
+    g = m.g[-1]; T_ = g[0][g[2]]; n = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0])
+    if np.einsum("ij,ij->", n, T_.mean(1) - A(*c)) < 0: g[2] = g[2][:, ::-1]
 
 
 def gondola(m, lv):
-    if lv < 2: gunball(m, lv)
+    ref = (0, -1.1, 1.3); q3 = lambda s: [A(s * GX, 0, GF), A(s * GW, 0, GS)]; up = lambda p, y: A(p[0], y, p[2])
     if lv == 0:
-        G = []; st = [(2.24, -.84, .30), (2.20, -1.02, .32), (2.12, -1.20, .335), (2.00, -1.295, .345), (1.80, -1.315, .355), (1.10, -1.30, .365), (.60, -1.25, .36), (.40, -1.10, .345), (.24, -.84, .30)]
-        for z, b, w in st:
-            c = min(.11, (-.72 - b) / 2); e = [(-w - .05, -.72, z)] + [(-w + c - c * np.cos(t), b + c - c * np.sin(t), z) for t in np.radians([0, 30, 60, 90])]; G.append(e + [(-x, y, q) for x, y, q in e[::-1]])
-        grid(m, G, "gond", (2.6, 1.9), s=np.linspace(0, 1, len(st)), t=[0, .28, .30, .32, .34, .66, .68, .70, .72, 1], crease=40)
-        at = lambda v, k, q: float(np.interp(v, *np.array(sorted((a[k], a[q]) for a in q_)).T))          # windows follow the wall: a flat pane sank into it and a corner stuck out
-        for s in (-1, 1):       # navigator windows
-            q_ = st; low = lambda z: (lambda b: b + min(.11, (-.72 - b) / 2))(at(z, 0, 1)); side = lambda y, z: at(z, 0, 2) + .05 * (y - low(z)) / (-.72 - low(z))
-            grid(m, [[(s * (side(y, z) + .007), y, z) for z in (1.98, 1.80, 1.62)] for y in (-.80, -1.10)], "gwin2", (.30, .36), mat="glassdark", flip=s < 0)
-            q_ = st[:3]; grid(m, [[(s * x, y - .003, at(y, 1, 0) + .008) for x in (.03, .22)] for y in (-.90, -1.02, -1.16)], "gwin", (.27, .19), mat="glassdark", flip=s < 0)
+        G = []; c = .10; an = np.radians([0, 30, 60, 90]); st = [(GS, GB, GW), (1.55, GB, GW), (.95, GB + .008, GW), (.62, -1.42, .385), (.42, -1.27, .365), (.28, -1.04, .335), (.22, -.84, .31)]
+        for z, b, w in st: k = min(c, (-.72 - b) / 2); e = [(-w, -.72, z)] + [(-w + k - k * np.cos(q), b + k - k * np.sin(q), z) for q in an]; G.append(e + [(-x, y, q) for x, y, q in e[::-1]])
+        grid(m, G, "gond", (2.3, 2.1), s=np.linspace(0, 1, len(st)), t=[0, .28, .30, .32, .34, .66, .68, .70, .72, 1], crease=40); away(m, ref)
+        # tub under the glass: rows go down and curl under, columns go round the front
+        plan = [(-GW, GS, 1, 0), (-.325, 2.140, .811, -.585), (-GX, GF, .512, -1), (-EMB, GF, 0, -1)]; plan += [(-x, z, -a, b) for x, z, a, b in plan[::-1]]; row = [(SILL, 0.)] + [(GB + c - c * np.sin(q), c - c * np.cos(q)) for q in an]
+        P = [[(x + a * i, y, z + b * i) for x, z, a, b in plan] for y, i in row]; tt = np.cumsum([0] + [np.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(plan, plan[1:])]); grid(m, P, "gtub", (.31, tt[-1]), s=[0, .34, .56, .78, 1], t=tt / tt[-1], skip=lambda i, j: j == 3, crease=35); away(m, ref)
+        poly(m, P[-1], "gbot", (0, -1, 0))
+        zf = [GF - i for _, i in row]; zb = [2.09, 2.09, 2.09, 2.10, zf[-1]]; ys = [y for y, _ in row]          # the recess: back plate, two cheeks, lid
+        grid(m, [[(x, y, z) for x in (-EMB, EMB)] for y, z in zip(ys, zb)], "gemb", (.27, .33), crease=30); away(m, ref)
+        for s in (-1, 1): grid(m, [[(s * EMB, y, a), (s * EMB, y, b)] for y, a, b in zip(ys, zf, zb)], "gcheek", (.27, .14), crease=30); away(m, (s, -1.3, 2.15))
+        poly(m, [(-EMB, SILL, zf[0]), (EMB, SILL, zf[0]), (EMB, SILL, zb[0]), (-EMB, SILL, zb[0])], "glid", (0, -1, 0))
+        lathe(m, [(-.01, .100), (.030, .096), (.052, .072), (.064, .040), (.066, 0)], 12, "canv", (0, 0, 1), (0, -1.268, 2.090), mat="canv", crease=80)
+        # glazing: real glass, frame of riveted strips
+        T_ = -.845; mid = [A(-GX, SILL, GF), A(GX, SILL, GF), A(GX, T_, GF), A(-GX, T_, GF)]; fan(m, mid, sum(mid) / 4, (0, 0, 1)); fr = dict(mat="skin", dens=.7, cap=True)
+        for s in (-1, 1):
+            a, b = q3(s); q = [up(a, SILL), up(b, SILL), up(b, T_), up(a, T_)]; fan(m, q, sum(q) / 4, (s * .8, 0, .6))
+            th = np.degrees(np.arctan2(.811, s * .585)); w = np.hypot(GW - GX, GF - GS); R = rot("y", th)          # flat strips, not tubes
+            box(m, (a[0], (SILL + T_) / 2, GF - .002), (.040, SILL - T_ if SILL > T_ else T_ - SILL, .018), "gpost", mat="skin"); box(m, (b[0] - s * .004, (SILL + T_) / 2, GS + .006), (.018, T_ - SILL, .036), "gpost", mat="skin")
+            for y, h_ in ((-1.200, .034), (-.874, .030)): box(m, (a + b) / 2 + A(0, y, 0), (w, h_, .016), "gsill", mat="skin", R=R)
+            tube(m, [(s * .262, -.905, 2.248), (s * .33, -.935, 2.262), (s * .40, -.915, 2.20), (s * .415, -.850, 2.16)], .009, 5, "gpipe", **fr)
+        for y, h_ in ((-1.200, .034), (-.874, .030)): box(m, (0, y, GF), (2 * GX, h_, .018), "gsillf", mat="skin")
+        # what is seen through the glass
+        i_ = dict(sheet="int", mat="metalint", dens=.6); x, z0 = GW - .008, 1.02
+        f = GB + .035; b_ = x - .025; bs = b_ + .025 * (SILL - f) / (-.80 - f)          # the floor lies above the rounded corners of the tub
+        for s in (-1, 1): poly(m, [(s * b_, f, z0), (s * b_, f, GS), (s * x, -.80, GS), (s * x, -.80, z0)], "gins", (-s, 0, 0), **i_)
+        poly(m, [(-b_, f, z0), (b_, f, z0), (x, -.80, z0), (-x, -.80, z0)], "ginb", (0, 0, 1), **i_); poly(m, [(-b_, f, z0), (b_, f, z0), (b_, f, GS), (.25, f, 2.08), (-.25, f, 2.08), (-b_, f, GS)], "ginf", (0, 1, 0), "int", "floor", .6)
+        poly(m, [(-.25, f, 2.08), (.25, f, 2.08), (.25, SILL, 2.08), (-.25, SILL, 2.08)], "ginp", (0, 0, -1), **i_)          # inner side of the tub: the line of sight passes above it at any angle of the gun
+        for s in (-1, 1): poly(m, [(s * .25, f, 2.08), (s * b_, f, GS), (s * bs, SILL, GS), (s * .25, SILL, 2.08)], "ginc", (-s, 0, -1), **i_); poly(m, [(s * EMB, SILL, 2.08), (s * .25, SILL, 2.08), (s * GX, SILL, GF), (s * EMB, SILL, GF)], "gshelf", (0, 1, 0), **i_)
+        poly(m, [(-EMB, SILL, 2.08), (EMB, SILL, 2.08), (EMB, SILL, GF), (-EMB, SILL, GF)], "gshelf2", (0, 1, 0), **i_)
+        for s in (-1, 1): poly(m, [(s * .25, SILL, 2.08), (s * bs, SILL, GS), (s * GW, SILL, GS), (s * GX, SILL, GF)], "gshelf3", (0, 1, 0), **i_)
+        box(m, (0, -1.395, 1.38), (.44, .06, .42), "gcush", "int", "leather", .6)
+        for y in (-.97, -1.08): tube(m, [(-x, y, 1.12), (x, y, 1.12)], .013, 5, "gbar", "int", "metalint", .5)
+        lathe(m, [(-.02, .165), (.030, .160), (.042, .140), (.044, 0)], 16, "gant", (0, -1, 0), (0, GB + .012, .78), mat="skin")          # round antenna under the tail end
+        y = hull_y(.52, 2.0); ax_, o = (0, -.20, .98), A(.52, y - .005, 2.0); lathe(m, [(-.36, .0), (-.26, .055), (-.10, .100), (.03, .115), (.08, .112), (.090, .100)], 12, "glamp", ax_, o, mat="skin"); lathe(m, [(.088, .101), (.070, .055), (.062, 0)], 12, "glampl", ax_, o, mat="lamp")          # second landing light, on the right only
         return
-    st = [(2.22, -.86, .30), (2.06, -1.30, .33), (.50, -1.27, .36), (.26, -.86, .30)]; G = []
+    st = [(GF, -.86, GX), (GF, -1.36, GX), (GS, GB, GW), (.62, -1.42, .39), (.24, -.86, .31)]; G = []
     for z, b, w in st:
-        c = min(.06, (-.72 - b) / 3); G.append([(-w - .06, -.72, z), (-w, b + c, z), (-w + c, b, z), (w - c, b, z), (w, b + c, z), (w + .06, -.72, z)] if lv < 2 else [(-w - .06, -.72, z), (-w, b, z), (w, b, z), (w + .06, -.72, z)])
-    t = [0, .30, .34, .66, .70, 1] if lv < 2 else [0, .32, .68, 1]
-    grid(m, G, "gond", (2.6, 1.9), s=[0, .2, .85, 1], t=t, crease=30)
+        c = min(.07, (-.72 - b) / 3); G.append([(-w, -.72, z), (-w, b + c, z), (-w + c, b, z), (w - c, b, z), (w, b + c, z), (w, -.72, z)] if lv < 2 else [(-w, -.72, z), (-w, b, z), (w, b, z), (w, -.72, z)])
+    grid(m, G, "gond", (2.6, 2.1), s=[0, .17, .30, .84, 1], t=[0, .30, .34, .66, .70, 1] if lv < 2 else [0, .32, .68, 1], crease=30); away(m, ref)
+    if lv == 1: lathe(m, [(-.01, .10), (.05, .07), (.066, 0)], 6, "canv", (0, 0, 1), (0, -1.268, GF), mat="canv", crease=80)
+    k = GX - .012; poly(m, [(-k, SILL, GF + .006), (k, SILL, GF + .006), (k, -.87, GF + .006), (-k, -.87, GF + .006)], "gwin", (0, 0, 1), mat="glassdark", dens=.5)
+    if lv < 3:
+        for s in (-1, 1): a, b = q3(s); d = b - a; o = A(s * .81, 0, .585) * .006; a, b = a + d * .06 + o, b - d * .06 + o; poly(m, [up(a, SILL), up(b, SILL), up(b, -.86), up(a, -.87)], "gwin2", (s, 0, 1), mat="glassdark", dens=.5)
 
 
 def gear(m, lv, wheels=True, merged=False):
@@ -381,6 +434,7 @@ def gear(m, lv, wheels=True, merged=False):
             tube(m, [ax - A(s * .18, 0, 0), ax + A(s * .02, 0, 0)], .05, sg, "axle", cap=True)
         else: tube(m, [(s * .94, .98, -.92), ax], .06, 3, "oleo")
         if lv == 0:      # clamps, bracket, torque link, brake hose
+            for t in (.46, .80): p = A(s * (hull_x(.98, -.92) + .02), .98, -.92) * (1 - t) + A(s * 1.38, -.42, -1.13) * t; box(m, p + A(0, 0, -.125), (.075, .035, .13), "foot", mat="grate")
             a, b = A(s * (hull_x(.98, -.92) + .02), .98, -.92), A(s * 1.38, -.42, -1.13); d = (b - a) / np.linalg.norm(b - a)
             for t in (.10, .72, .985): lathe(m, [(-.03, .066), (-.025, .084), (.025, .084), (.03, .066)], 10, "collar", tuple(d), a + (b - a) * t)
             box(m, (s * (hull_x(1.0, -.90) + .005), 1.0, -.90), (.12, .15, .20), "brkt", mat="skin")
@@ -484,7 +538,7 @@ def bits(m, lv):
         for s in (-1, 1):      # tubular step, the same on both sides; stays behind z 1.70, the nose gear brace ends at z 1.80
             hp = lambda y, z: (s * (hull_x(y, z) - .01), y, z); q = lambda y, z: (s * .90, y, z); tube(m, [hp(-.70, 1.66), q(-1.33, 1.68)], .013, 6, "stepr", cap=True); tube(m, [q(-1.33, 1.70), q(-1.33, 1.42)], .015, 6, "stepb", cap=True); tube(m, [q(-1.33, 1.43), hp(-.70, 1.44)], .013, 6, "stepr", cap=True)
             tube(m, [q(-1.33, 1.43), q(-1.20, 1.13), q(-1.08, 1.12), q(-1.06, 1.44)], .011, 5, "stepl", cap=True); tube(m, [q(-1.06, 1.435), hp(-.72, 1.36)], .011, 5, "stepl2", cap=True)
-        box(m, (-hull_x(.80, -1.68) - .015, .80, -1.68), (.05, .05, 1.10), "drail")
+        for y in (.36, -.38): box(m, (-hull_x(y, DOOR[1]) - .012, y, DOOR[1] - .075), (.035, .055, .12), "dhinge", mat="skin")          # the real door is hinged at its rear edge and has no rail
 
 
 # --- inside ----------------------------------------------------------
@@ -515,6 +569,7 @@ def cabin_(m, lv, lvo):
     F = [[(-r[0][0] * -1, r[0][1], r[0][2]), (-r[0][0], r[0][1], r[0][2])] for r in R]
     grid(m, F, "cfloor", (4.7, 1.55), "int", "floor", .9, s=[(1.15 - z) / 4.7 for z in st], flip=True)
     poly(m, R[0], "cfront", (0, 0, -1), "int", "bulk", .8); poly(m, R[-1], "crear", (0, 0, 1), "int", "bulk", .6)
+    doorcorners(m, lvo, wallx, lambda z, y: (A(-wallx(y), y, z), (1.15 - z) / 4.7, float(np.interp(y, L, t[:k]))))
     # door reveals
     aa = [q for q in ALPHA[lvo] if -46 <= q <= 18.8]; yo = ring(DOOR[0], aa, -1)[:, 1]; yi = FLOOR + (yo - yo[0]) / (yo[-1] - yo[0]) * (.71 - FLOOR)
     for q in (-.30, .30): yi[1 + np.argmin(abs(yi[1:-1] - q))] = q      # bends of the cabin wall land on vertices

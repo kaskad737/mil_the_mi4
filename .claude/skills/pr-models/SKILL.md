@@ -39,7 +39,7 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 | Lynx AH-9A | 9426 / 6123 / 2414 / 607 / 130 | 6875 |
 | Z-9B | 7654 / 5625 / 3109 / 1131 / 172 | 9703 |
 | Z-9WA | 9649 / 6916 / 3456 / 1361 / 172 | 7539 |
-| **Mi-4 example** | 14764 / 4267 / 930 / 546 / 284 | 12669 (pilots) + 3169 |
+| **Mi-4 example** | 15442 / 4194 / 938 / 550 / 284 | 12669 (pilots) + 3169 |
 
 - Best references to compare with: Z-9 (`ch_the_z9b`, `ch_ahe_z9wa`) and Lynx (`gb_the_lynx`, `gb_the_lynx_ah9a`), for shape, UV and LODs.
 - A usual helicopter has 5.5–9 thousand, the top end is 11–12 thousand (MV-22 at 16959 is an exception). Our example is above that by its owner's choice. Spend polygons where the silhouette shows: body curves, glass, gear, rotor hub. Keep distant LODs cheap.
@@ -82,6 +82,9 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 - Stock PR has at most 32 barrels on one weapon and a magazine of at most 1000. More than that is untested: say so.
 - **Racks are carried by the structure.** Find how the real one is attached on enlarged photos BEFORE modelling: which points of the hull, how many tubes, what they pass in front of. Mi-4AV: two beams on pads and two thick tubes in a V from one bracket between the portholes, above them. Stock Sokol and Mi-8AMTSh also go to brackets above the windows. A tube may pass in front of a window with a gap, but never end on glass, a rim or a door.
 - All versions use the same height, bracket, beams, holders and struts. A joke version follows the same standard and only gets longer.
+- **Copy the launcher whole.** A guided missile is the launcher, projectile, spin and sight together. Take all of them from ONE stock vehicle and change only name, HUD number, barrels and magazine. `Gazelle_AT3_tv` exists in the archives, but no vehicle fires it; the MEC Gazelle fires `hot2_missile_tv`. Check which projectile is really used (`projectileTemplate` in the `.tweak` files), not which one has a matching name.
+- A sight has to be mounted on something: put it where the real operator had it (Mi-4AV: a visor inside the cockpit) and the camera at the glass in front of him.
+- A hole that only one version needs (open cabin door) is closed in the others by a panel in their own mesh (`door()` in `cas.py`), so the shared body stays as it is. Paint it with the camouflage function of the body so the pattern goes on.
 - Example `cas.py`; `cas_check.py` measures gaps to hull, gear, ground, rotor and exits, and that racks stay clear of the portholes. On a test map compare the wing span with the distance to neighbouring vehicles.
 
 ## Tools in `mil_the_mi4/tools/`
@@ -103,6 +106,7 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 | `preview.py`, `show.py` | pictures from the FINISHED files | change views |
 | `hud.py` | HUD files and the menu archive | change numbers and texts |
 | `cas.py`, `cas_check.py` | armed versions, their clearances and pictures | change racks, weapons, points |
+| `gallery.py` | one picture of every version for the README | change the list |
 | `ubt_check.py` | gun stays inside its walls, never hits its own vehicle, gunner's view | change the gun and limits |
 | `install_test.py`, `cas_level.py` | files for a test on a map | change name and places |
 
@@ -131,6 +135,9 @@ From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_edit
 | Handrails and step on one side only | taken from a photo of one side | mirror details unless a photo of the other side proves the difference, or ask |
 | Struts and pipes in the wrong place | placed from memory or one drawing | enlarge the area on photos from two sides, write down the order front to back, compare your picture from the same angle |
 | Rack tubes end on porthole rims | ends placed by eye, no photo of the rack | find photos of the armed version, see "Armed versions" |
+| A box floats under the nose, gondola has windows on its sides | invented, no photo was looked at | one photo of the exact area before every new part; take the scale from a known distance on it (nose legs of the Mi-4: 1.53 m) |
+| Gun sticks out of the glass | placed for a good view | on the Mi-4 the gun looks out of a recess under the glass and the gunner looks over it: pivot below the sill, sight line just above it at every angle |
+| Doorway with square corners and a rail that never existed | taken from the grid of the hull | round the corners with patches on both walls and a curved reveal (`doorcorners`); see how the real door is hung |
 | Gun belt pokes through the glass when turned | checked only looking straight ahead | test all corners of the turn against the real sloping wall (`ubt_check.py`) |
 | See-through spot in a ball mount | lathe profile open at the back | end the profile at radius 0 |
 | Distant LOD of a rack heavier than the hull's | small holders kept on every LOD | drop them on the last LOD |
