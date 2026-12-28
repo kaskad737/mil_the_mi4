@@ -146,8 +146,43 @@ def rot(ax, deg):
 
 
 # --- holes -------------------------------------------------------------
-def earcut(O, holes=()):
-    """Triangles of a polygon with holes (2D). -> points (outer outline, then holes), index triples."""
+def flip(U, F, keep=()):
+    """Turn inner edges until every pair of triangles has the best possible smallest angle (Delaunay). No vertex is added and the outline stays, so neighbours still fit. keep - edges that must stay."""
+    U = np.asarray(U, float); F = [list(map(int, f)) for f in F]; cr = lambda a, b, c: (U[b][0] - U[a][0]) * (U[c][1] - U[a][1]) - (U[b][1] - U[a][1]) * (U[c][0] - U[a][0])
+    def ang(a, b, c):
+        o = []
+        for p, q, s in ((a, b, c), (b, c, a), (c, a, b)): u, v = U[q] - U[p], U[s] - U[p]; o.append(np.arctan2(abs(u[0] * v[1] - u[1] * v[0]), u @ v))
+        return min(o)
+    E = {}
+    for t, f in enumerate(F):
+        for i in range(3): E.setdefault(frozenset((f[i], f[(i + 1) % 3])), set()).add(t)
+    Q = list(E); n = 0
+    while Q and n < 20000:
+        e = Q.pop(); n += 1; ts = E.get(e)
+        if ts is None or len(ts) != 2 or e in keep: continue
+        s, t = ts; a = next((F[s][i] for i in range(3) if F[s][i] not in e), None); i = F[s].index(a) if a is not None else 0; b, c = F[s][(i + 1) % 3], F[s][(i + 2) % 3]; d = next((v for v in F[t] if v not in e), None)
+        if a is None or d is None or a == d or frozenset((a, d)) in E: continue
+        o = np.sign(cr(a, b, c)); w1, w2 = cr(a, b, d) * o, cr(a, d, c) * o
+        if min(w1, w2) <= 1e-9 or min(ang(a, b, d), ang(a, d, c)) <= min(ang(a, b, c), ang(d, c, b)) + 1e-6: continue
+        F[s], F[t] = [a, b, d], [a, d, c]; del E[e]; E[frozenset((a, d))] = {s, t}
+        for q, old, new in ((frozenset((b, d)), t, s), (frozenset((c, a)), s, t)): E[q].discard(old); E[q].add(new)
+        Q += [frozenset(q) for q in ((a, b), (b, d), (d, c), (c, a))]
+    return np.array(F)
+
+
+def inset(U, F, pts):
+    """Add inner points (2D) to a triangulation, then turn the edges."""
+    U, F = [tuple(u) for u in U], [list(f) for f in F]; cr = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+    for q in pts:
+        for t, (a, b, c) in enumerate(F):
+            w = np.array([cr(U[a], U[b], q), cr(U[b], U[c], q), cr(U[c], U[a], q)]) * np.sign(cr(U[a], U[b], U[c]))
+            if (w > 1e-9).all(): n = len(U); U.append(tuple(q)); F[t] = [a, b, n]; F += [[b, c, n], [c, a, n]]; break
+        F = flip(U, F).tolist()
+    return np.array(U), np.array(F)
+
+
+def earcut(O, holes=(), size=(1, 1)):
+    """Triangles of a polygon with holes (2D). size - real lengths of the two axes. -> points (outer outline, then holes), index triples."""
     pts = [tuple(p) for p in O]; ar = lambda q: sum(q[i][0] * q[(i + 1) % len(q)][1] - q[(i + 1) % len(q)][0] * q[i][1] for i in range(len(q)))
     L = list(range(len(pts))); L = L if ar(O) > 0 else L[::-1]; cr = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); hs = []
     for h in holes:
@@ -169,7 +204,7 @@ def earcut(O, holes=()):
         if best is None: break
         i = best[1]; F.append([L[i - 1], L[i], L[(i + 1) % len(L)]]); L.pop(i)
     if len(L) == 3: F.append(L)
-    return np.array(pts), np.array(F)
+    pts = np.array(pts); return pts, flip(pts * size, F)
 
 
 def rounded(Q, r, n=3):
@@ -196,7 +231,7 @@ def relax(U, P, S, F, sf, tol=.009):
         if best[1] is None: break
         a, b, ts, u, q = best[1]; n = len(P); U.append(u); P.append(np.array(q[0])); S.append(q[1:]); new = []
         for t in ts: f = F[t]; new += [tuple(n if v == b else v for v in f), tuple(n if v == a else v for v in f)]
-        F = [f for t, f in enumerate(F) if t not in ts] + new
+        F = [tuple(f) for f in flip(U, [f for t, f in enumerate(F) if t not in ts] + new)]
     return np.array(P), np.array(S), np.array(F)
 
 
@@ -228,7 +263,7 @@ def fan(m, ring, c, out, chart="_glass", draw="glass", part=0, two=False):
 def panel(m, q, holes, chart, out, inner=False, glass=True, n=3, r=.06, gasket=True, back=True):
     """Cockpit wall q (bottom-front, bottom-rear, top-rear, top-front) with windows of any shape; holes in fractions (u back, v up)."""
     q = [np.asarray(x, float) for x in q]; w = max(np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[2] - q[3])); h = (np.linalg.norm(q[3] - q[0]) + np.linalg.norm(q[2] - q[1])) / 2; m.c.add(chart, w, h, "ext", "skin", 1.1); m.c.add("frame_in", .4, .4, "int", "frame", .6)
-    b = lambda u, v: (1 - v) * ((1 - u) * q[0] + u * q[1]) + v * ((1 - u) * q[3] + u * q[2]); H = [rounded(np.array(x) * [w, h], r, n) / [w, h] for x in holes]; U, F = earcut([(0, 0), (1, 0), (1, 1), (0, 1)], H); P = np.array([b(*u) for u in U]); ST = np.stack([U[:, 0], 1 - U[:, 1]], 1)
+    b = lambda u, v: (1 - v) * ((1 - u) * q[0] + u * q[1]) + v * ((1 - u) * q[3] + u * q[2]); H = [rounded(np.array(x) * [w, h], r, n) / [w, h] for x in holes]; U, F = earcut([(0, 0), (1, 0), (1, 1), (0, 1)], H, (w, h)); P = np.array([b(*u) for u in U]); ST = np.stack([U[:, 0], 1 - U[:, 1]], 1)
     nn = np.cross(q[1] - q[0], q[3] - q[0]); fl = nn @ np.asarray(out, float) < 0; nn = norm(nn) * (-1 if fl else 1); m.add(P, ST, F, chart, "ext", 0, 30, fl)
     if inner or back: m.add(P - (nn * .004 if not inner else 0), ST, F, "frame_in", "int", 0, 30, not fl)
     for x in H:

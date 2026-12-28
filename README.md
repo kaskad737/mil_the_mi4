@@ -25,7 +25,7 @@ Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types
 | ![9M14](preview/nva/9m14.jpg) | ![Mixed](preview/nva/mixed.jpg) |
 | **`nva_ahe_mi4_9m14`**: 4 Malyutka missiles | **`nva_ahe_mi4_mixed`**: 2 rocket pods and 2 Malyutkas |
 
-**Status (29 December 2026):** the helicopters load in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game. New in it: the gap at the windshield frame is closed, each rocket pod hangs on two hooks, and the Vietnamese versions are dark green all over. Missile guidance, the April Fools version, landing on the new shock absorbers, cargo and wreck are not confirmed in game either.
+**Status (29 December 2026):** the helicopters load in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game. New in it: the gap at the windshield frame is closed, each rocket pod hangs on two hooks, the mesh around windows, vents and on the cabin door is even, and the Vietnamese versions are dark green all over. Missile guidance, the April Fools version, landing on the new shock absorbers, cargo and wreck are not confirmed in game either.
 
 ## Contents
 | Path | What |
@@ -65,11 +65,11 @@ Triangles, counted in the finished files.
 
 | Version | Armament | LOD0 | LOD1 |
 |---|---|---|---|
-| Transport `mil_the_mi4` | gondola gun | 19562 | 5424 |
-| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 24428 | 7604 |
-| `mil_ahe_mi4_9m14` | 4 missiles | 24228 | 7016 |
-| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 24840 | 7336 |
-| `mil_ahe_mi4_aprilfools` | 40 pods | 41196 | 18620 |
+| Transport `mil_the_mi4` | gondola gun | 19390 | 5424 |
+| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 24000 | 7560 |
+| `mil_ahe_mi4_9m14` | 4 missiles | 23800 | 6972 |
+| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 24412 | 7292 |
+| `mil_ahe_mi4_aprilfools` | 40 pods | 40768 | 18576 |
 
 All five carry the gondola gun. The Vietnamese versions have the same counts.
 
@@ -77,15 +77,15 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 
 | Part | LOD0 | LOD1 | LOD2 | LOD3 | LOD4 |
 |---|---|---|---|---|---|
-| Hull, outside | 15745 | 4247 | 972 | 552 | 284 |
+| Hull, outside | 15573 | 4247 | 972 | 552 | 284 |
 | Main rotor, standing | 2562 | 566 | 123 | 16 | |
 | Tail rotor, standing | 272 | 160 | 24 | | |
 | Gondola gun | 983 | 451 | 239 | | |
 | Wreck | 7783 | 2977 | 508 | 324 | |
-| Racks and shut door, S-5 | 3178 | 1076 | 306 | | |
-| Racks and shut door, 9M14, with the sight | 4202 | 1128 | 306 | | |
-| Racks and shut door, mixed, with the sight | 4202 | 1128 | 306 | | |
-| Racks and shut door, April Fools | 4754 | 2156 | 378 | | |
+| Racks and shut door, S-5 | 2922 | 1032 | 306 | | |
+| Racks and shut door, 9M14, with the sight | 3946 | 1084 | 306 | | |
+| Racks and shut door, mixed, with the sight | 3946 | 1084 | 306 | | |
+| Racks and shut door, April Fools | 4498 | 2112 | 378 | | |
 | Pilots' cockpit | 12679 | | | | |
 | Cabin | 3286 | | | | |
 
@@ -103,7 +103,7 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 | Vietnamese hull, colour | 2048×2048 | DXT1 |
 | Vietnamese racks, colour | 512×512 | DXT1 |
 
-- UV charts fill 76–83 % of the three main sheets and are at least 6 px apart.
+- UV charts fill 72–82 % of the three main sheets and are at least 6 px apart.
 - The hull is 17.0 m long, the main rotor 21.2 m across. The racks are 4.5 m wide, 23.7 m on the April Fools version.
 - The hull uses 3 materials on LOD0 and LOD1, and 1 from LOD2 on.
 - Seats: 13 on the transport (2 pilots, gunner, 10 passengers), 3 on the CAS versions.
@@ -123,7 +123,7 @@ Every triangle of the finished files, hidden lines removed. `python3 mil_the_mi4
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
-| Outside, triangles per LOD | 15745 / 4247 / 972 / 552 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
+| Outside, triangles per LOD | 15573 / 4247 / 972 / 552 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
 | Inside view | 12679 (pilots) + 3286 | 1919 + 1937 | 7369 |
 | Main texture | 2048×2048 DXT1, normals 512×512 DXT5 | | 2048×1024 |
 
@@ -176,6 +176,7 @@ Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `che
 - The pilots' cockpit is `tools/pit.py` (shape) and `tools/pitpaint.py` (instruments, labels, paint), with its own texture `mil_the_mi4_pit_c.dds`, 2048×1024. From outside you see the simpler cockpit from `model.py`. Instrument labels are in Russian, as on the real aircraft.
 - `tools/unwrap.py` cuts the hull like the Lynx: straight sides, belly and tops. Both round ends open like a flower: an uncut disc in the middle and 8 wide petals (`body@N` nose, `body@S` stern around the tail boom joint); the nose tip is a flat nonagon, not a point. The front ends of the sides, belly and bonnet, the tail boom tip and the domes of the air intakes open into petals. Wheels are discs plus a tread strip. Faces stretched more than 1.5 times: 2 % of the outside area (26 % before; PR's Lynx 5 %, Z-9 4 %). All LODs and the wreck share the same pieces, so every LOD must keep the cut lines: section angles -63, -46, 0, 27, 54, 90 and stations 3.69, 3.27, 2.85, 1.64, -2.66, -3.85.
 - UV cuts must not show on the model: texels beside a cut repeat the nearest LOD 0 texel (`beside` in `tools/paint.py`), and rivets that a cut would split are left out.
+- Skin around portholes, windows and vents is patched on the vertices already there (`earcut`, `relax` in `tools/prims.py`). `flip` then turns the inner edges to avoid long thin triangles; it adds no vertices and never moves the outline, so no cracks appear. The cabin door gets extra inner points (`inset`): a ring around its window and rows on the curve below. `tools/slivers.py` lists the uneven places that remain, mostly tubes and struts.
 - `tools/cull.py` removes triangles that the pilots cannot see from their model, geom 0 LOD 0 (17950 -> 12679). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
 - `Charts.pack` in `tools/meshlib.py` packs UV charts by their real outline. The layout is stored in `work/mi4uv` and recalculated when the shape changes. Charts are at least 6 px apart (`GAP`); the PR guide on [texture bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html) asks for 3 px or more, and `uvmap.py` prints the smallest gap found in the finished files. UV pictures: `python3 mil_the_mi4/tools/uvmap.py` writes to `preview/uv`.
 

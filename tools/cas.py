@@ -6,7 +6,7 @@ import numpy as np
 from bf2map import colmesh as C
 import build as B, conf, meshlib as L, model as M, paint
 from meshlib import Mesh, Charts
-from prims import box, tube, lathe, grid, earcut, relax, solid, cast, norm
+from prims import box, tube, lathe, grid, earcut, inset, relax, solid, cast, norm
 
 A3 = lambda *q: np.array(q, float)
 GUN = "mil_ahe_mi4_ubt"
@@ -29,9 +29,11 @@ v = conf.v
 def door(m, lv):
     """The cabin door, shut: a panel on the curve of the skin, 1 cm proud, with a round window. The body of the transport has no door. Photos of Vantaa: hinged at the rear edge, one window, a handle in front."""
     c = m.c; c.add("door", .95, 1.60, "ext", "door", 1.); c.add("doorin", .95, 1.60, "ext", "doorin", .35); hull = M.on_hull(-1); z1, z0 = M.DOOR; y0, y1 = M.DOORY; sf = lambda d: lambda z, y: (hull(z, y)[0] - A3(d, 0, 0), (z1 - z) / .95, (y1 - y) / 1.60)
-    O = []; q = M.doorline(.006, (7, 4, 3)[lv])
-    for a, b in zip(q, np.roll(q, -1, 0)): n = max(1, int(np.linalg.norm(b - a) / (.16, .3, .5)[lv])); O += [a + (b - a) * i / n for i in range(n)]
+    O = []; q = M.doorline(.006, (5, 4, 3)[lv])
+    for a, b in zip(q, np.roll(q, -1, 0)): n = max(1, int(np.linalg.norm(b - a) / (.22, .3, .5)[lv])); O += [a + (b - a) * i / n for i in range(n)]
     h = M.circle(M.PORT_R[2][0], M.PORT_R[2][1], (14, 8, 6)[lv]); hs = [h] if lv < 2 else []; U, F = earcut(O, hs)
+    if lv == 0:          # even mesh: a ring of points around the window and rows on the curve below it
+        wz, wy = M.PORT_R[2]; low = wy - .32; n = 4; U, F = inset(U, F, [*M.circle(wz, wy, 7, .285)] + [(z0 + (z1 - z0) * a, y0 + (low - y0) * (i + 1) / (n + .6)) for i in range(n) for a in ((.33, .67) if i % 2 else (.2, .5, .8))])
     for ch, d, sg in (("door", .010, -1), ("doorin", -.030, 1))[:1 if lv == 2 else 2]:
         f = sf(d); V = [f(*u) for u in U]; P, S, G = relax(U, np.array([v[0] for v in V]), np.array([v[1:] for v in V]), F, f, (.008, .02, .05)[lv]); w = np.cross(P[G[:, 1]] - P[G[:, 0]], P[G[:, 2]] - P[G[:, 0]])[:, 0]; G = np.where((w * sg < 0)[:, None], G[:, ::-1], G); m.add(P, S, G, ch, "ext", 0, 40)
     if lv == 2: return

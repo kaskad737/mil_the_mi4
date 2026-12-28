@@ -110,6 +110,7 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 | `uvmap.py` | UV over textures, fill ratio, smallest gap between charts | as is |
 | `preview.py`, `show.py` | pictures from the FINISHED files | change views |
 | `wire.py` | wireframes: outside from all sides, cockpit from both seats | change `J` |
+| `slivers.py` | thin triangles and crowded vertices per part | as is |
 | `nva.py` | the same vehicle for another faction, made from the finished files | change names and paint |
 | `hud.py` | HUD files and the menu archive | change numbers and texts |
 | `cas.py`, `cas_check.py` | armed versions, their clearances and pictures | change racks, weapons, points |
@@ -160,6 +161,7 @@ From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_edit
 | A check runs for many minutes | every point compared with every point | coarse cells first, exact distance only for the closest; run independent checks in parallel |
 | A teammate's fix vanished after a build | it was made in a generated `.con`/`.tweak` | port it to the generator, see below |
 | Rim of a window in curved skin shows its back | long patch triangles cut deeper than the rim | split inner edges along the surface (`relax()`), leave the border |
+| Long thin triangles fan out from one corner around a window or on a door | a hole was triangulated from its outline only | turn inner edges to the best smallest angle (`flip()`), it is free and leaves the outline alone; on a large panel add a ring of points around the hole and rows on the curve (`inset()`). Find such places with `slivers.py`, look at `wire.py` pictures, then compare all checks with the previous build |
 | Gaps on LOD1 | two parts built from different section lists | take sections from the same list as that LOD's shell |
 | Bench vanished, gap at the door sill | open strip, plate facing down | build thin parts as closed boxes, add them to `SPOTS` |
 | Half the wreck missing | an edit cut off a line | after a build compare triangle counts and length of every LOD |
