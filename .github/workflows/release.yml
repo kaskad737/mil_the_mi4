@@ -1,0 +1,52 @@
+name: Unleash The Mi-4
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'objects/vehicles/air/**/*.con'
+      - 'objects/vehicles/air/**/*.tweak'
+      - 'objects/vehicles/air/**/*.collisionmesh'
+      - 'objects/vehicles/air/**/*.bundledmesh'
+      - 'objects/vehicles/air/**/*.dds'
+      - 'objects/vehicles/air/**/*.wav'
+      - 'objects/vehicles/air/**/*.ogg'
+
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Calculate next version
+        id: version
+        run: |
+          LATEST=$(git tag -l "v[0-9]*" | sed 's/^v//' | sort -n | tail -n 1)
+          NEXT=$(( ${LATEST:-0} + 1 ))
+          echo "num=$NEXT" >> $GITHUB_OUTPUT
+      
+      - name: Create zips
+        run: |
+          VER="v${{ steps.version.outputs.num }}"
+          VEHICLE="mil_the_mi4"
+
+          cd objects
+          zip -r ../${VEHICLE}-v${VER}.zip vehicles/air/
+          find vehicles/air/$VEHICLE -type f \( -iname "*.con" -o -iname "*.tweak" -o -iname "*.collisionmesh" \) | zip "../${VEHICLE}-v${VER}_server.zip" -@ || true
+          find vehicles/air/$VEHICLE -type f \( -iname "*.bundledmesh" -o -iname "*.dds" -o -iname "*.wav" -o -iname "*.ogg" \) | zip "../${VEHICLE}-v${VER}_client.zip" -@ || true
+
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${{ steps.version.outputs.num }}"
+          gh release create "$TAG" "name-${TAG}.zip" --title "$TAG" --generate-notes
