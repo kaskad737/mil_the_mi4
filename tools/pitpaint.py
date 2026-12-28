@@ -108,8 +108,8 @@ def pit(charts, meshes, tris, W, H):
     c *= (1 + (fine - .5) * .28 + (big - .5) * .22)[:, None]
     def mark(q, f, k): c[q] *= 1 - k * np.clip(f[q], 0, 1)[:, None]
     def tint(q, f, col): f = np.clip(f, 0, 1)[:, None] * q[:, None]; c[:] = c * (1 - f) + A(*col) * f
-    # wear: down to yellow primer, on metal and black parts down to aluminium
-    q = np.isin(mat, ["pw", "pq", "pfr"]); tint(q, sm(.66, .70, chip) * sm(.48, .62, big), (150, 140, 74)); tint(q, sm(.715, .74, chip) * sm(.50, .62, big), (150, 154, 148)); q = np.isin(mat, ["pk", "pbx", "prad", "pr", "pcan"]); tint(q, sm(.70, .74, chip) * .8, (128, 130, 124))
+    # wear: metal and black parts down to aluminium. Walls, frames and padding stay clean: yellow primer spots looked like dirt in game
+    q = np.isin(mat, ["pk", "pbx", "prad", "pr", "pcan"]); tint(q, sm(.70, .74, chip) * .8, (128, 130, 124))
     # walls: seams and rivets in world coordinates
     w = np.isin(mat, ["pw"]) & np.isin(nm, ["p_kside", "p_kside2", "p_kside3", "p_kstep", "p_kfront"]); u = np.where(nm == "p_kstep", x, z); u = np.where(nm == "p_kfront", x, u)
     mark(w, line((u + 10.02) % .24, .12, .0035), .5); rv = np.hypot((y + 10) % .035 - .0175, np.minimum(abs((u + 10.02) % .24 - .108), abs((u + 10.02) % .24 - .132))); mark(w, 1 - sm(.0025, .0042, rv), .35); mark(w, line(y, .70, .003), .45)

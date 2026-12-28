@@ -349,7 +349,7 @@ ObjectTemplate.insideDamageFrequency 3
 ObjectTemplate.insideDamageThreshold 0.1
 ObjectTemplate.insideStaticSunAmbientColor 0.7/0.7/0.7
 ObjectTemplate.cockpitSubGeom 0
-ObjectTemplate.cockpitLod 0
+ObjectTemplate.cockpitLod 1
 
 ObjectTemplate.activeSafe Sound S_mil_the_mi4_CoPilot_Camera_RotationRpm
 
@@ -385,7 +385,7 @@ ObjectTemplate.seatAnimationSystem Objects/Vehicles/Common/Animations/3p_gunner_
 ObjectTemplate.toggleWeapon 1
 ObjectTemplate.soundFilter heli
 ObjectTemplate.cockpitSubGeom 0
-ObjectTemplate.cockpitLod 1
+ObjectTemplate.cockpitLod 0
 ObjectTemplate.vehicleCategory VCHelicopter
 ObjectTemplate.controlsCategory VCLand
 ObjectTemplate.listenerObstruction 0.995
@@ -444,7 +444,7 @@ ObjectTemplate.hasCollisionPhysics 1
 ObjectTemplate.physicsType Mesh
 rem -------------------------------------
 ObjectTemplate.addTemplate S_mil_the_mi4_Gunner_Gunmount_RotationRpm
-ObjectTemplate.addTemplate mil_the_mi4_pkm
+ObjectTemplate.addTemplate insrglmg_pkm_stationary
 ObjectTemplate.setPosition 0/-0.015/0.08
 rem -------------------------------------
 ObjectTemplate.setMinRotation 0/-10/0
@@ -493,6 +493,18 @@ ObjectTemplate.setInputToRoll PIRoll
 ObjectTemplate.setAutomaticReset 1
 
 ObjectTemplate.activeSafe Sound S_mil_the_mi4_aStick_CoPilot_RotationRpm
+
+ObjectTemplate.activeSafe RotationalBundle mil_the_mi4_aRotationFan
+ObjectTemplate.floaterMod 0
+ObjectTemplate.hasMobilePhysics 1
+rem -------------------------------------
+ObjectTemplate.addTemplate S_mil_the_mi4_aRotationFan_RotationRpm
+rem -------------------------------------
+ObjectTemplate.setMaxSpeed 0/0/1400
+ObjectTemplate.setAcceleration 0/0/1000
+ObjectTemplate.startAutoRotateOnEnter 1
+
+ObjectTemplate.activeSafe Sound S_mil_the_mi4_aRotationFan_RotationRpm
 
 ObjectTemplate.create RotationalBundle mil_the_mi4_Rotorhead1
 ObjectTemplate.setNetworkableInfo BasicInfo
@@ -843,7 +855,7 @@ ObjectTemplate.allowInsideStaticSun 0
 ObjectTemplate.insideDamageFrequency 3
 ObjectTemplate.insideDamageThreshold 0.1
 ObjectTemplate.cockpitSubGeom 0
-ObjectTemplate.cockpitLod 0
+ObjectTemplate.cockpitLod 1
 
 ObjectTemplate.create GenericFireArm mil_the_mi4_supplydrop_ammocounter
 rem ObjectTemplate.setNetworkableInfo BasicInfo

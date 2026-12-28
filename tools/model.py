@@ -457,7 +457,7 @@ def bits(m, lv):
             lathe(m, [(-.02, r * 1.10), (e, r * 1.07), (e + .003, r * .97), (e - .006, r * .93)], k, "lring", tuple(d), o, mat="skin", dens=.8); lathe(m, [(e - .008, r * .95), (e - .006, r * .5), (e - .005, 0)], k, "landl" if i == 0 else "lands", tuple(d), o, mat="landl" if i == 0 else "landl2", dens=3.)
             if i == 0: w = m.g[-1][0][:k]; fan(m, w + d * .004, o + d * (e + .022), d)
         for s in (-1, 1):
-            for y, z in ((.70, .98), (.68, -.10), (.02, 1.30)) if s < 0 else ((.70, -.24),): handle(m, s, y, z)
+            for y, z in ((.70, .98), (.68, -.10), (.02, 1.30)): handle(m, s, y, z)
             L = [(s * (hull_x(.915, z) + .010), .915, z) for z in np.linspace(1.70, .20, 5)]; tube(m, L, .017, 5, "ledge", mat="skin", dens=.7, cap=True); box(m, (s * (hull_x(.90, .19) + .004), .90, .18), (.03, .10, .09), "ledgep", mat="skin")      # rain gutter under the cockpit door
             V = vent(s); O = np.array([on_hull(s)(*p)[0] for p in V]); B = O * A(1, 1, 1) - A(s * .20, 0, 0); c_ = lambda P: np.concatenate([P, P[:1]])          # vent opening: frame, duct, flap
             rm = np.array([[p[0] + s * .012, *(p[1:] + norm(p[1:] - O[:, 1:].mean(0)) * .022)] for p in O]); grid(m, [c_(rm - A(s * .02, 0, 0)), c_(rm), c_(O + A(s * .006, 0, 0))], "ventr", (.05, 1.4), mat="skin", dens=.7, flip=s > 0, crease=40)
@@ -472,9 +472,9 @@ def bits(m, lv):
         box(m, (0, .15, -10.75), (.10, .03, .16), "skidp")
         for z, h in ((-5.2, .16), (-7.6, .16), (-9.2, .42)): box(m, (0, 1.24 - .31 * (1 if z > -6 else .78) - h / 2 + .13, z), (.02, h, .05), "ant")
         tube(m, [(0, 1.60, -4.0), (0, 2.0, -4.18)], .014, 4, "mast"); tube(m, [(0, 1.985, -4.17), (0, 2.03, -1.0 + .4)], .005, 3, "wire")
-        # tubular step, left side only, as in the photo
-        hp = lambda y, z, d=0.: (-hull_x(y, z) + .01 - d, y, z); tube(m, [hp(-.70, 2.14), (-.90, -1.33, 1.68)], .013, 6, "stepr", cap=True); tube(m, [(-.90, -1.33, 1.70), (-.90, -1.33, 1.42)], .015, 6, "stepb", cap=True); tube(m, [(-.90, -1.33, 1.43), hp(-.70, 1.44)], .013, 6, "stepr", cap=True)
-        tube(m, [(-.90, -1.33, 1.43), (-.90, -1.20, 1.13), (-.90, -1.08, 1.12), (-.90, -1.06, 1.44)], .011, 5, "stepl", cap=True); tube(m, [(-.90, -1.06, 1.435), hp(-.72, 1.36)], .011, 5, "stepl2", cap=True)
+        for s in (-1, 1):      # tubular step, the same on both sides
+            hp = lambda y, z: (s * (hull_x(y, z) - .01), y, z); q = lambda y, z: (s * .90, y, z); tube(m, [hp(-.70, 2.14), q(-1.33, 1.68)], .013, 6, "stepr", cap=True); tube(m, [q(-1.33, 1.70), q(-1.33, 1.42)], .015, 6, "stepb", cap=True); tube(m, [q(-1.33, 1.43), hp(-.70, 1.44)], .013, 6, "stepr", cap=True)
+            tube(m, [q(-1.33, 1.43), q(-1.20, 1.13), q(-1.08, 1.12), q(-1.06, 1.44)], .011, 5, "stepl", cap=True); tube(m, [q(-1.06, 1.435), hp(-.72, 1.36)], .011, 5, "stepl2", cap=True)
         box(m, (-hull_x(.80, -1.68) - .015, .80, -1.68), (.05, .05, 1.10), "drail")
 
 

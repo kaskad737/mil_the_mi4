@@ -15,7 +15,7 @@ def cube(p, r):
 
 
 def job(a):
-    name, eye, at, fov, mark, W, H, ortho = a; b, _, _, tex, _ = V.scene(); s = V.soup(b, 0, 0, V.OFF); tex = dict(tex)
+    name, eye, at, fov, mark, W, H, ortho = a; b, _, _, tex, _ = V.scene(); s = V.soup(b, 0, conf.PIT, V.OFF); tex = dict(tex)
     if mark:
         for k, P, r in (("move", cull.heads(), .012), ("seat", (E1, E2), .035)):
             T = np.concatenate([cube(A(*p), r) for p in P]); s.append((k, T, np.repeat(np.tile(A(0, .3, 0), (len(T), 1))[:, None] + A(.4, .6, .3), 3, 1), np.full((len(T), 3, 2), .5))); tex[k] = (np.tile(np.array([[(*COL[k], 0)]], float), (4, 4, 1)), None)

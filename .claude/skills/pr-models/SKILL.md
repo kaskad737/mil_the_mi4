@@ -35,16 +35,21 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 | Mi-8AMTSh | 9056 / 6270 / 2598 / 665 | 8600 + 7838 |
 | Mi-8 | 6568 / 4143 / 1676 / 246 | 7369 |
 | UH-60 | 6056 | |
-| H-34 | 5603 / 3686 / 1783 / 603 / 88 | 1919 + 1937 |
-| **Mi-4 example** | 14370 / 4196 / 930 / 546 / 284 | 12414 (pilots) + 3261 |
+| Lynx | 5976 / 3954 / 1721 / 440 / 100 | 4777 |
+| Lynx AH-9A | 9426 / 6123 / 2414 / 607 / 130 | 6875 |
+| Z-9B | 7654 / 5625 / 3109 / 1131 / 172 | 9703 |
+| Z-9WA | 9649 / 6916 / 3456 / 1361 / 172 | 7539 |
+| **Mi-4 example** | 14654 / 4196 / 930 / 546 / 284 | 12669 (pilots) + 3261 |
 
+- Best references to compare with: Z-9 (`ch_the_z9b`, `ch_ahe_z9wa`) and Lynx (`gb_the_lynx`, `gb_the_lynx_ah9a`), for shape, UV and LODs.
 - A usual helicopter has 5.5–9 thousand, the top end is 11–12 thousand (MV-22 at 16959 is an exception). Our example is above that by its owner's choice. Spend polygons where the silhouette shows: body curves, glass, gear, rotor hub. Keep distant LODs cheap.
-- The pilots' model (geom 0 lod 0) is the easiest place to save: drop every triangle that cannot be seen from either pilot seat. Players move the camera, so test many head positions (ours: 72, up to 30 cm sideways, forward and back, 20 cm up, full turn, at least 12 cm from the glass). Keep the nose whole, or a ragged edge shows when leaning. `cull.py`: 17770 -> 12414.
+- The pilots' model is the easiest place to save: drop every triangle that cannot be seen from either pilot seat. Players move the camera, so test many head positions (ours: 72, up to 30 cm sideways, forward and back, 20 cm up, full turn, at least 12 cm from the glass). Keep the nose whole, or a ragged edge shows when leaning. `cull.py`: 18010 -> 12669.
 - The wreck has its own LODs; Chinook has 6910 in the first.
 - Make a feature real geometry when it casts depth at close range (grilles, louvres, hatches with a lip). Rivets and panel lines stay in the texture.
 
 ## `.bundledmesh`
-- geom 0 inside view (lod0 pilot, lod1 passengers), geom 1 outside, geom 2 wreck.
+- geom 0 inside view, geom 1 outside, geom 2 wreck. Each camera picks the inside LOD with `cockpitSubGeom` and `cockpitLod`. Usually lod0 is the pilots' cockpit and lod1 the cabin. If the door gun's camera is `gpmg_camera_geom0_lod0` (every PKM in PR), do the reverse: lod0 cabin, lod1 pilots, as on the Mi-4.
+- Use weapons that already exist in PR, do not make a private copy. If a weapon's camera does not fit, change the LOD order of the vehicle, not the weapon.
 - 48-byte vertex: position, normal, u32 (low byte = part number, `0x10000` mirrored tangent), uv, tangent. Parts use their own coordinates. On distant LODs bake wheels into part 0.
 - Winding: the cross product points outward. Normal-map green: plus goes down along v.
 - A transparent material (alphamode 1) stores 8 sorted index copies, while `inum` holds the size of ONE.
@@ -62,9 +67,10 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 - Take the structure of a PR vehicle with the same role and replace names, points and cameras. Verify sound, effect and weapon references against the archives (`check.py`).
 - Every seat has a position, pose, camera and exit. Verify the camera with a picture from it.
 - Moving stick: `RotationalBundle` with its own `geometryPart` in `.con`; in `.tweak` `setMin/MaxRotation 0/±7/±7`, `setInputToPitch PIPitch`, `setInputToRoll PIRoll`, `setAutomaticReset 1`. Examples: `us_the_mh6`, `us_ahe_kiowa`. Hands use the `Ik` component, example `gb_the_merlin`. Each new part needs an empty entry in `.collisionmesh`.
+- Cockpit fan: `RotationalBundle` with its own `geometryPart`; in `.tweak` `setMaxSpeed 0/0/1400`, `setAcceleration 0/0/1000`, `startAutoRotateOnEnter 1`. It spins by itself around its local z while the vehicle is occupied. Example `ru_the_mi8amtsh_aRotationFan`. Model only the blades in that part, with the origin on the axis; motor and guard stay in part 0. The full circle must be clear, not just the pose in the picture.
 - Wheels sit lower in the `.con` than in the model, because the springs sag under the vehicle's weight. For the Mi-4, 11 cm (main) and 7 cm (nose), tuned in game: `WHEEL_DROP` in `conf.py`.
 - Flight sticks and wheels work without `setNetworkableInfo`.
-- Warning sounds should match the vehicle's origin for every seat: a block copied from the H-34 gave the co-pilot the American `HUD_ALR67_RWR_Lock_Warning` instead of `HUD_SPO15_RWR_Lock_Warning`.
+- Warning sounds should match the vehicle's origin for every seat: a block copied from an American helicopter gave the co-pilot the American `HUD_ALR67_RWR_Lock_Warning` instead of `HUD_SPO15_RWR_Lock_Warning`.
 - Cargo depends on the group: `helilight` gives the small crate, otherwise the large one. Small: use the shared device `supply_drop_helilight_<faction>` instead of a private copy. If your faction has none, add one in `objects/weapons/armament/supply/helilight/` and make sure your archives contain it.
 - Blending physics of two vehicles: first convert to independent quantities (mass, response, turn rate, thrust reserve), average those, then compute coefficients back. Never average raw coefficients. Both must use the same scheme (both have `gravityModifier`), otherwise take a relative. Example `physics.py`.
 
@@ -103,8 +109,10 @@ From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_edit
 | Portholes opaque | dark disc instead of glass | cut skin and cabin wall, add a reveal, `AlphaEnvMap` glass, separate inward glass for the cabin |
 | Sky instead of roof through cockpit glass | outside model has no inner side | add roof lining to outside LOD0 and LOD1 |
 | Pilot stick does not move | it was part of the body | own `geometryPart`, origin at the hinge |
-| Gunner sees through the body, even with `cockpitLod 1` on the seat | while aiming, the view comes from the camera inside the weapon; `insrglmg_pkm_stationary` has `gpmg_camera_geom0_lod0`, the pilots' cockpit | own copy of the weapon's `.con`/`.tweak` with `gpmg_camera_geom0_lod1` (`gun()` in `conf.py`), as the PKP on `ru_the_mi8amtsh`; seat gets `cockpitSubGeom 0`, `cockpitLod 1` |
+| Gunner sees through the body although the seat has the right `cockpitLod` | while aiming, the view comes from the camera inside the weapon; `insrglmg_pkm_stationary` has `gpmg_camera_geom0_lod0` | look up the camera in the weapon's `.tweak`, put the cabin into that LOD of geom 0 and give the pilots' cameras the other one (`CABIN`, `PIT` in `conf.py`) |
 | Black corner in a frame made of tube, faceted tubes | ends of the closed tube did not meet; hard shading on 5–8 sides | join it into a ring, smooth shading (`crease` 130) |
+| Fan ring cut by a post and glass | placed by eye | measure the clearance of the whole swept circle to frames and glass; keep it out of the forward view and over 33 cm from the face |
+| Handrails and step on one side only | taken from a photo of one side | mirror details unless a photo of the other side proves the difference, or ask |
 | Struts and pipes in the wrong place | placed from memory or one drawing | enlarge the area on photos from two sides, write down the order front to back, compare your picture from the same angle |
 | A teammate's fix vanished after a build | it was made in a generated `.con`/`.tweak` | port it to the generator, see below |
 | Rim of a window in curved skin shows its back | long patch triangles cut deeper than the rim | split inner edges along the surface (`relax()`), leave the border |

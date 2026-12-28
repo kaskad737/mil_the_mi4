@@ -1,4 +1,4 @@
-"""Removes from the pilots' view (geom 0, lod 0) every triangle that cannot be seen from either pilot seat. A back face is invisible in game and hides nothing;
+"""Removes from the pilots' view (geom 0, lod 1) every triangle that cannot be seen from either pilot seat. A back face is invisible in game and hides nothing;
 glass hides nothing. The head may move: 30 cm to any side, 20 cm up, full turn. The nose and the air intakes stay whole, without ragged edges."""
 import os
 from concurrent.futures import ProcessPoolExecutor
@@ -8,8 +8,8 @@ from show import near
 import conf, model as M
 
 EYES = (conf.EYE, (.47, 1.69, 1.07)); R = 1500; SIDE, UP, FACE = .30, .20, .12
-MOVING = (5, 6, 7, 8, 9)                   # sticks and the gun move: they hide nothing. The sticks always stay
-STICKS = (8, 9)
+MOVING = (5, 6, 7, 8, 9, 10)                   # sticks and the gun move: they hide nothing. The sticks always stay
+STICKS = (8, 9, 10)                        # and the fan blades
 
 
 def heads(k=1.):

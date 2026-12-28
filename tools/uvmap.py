@@ -44,9 +44,9 @@ def charts(t):
 O = V.P / "uv"; O.mkdir(parents=True, exist_ok=True); sh = {}
 for p in sorted(V.D.rglob("*.bundledmesh")):
     m = V.load(p); X = m.vertices.reshape(-1, m.stride // 4); I = np.asarray(m.indices)
-    for G in m.geoms:
+    for gi, G in enumerate(m.geoms):
         for l, L in enumerate(G):
-            for a in L.materials: sh.setdefault(a.maps[0].decode().split("/")[-1], []).append((l, X[(I[a.istart:a.istart + a.inum].astype(int) + a.vstart).reshape(-1, 3)][..., 7:9]))
+            for a in L.materials: sh.setdefault(a.maps[0].decode().split("/")[-1], []).append((0 if gi == 0 and len(m.geoms) == 3 else l, X[(I[a.istart:a.istart + a.inum].astype(int) + a.vstart).reshape(-1, 3)][..., 7:9]))
 for t, L in sh.items():
     if t.endswith(("_rotor_c.dds", "_glass_c.dds")): continue
     c = dds.read(V.D / "textures" / t)[..., :3]; h, w = c.shape[:2]; k = max(1, 2048 // w); W, H = w * k, h * k; wire, fill = Image.new("L", (W, H), 0), Image.new("L", (w, h), 0); d, e = ImageDraw.Draw(wire), ImageDraw.Draw(fill)

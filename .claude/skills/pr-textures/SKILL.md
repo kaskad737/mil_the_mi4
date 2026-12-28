@@ -26,10 +26,10 @@ description: Textures for Project Reality (BF2) vehicles to PR team guidelines -
 - Details: https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/transparency.html and https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/texture-formats.html
 
 ## UV layout
-- Study good PR sheets first. Draw the UV of LOD 0 over the texture straight from the archive. What each one teaches:
+- Study good PR sheets first. Draw the UV of LOD 0 over the texture straight from the archive. The best examples are the Lynx and the Z-9:
   - `gb_the_lynx`: straight sides, separate belly and top, little stretch;
+  - `ch_the_z9b`: about 90 % of the sheet is used and little is stretched (4 % of the area);
   - `ru_the_mi8amtsh`: both sides are large silhouettes with their own paint, small parts fill the space between; same formats as recommended above;
-  - `us_the_h-34`: side, boom and fin in one silhouette, nose cut into petals;
   - `mec_the_mi17`: one side on the sheet, which saves space but repeats side markings.
 - Cut a hull into straight sides, belly and top. Never run one chart to a pointed end: it collapses into needles. Open every round or tapering end like a flower: an uncut disc and about 8 wide petals, the very tip a polygon.
 - Keep the cut lines in every LOD and the wreck, since all of them use the same charts.
@@ -63,7 +63,7 @@ Collect photos of several real machines before painting. A photo of one airframe
 - Rows only along panel joints, frames, hatches, windows and the door, about 60 mm apart. Extra rows between joints looked overdone.
 - `rivets.py`: a row is the zero line of a field on the skin; dots are spaced evenly in metres, never fall into openings and do not clump.
 - At 512×512, seams and rivets nearly vanish from `_b`. Bake fine relief into colour too: lighter top edges, darker lower ones.
-- Vary panel tone by a few percent, then add seams, streaks, mud below, soot behind the exhaust, and a few chips. Keep chips and mud small.
+- Vary panel tone by a few percent, then add seams, streaks, mud below, soot behind the exhaust, and a few chips. Keep chips and mud small. In the cockpit do not chip walls, frames or padding down to yellow primer: at close range it looks like dirt.
 - Do not calculate hull shadow on parts with their own coordinates (rotors): the hub turns black.
 
 ## Check

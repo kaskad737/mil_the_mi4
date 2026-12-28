@@ -557,6 +557,6 @@ ObjectTemplate.insideDamageFrequency 3
 ObjectTemplate.insideDamageThreshold 0.1
 ObjectTemplate.insideStaticSunAmbientColor 0.7/0.7/0.7
 ObjectTemplate.cockpitSubGeom 0
-ObjectTemplate.cockpitLod 1
+ObjectTemplate.cockpitLod 0
 
 ObjectTemplate.activeSafe Sound S_mil_the_mi4_Passenger_Camera_RotationRpm

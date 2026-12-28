@@ -6,7 +6,7 @@ The crate comes from the shared PR device `supply_drop_helilight_gb`. A militia 
 
 ![Mi-4](preview/1_general.png)
 
-**Status (28 December 2026):** the helicopter loads in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game: new UV cuts, the gunner's own PKM camera, nose gear and exhaust redone from photos, and a lighter pilots' model. Cargo and wreck are not confirmed in game.
+**Status (28 December 2026):** the helicopter loads in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game: new UV cuts, the stock PKM with the cabin moved to geom 0 LOD 0, the co-pilot's spinning fan, handrails and steps on both sides, nose gear and exhaust redone from photos, and a lighter pilots' model. Cargo and wreck are not confirmed in game.
 
 ## Contents
 | Path | What |
@@ -39,8 +39,8 @@ Leave your working game folder alone: changed mod files may keep you off regular
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
-| Outside, triangles per LOD | 14370 / 4196 / 930 / 546 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
-| Inside view | 12414 (pilots) + 3261 | 1919 + 1937 | 7369 |
+| Outside, triangles per LOD | 14654 / 4196 / 930 / 546 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
+| Inside view | 12669 (pilots) + 3261 | 1919 + 1937 | 7369 |
 | Main texture | 2048×2048 DXT1, normals 512×512 DXT5 | | 2048×1024 |
 
 For reference, PR's Chinook has 11635 / 7629 / 4498 / 2166 / 467, so the Mi-4's first LOD is above it.
@@ -90,13 +90,15 @@ Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `che
 - The pilots' cockpit is `tools/pit.py` (shape) and `tools/pitpaint.py` (instruments, labels, paint), with its own texture `mil_the_mi4_pit_c.dds`, 2048×1024. From outside you see the simpler cockpit from `model.py`. Instrument labels are in Russian, as on the real aircraft.
 - `tools/unwrap.py` cuts the hull like the Lynx: straight sides, belly and tops. Both round ends open like a flower: an uncut disc in the middle and 8 wide petals (`body@N` nose, `body@S` stern around the tail boom joint); the nose tip is a flat nonagon, not a point. The front ends of the sides, belly and bonnet, the tail boom tip and the domes of the air intakes open into petals. Wheels are discs plus a tread strip. Faces stretched more than 1.5 times: 2 % of the outside area (26 % before; PR's Lynx 5 %, Z-9 4 %). All LODs and the wreck share the same pieces, so every LOD must keep the cut lines: section angles -63, -46, 0, 27, 54, 90 and stations 3.69, 3.27, 2.85, 1.64, -2.66, -3.85.
 - UV cuts must not show on the model: texels beside a cut repeat the nearest LOD 0 texel (`beside` in `tools/paint.py`), and rivets that a cut would split are left out.
-- `tools/cull.py` removes triangles that the pilots cannot see from geom 0 LOD 0 (17770 -> 12414). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
+- `tools/cull.py` removes triangles that the pilots cannot see from their model, geom 0 LOD 1 (18010 -> 12669). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
 - `Charts.pack` in `tools/meshlib.py` packs UV charts by their real outline. The layout is stored in `work/mi4uv` and recalculated when the shape changes. Charts are at least 6 px apart (`GAP`); the PR guide on [texture bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html) asks for 3 px or more, and `uvmap.py` prints the smallest gap found in the finished files. UV pictures: `python3 mil_the_mi4/tools/uvmap.py` writes to `preview/uv`.
 
-## Taken from PR
-Piston engine sounds (A-1H, as on the H-34), boarding animations, the PKM model, effects and the H-34 interface icon, since PR has no Mi-4 icon. They are referenced, not included.
+- The co-pilot's fan spins while somebody is in the helicopter, set up as on `ru_the_mi8amtsh`. Its blades are part 10 (`fan` in `tools/pit.py`, `aRotationFan` in `tools/conf.py`).
 
-The gun itself, `mil_the_mi4_pkm`, is a copy of the settings of `insrglmg_pkm_stationary` with one change: its camera is `gpmg_camera_geom0_lod1`. In PR the camera inside the weapon decides which model the gunner sees; the original camera shows geom 0 LOD 0, the pilots' cockpit.
+## Taken from PR
+Piston engine sounds (A-1H, as on the H-34), boarding animations, the PKM, effects and the H-34 interface icon, since PR has no Mi-4 icon. They are referenced, not included.
+
+The gun is the stock `insrglmg_pkm_stationary`, unchanged. In PR the camera inside the weapon decides which model the gunner sees, and in this PKM it shows geom 0 LOD 0. So here **geom 0 LOD 0 is the cabin** (passengers and gunner) and **LOD 1 is the pilots' cockpit**, the reverse of most PR helicopters. The order is set by `CABIN` and `PIT` in `tools/conf.py`.
 
 ## Claude Code skills
 `.claude/skills/pr-models` covers making vehicles from scratch, `.claude/skills/pr-textures` covers texture formats, UV, paint and rivets. Claude Code picks them up when you open this repository.
