@@ -1,5 +1,5 @@
 """Texts of the .con/.tweak files. Sounds, boarding and service blocks come from PR references (work/reference/heli), the rest is our own."""
-import re
+import math, re
 import model as M
 import pit
 import physics
@@ -113,7 +113,17 @@ def tweak(ref):
 GUN, UBT = N + "_ubt", M.UBT; SET = -.12; BORE = (.003, .100)           # stock gun: height and side of the barrel in its own axes; the pivot sits on the barrel line; SET moves the gun back so that the belt stays behind the glass
 RING, BACK = (.003, .25), -.30                                # centre of the reticle on its sight glass (on top of the gun, see ubt.py), and the eye exactly behind it
 YAW, PITCH = (-30, 30), (-4, 50)                                  # limits of the mount: the eye swings around the pivot and must stay inside the gondola (see through() in ubt_check.py)
-MAGS = 2                                                          # ammunition boxes: one in the gun and the rest spare; the CAS versions have 3, see cas.py
+MAGS = 6                                                          # ammunition boxes on every Mi-4: one in the gun and five spare
+START = (RING[0], BORE[1], .53)                                   # where the bullet starts, in the axes of the gun: the muzzle. Without it the game starts it at the zero point of the gun, 10 cm under the barrel
+ZERO, RINGZ = 200, -.0985                                         # the sight is zeroed at this distance, m; RINGZ - the reticle along the gun
+
+
+def drop(x, v0=855, k=.0009, g=14.73):
+    """Fall of the 7.62 mm bullet in metres after x metres: BF2 gravity, gravityModifier 1, speed loss set so that 1000 m take 1.9 s as for the real round. Calculated, not measured in the game."""
+    return g / 2 * ((math.exp(k * x) - 1) / (k * v0)) ** 2
+
+
+TILT = math.atan((RING[1] - BORE[1] + drop(ZERO)) / ZERO)         # the gun is raised by this angle against the line of sight, radians
 
 
 def ubt(ref):
@@ -122,7 +132,7 @@ def ubt(ref):
     def r(a, b): nonlocal t; assert t.count(a) == 1, a; t = t.replace(a, b)
     r(f"{O}geometry berezin_ubt\n", f"{O}geometry {GUN}\n"); r('"BEREZIN UBT"', '"PKT"'); r("762_51_r3", "762_54_g3"); r("velocity 850", "velocity 855"); r("magSize 150", "magSize 250"); r("reloadTime 4", "reloadTime 5"); assert t.count('"coaxial" "pkt"') == 2          # recoil and spread of the PKT are stock here
     S = "objects/weapons/armament/coaxial_mgs/sounds/"; r("objects/weapons/stationary/hmg_m2hb/sounds/m2hb_fire_1p.wav", S + "pkt_coax_1p_fire.wav"); r("objects/weapons/stationary/hmg_m2hb/sounds/m2hb_fire_3p.wav", S + "pkt_coax_3p_fire.wav"); r("objects/weapons/stationary/50cal_m2hb/sounds/m2_reload_1p.ogg", S + "coax_reload.ogg"); r("objects/weapons/stationary/50cal_m2hb/sounds/m2_reload.ogg", S + "coax_reload_3p.ogg"); r("0/1/0.9/1.1/1/1/0/0.98/1.04/", "0/1/0.9/1.1/1/1/0/0.985/1.03/"); r("0/1/0.9/1.1/1/1/0/0.975/1.04/", "0/1/0.9/1.1/1/1/0/0.97/1.03/"); r("minDistance 2\nObjectTemplate.halfVolumeDistance 10", "minDistance 3\nObjectTemplate.halfVolumeDistance 10")
-    r("fireInCameraDof 1", "fireInCameraDof 0"); r("nrOfMags 5", f"nrOfMags {MAGS}")
+    r("fireInCameraDof 1", f"fireInCameraDof 0\n{O}fire.projectileStartPosition {v(*START)}"); r("nrOfMags 5", f"nrOfMags {MAGS}")
     r("hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh\n", "hasCollisionPhysics 0\n"); r('"mg" "mmg" "1" "600"', '"mg" "mmg" "1" "900"'); r("delayToUse 10", "delayToUse 5"); r("setPosition 0/0.126563/0.773858", "setPosition 0/0.1/0.53"); r(f"{O}addTemplate e_shellejection_556\n{O}setPosition 0.147246/0.159118/-0.30328\n", ""); t = t.replace("../../common/", "../../../../weapons/common/").replace("../../../weapons/common/overheat", "../../../../weapons/common/overheat").replace("../../../../../", "../../../../")
     return f"GeometryTemplate.create BundledMesh {GUN}\n\n{O}create GenericFireArm {GUN}\n{O}saveInSeparateFile 1\n{O}geometry {N}_ubt\n\ninclude {GUN}.tweak\n", G + t
 
@@ -136,8 +146,8 @@ def gunner(ref):
     act = lambda b: b.replace(f"{O}activeSafe", f"{O}create", 1); out.append(kid(act(b), g + "_Cupola"))
     for k in ("ambient", "ambientdamaged"): out.append(ren(E["s_" + q + "cupolabase_" + k]))
     c = re.sub(r"hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh", f"hasCollisionPhysics 0", ren(E[q + "cupola"])); out.append(kid(act(setl(c, setMinRotation=f"{YAW[0]}/0/0", setMaxRotation=f"{YAW[1]}/0/0")), g + "_Gunmount")); out.append(f"{O}activeSafe Sound S_{g}_Cupola_RotationRpm\n")
-    c = re.sub(r"hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh", f"hasCollisionPhysics 0", ren(E[q + "gunmount"])).replace("chhmg_kord_nofreeview", GUN); eye = v(RING[0] + BORE[0], RING[1] - BORE[1], BACK + SET)
-    c = setl(c, setMinRotation=f"0/{PITCH[0]}/0", setMaxRotation=f"0/{PITCH[1]}/0", setPosition=v(BORE[0], -BORE[1], SET) + f"\n{O}addTemplate gpmg_zoomgun\n{O}addTemplate gpmg_camera_geom1_lod0\n{O}setPosition {eye}\n{O}addTemplate gpmg_camera_geom1_lod0_Zoom\n{O}setPosition {eye}"); out += [act(c), f"{O}activeSafe Sound S_{g}_Gunmount_RotationRpm\n"]
+    c = re.sub(r"hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh", f"hasCollisionPhysics 0", ren(E[q + "gunmount"])).replace("chhmg_kord_nofreeview", GUN); eye = f"{RING[0] + BORE[0]:g}/{RING[1] * math.cos(TILT) + RINGZ * math.sin(TILT) - BORE[1]:.5f}/{BACK + SET:g}"          # level with the reticle of the raised gun
+    c = setl(c, setMinRotation=f"0/{PITCH[0]}/0", setMaxRotation=f"0/{PITCH[1]}/0", setPosition=v(BORE[0], -BORE[1], SET) + f"\n{O}setRotation 0/{-math.degrees(TILT):.4f}/0\n{O}addTemplate gpmg_zoomgun\n{O}addTemplate gpmg_camera_geom1_lod0\n{O}setPosition {eye}\n{O}addTemplate gpmg_camera_geom1_lod0_Zoom\n{O}setPosition {eye}"); out += [act(c), f"{O}activeSafe Sound S_{g}_Gunmount_RotationRpm\n"]
     return out
 
 

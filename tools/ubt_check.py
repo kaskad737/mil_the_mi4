@@ -1,5 +1,5 @@
 """The gondola gun: does it stay inside the walls, what does it hit, what does the gunner see. python3 mil_the_mi4/tools/ubt_check.py. From the finished files, not an in-game view."""
-import zipfile
+import re, zipfile
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
@@ -9,6 +9,23 @@ from prims import rot
 from show import view
 
 Y0, Y1, P0, P1 = *conf.YAW, *conf.PITCH; U = np.array(M.UBT); OFF = np.array([conf.BORE[0], -conf.BORE[1], conf.SET]); EYE = np.array([conf.RING[0] + conf.BORE[0], conf.RING[1] - conf.BORE[1], conf.BACK + conf.SET]); L = "weapons/stationary/berezin_ubt/"
+
+
+def setting():
+    """From the finished files of every version: start of the bullet in the gun, tilt of the gun in the mount (degrees, up is minus), eye."""
+    o = {}; vec = lambda m: np.array([float(x) for x in m[1].split("/")]) if m else np.zeros(3)
+    for f in [PV.D / "mil_the_mi4.tweak", *(q for k in cas.ALL for q in cas.OUT.rglob(k + ".tweak"))]:
+        t = f.read_text().replace("\r", ""); m = re.search(r"addTemplate (\S+_ubt)\nObjectTemplate.setPosition (\S+)\n(?:ObjectTemplate.setRotation (\S+)\n)?(?:.*\n){2}ObjectTemplate.setPosition (\S+)", t); w = (PV.D if m[1] == conf.GUN else cas.OUT) / f"{m[1]}/{m[1]}.tweak"
+        o[f.stem] = vec(re.search(r"projectileStartPosition (\S+)", w.read_text())), vec([0, m[3] or "0/0/0"])[1], vec([0, m[4]])
+    return o
+
+
+def miss(s, x):
+    """Height of the bullet over the line of sight x metres away, m."""
+    a = np.radians(-s[1]); y, z = s[0][1:]; return -conf.BORE[1] + y * np.cos(a) + z * np.sin(a) + x * np.tan(a) - conf.drop(x) - s[2][1]
+
+
+SETS = setting(); START, TILT, EYE = SETS["mil_the_mi4"]
 
 
 def setup():
@@ -21,7 +38,7 @@ def setup():
 def R(yaw, pit): return rot("y", yaw) @ rot("x", pit)
 
 
-def gun(yaw=0, pit=0, l=0): r = R(yaw, pit); return [("ubt", (P + OFF) @ r.T + U, N @ r.T, uv) for _, P, N, uv in GUN[l]]
+def gun(yaw=0, pit=0, l=0): r = R(yaw, pit); return [("ubt", (P @ R(0, TILT).T + OFF) @ r.T + U, N @ (r @ R(0, TILT)).T, uv) for _, P, N, uv in GUN[l]]
 
 
 def hit(T, o, f):
@@ -29,7 +46,7 @@ def hit(T, o, f):
     a = T[:, 0]; e1, e2 = T[:, 1] - a, T[:, 2] - a; h = np.cross(f, e2); det = np.einsum("ij,ij->i", e1, h); det = np.where(abs(det) < 1e-12, 1e-12, det); t0 = o - a; q = np.cross(t0, e1); u = np.einsum("ij,ij->i", t0, h) / det; w = q @ f / det; t = np.einsum("ij,ij->i", e2, q) / det; ok = (u >= 0) & (w >= 0) & (u + w <= 1) & (t > .02); return t[ok].min() if ok.any() else 99
 
 
-def aim(yaw, pit): r = R(yaw, pit); f = r @ [0, 0, 1]; return U + f * (.53 + conf.SET), f
+def aim(yaw, pit): r = R(yaw, pit); f = r @ R(0, TILT) @ [0, 0, 1]; return U + r @ (OFF + R(0, TILT) @ START), f
 
 
 def fire(a):
@@ -47,12 +64,12 @@ def inside():
 
 
 def reticle():
-    """Degrees between the bore and the line from the eye through the centre of the reticle (its place in the texture of the sight glass, the face turned to the gunner)."""
+    """Degrees between the middle of the screen and the line from the eye through the centre of the reticle (its place in the texture of the sight glass, the face turned to the gunner)."""
     _, P, _, uv = GUN[0][1]; c = np.array([.6396, .3118]); O = []
     for p, q in zip(P, uv.reshape(-1, 3, 2)):
         w = np.linalg.lstsq(np.stack([q[1] - q[0], q[2] - q[0]], 1), c - q[0], rcond=None)[0]; o = p[0] + w[0] * (p[1] - p[0]) + w[1] * (p[2] - p[0])
         if w.min() > -.001 and w.sum() < 1.001 and np.cross(p[1] - p[0], p[2] - p[0])[2] < 0: O.append(o)
-    d = O[0] - np.array([*conf.RING, conf.BACK]); return np.degrees(np.arctan2(d[:2], d[2])).round(2)
+    d = R(0, TILT) @ O[0] + OFF - EYE; return np.degrees(np.arctan2(d[:2], d[2])).round(2)
 
 
 def below(a):
@@ -91,7 +108,9 @@ J = [("1_side", None, 0, 0, (-3.2, -.9, 4.6), (-.1, -.95, 1.7), 800, 480, {}), (
 if __name__ == "__main__":
     setup(); bad = []; w = inside(); print("пулемёт выходит за стенки гондолы, м:", w); bad += ["стенки"] if w[0] > .02 else []; D = cas.ROOT / "mil_the_mi4/preview/ubt"; D.mkdir(parents=True, exist_ok=True)
     Q = [(k, y, p) for k in (None, cas.MX) for y in range(Y0, Y1 + 1, 5) for p in [P0, *range(0, P1, 5), P1]] + [(cas.AF, y, p) for y in (Y0, 0, Y1) for p in (P0, 0, 12, P1)]
-    e = reticle(); print("центр сетки от линии огня, градусы вправо/вверх:", e); bad += ["прицел сбит"] if abs(e).max() > .1 else []
+    e = reticle(); print("центр сетки от середины экрана, градусы вправо/вверх:", e); bad += ["прицел сбит"] if abs(e).max() > .1 else []
+    D_ = (10, 50, 100, 150, 200, 300)
+    for k, q in SETS.items(): h = [round(100 * float(miss(q, x))) for x in D_]; print("пуля выше/ниже перекрестия, см на", D_, "м:", h, k); bad += ["прицел не пристрелян " + k] if max(abs(i) for i in h[1:5]) > 10 or abs(h[0]) > 16 or abs(q[0][0] + OFF[0] - q[2][0]) > .01 else []
     with ProcessPoolExecutor(6) as ex:
         V = list(ex.map(below, [(y, p) for y in (Y0, -15, 0, 10, Y1) for p in (P0, 0, 8, 15, P1)])); lo = min(v[2] for v in V); print("обзор ниже перекрестия, градусы: прямо", next(v[2] for v in V if v[:2] == (0, 0)), "худший", min(V, key=lambda v: v[2])); bad += ["прицел закрыт стенкой"] if lo < 1 else []
         X = list(ex.map(through, [(y, p, zn) for y in (Y0, -15, 0, 10, Y1) for p in (P0, 0, 10, P1) for zn in (.05, .1)])); print("камера сквозь стенку, пикселей: худший", max(X, key=lambda q: q[3])); bad += ["камера выходит из гондолы"] if max(q[3] for q in X) > 100 else []

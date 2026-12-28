@@ -17,11 +17,12 @@ ObjectTemplate.createComponent SingleFireComp
 ObjectTemplate.fire.roundsPerMinute 900
 ObjectTemplate.fire.addFireRate 2
 ObjectTemplate.fire.fireInCameraDof 0
+ObjectTemplate.fire.projectileStartPosition 0.003/0.1/0.53
 rem ---EndComp ---
 rem ---BeginComp:DefaultAmmoComp ---
 ObjectTemplate.createComponent DefaultAmmoComp
 ObjectTemplate.ammo.ammoType 1
-ObjectTemplate.ammo.nrOfMags 3
+ObjectTemplate.ammo.nrOfMags 6
 ObjectTemplate.ammo.magSize 250
 ObjectTemplate.ammo.reloadTime 5
 ObjectTemplate.ammo.autoReload 1

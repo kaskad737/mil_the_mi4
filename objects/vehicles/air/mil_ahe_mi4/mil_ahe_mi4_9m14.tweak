@@ -438,11 +438,12 @@ rem -------------------------------------
 ObjectTemplate.addTemplate S_mil_ahe_mi4_9m14_Gunner_Gunmount_RotationRpm
 ObjectTemplate.addTemplate mil_ahe_mi4_ubt
 ObjectTemplate.setPosition 0.003/-0.1/-0.12
+ObjectTemplate.setRotation 0/-0.1816/0
 ObjectTemplate.addTemplate gpmg_zoomgun
 ObjectTemplate.addTemplate gpmg_camera_geom1_lod0
-ObjectTemplate.setPosition 0.006/0.15/-0.42
+ObjectTemplate.setPosition 0.006/0.14969/-0.42
 ObjectTemplate.addTemplate gpmg_camera_geom1_lod0_Zoom
-ObjectTemplate.setPosition 0.006/0.15/-0.42
+ObjectTemplate.setPosition 0.006/0.14969/-0.42
 rem -------------------------------------
 ObjectTemplate.setMinRotation 0/-4/0
 ObjectTemplate.setMaxRotation 0/50/0

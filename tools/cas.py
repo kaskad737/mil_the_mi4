@@ -9,7 +9,7 @@ from meshlib import Mesh, Charts
 from prims import box, tube, lathe, grid, earcut, relax
 
 A3 = lambda *q: np.array(q, float)
-GUN, MAGS = "mil_ahe_mi4_ubt", 3          # one ammunition box in the gun and two spare
+GUN = "mil_ahe_mi4_ubt"
 ROOT = Path(__file__).parents[2]; T = conf.N; A = "mil_ahe_mi4"; AIR = ROOT / "mil_the_mi4/objects/vehicles/air"; OUT = AIR / A; CAS = ROOT / "work/reference/cas/vehicles/air"; O = "ObjectTemplate."
 S5, AT, MX, AF = A + "_s5", A + "_9m14", A + "_mixed", A + "_aprilfools"; ALL = (S5, AT, MX, AF); ROCKETS, MISSILES = (S5, MX, AF), (AT, MX); POD, MIS = "ru_ub32_57mm", "Gazelle_AT3_dummy"
 NAME = {S5: "Mi-4 Hound CAS S-5", AT: "Mi-4 Hound CAS 9M14", MX: "Mi-4 Hound CAS S-5/9M14", AF: "Mi-4 Hound CAS 40xS-5"}
@@ -163,8 +163,8 @@ def variant(k):
 
 
 def ubt():
-    """The gondola gun of the CAS versions: that of the transport with more ammunition."""
-    d = AIR / T / conf.GUN; a, t = (re.sub(r"(?m)^GeometryTemplate\..*\n+", "", (d / (conf.GUN + e)).read_text().replace("\r", "")).replace(conf.GUN, GUN).replace(f"{O}geometry {GUN}\n", f"{O}geometry {conf.GUN}\n") for e in (".con", ".tweak")); return a, one(rf"nrOfMags {conf.MAGS}\n", 1, f"nrOfMags {MAGS}\n", t)
+    """The gondola gun of the CAS versions: that of the transport under its own name."""
+    d = AIR / T / conf.GUN; a, t = (re.sub(r"(?m)^GeometryTemplate\..*\n+", "", (d / (conf.GUN + e)).read_text().replace("\r", "")).replace(conf.GUN, GUN).replace(f"{O}geometry {GUN}\n", f"{O}geometry {conf.GUN}\n") for e in (".con", ".tweak")); return a, t
 
 
 def rack_con(n):
