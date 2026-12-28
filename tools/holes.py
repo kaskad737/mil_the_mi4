@@ -28,8 +28,8 @@ if __name__ == "__main__":
     b, r, t, *_ = V.scene(); g1 = {l: V.soup(b, 1, l, V.OFF) for l in (0, 1)}; hub = V.soup(r, 0, 0, at=M.HUB) + V.soup(t, 0, 0, at=M.TAIL); J = []
     q = [(-1.25, -1.6, -.4), (-1.25, 1.2, -.4), (-1.25, 1.2, -9.), (-1.25, -1.6, -9.)]; w = [(-1.25, -1.6, -.4), (-1.25, -1.6, -9.), (-.7, -1.6, -9.), (-.7, -1.6, -.4)]     # plate behind the open door: the door is not a gap
     door = [("glass", np.array([[p[0], p[1], p[2]] for p in (q, w)] + [[p[0], p[2], p[3]] for p in (q, w)], float), np.zeros((4, 3, 3)), np.zeros((4, 3, 2)))]
-    for n, geo, e, cab in (("пилот", 0, conf.EYE, 0), ("второй пилот", 0, (.47, 1.69, 1.07), 0), ("пассажир Л", 1, V.px(1), 1), ("пассажир П", 1, V.px(6), 1), ("стрелок", 2, tuple(M.GUN + [.72, .165, .05]), 1), ("запас стрелка", 3, tuple(M.GUN + [.72, .165, .05]), 1)):
-        s = V.soup(b, 0, 0, V.OFF) if geo == 0 else (V.soup(b, 1, 0, V.OFF) if geo == 2 else V.soup(b, 0, 0 if geo == 3 else 1, V.OFF)) + door      # the gunner sees the outside model (geom 1); the pilots' cockpit is checked as a spare
+    for n, geo, e, cab in (("пилот", 0, conf.EYE, 0), ("второй пилот", 0, (.47, 1.69, 1.07), 0), ("пассажир Л", 1, V.px(1), 1), ("пассажир П", 1, V.px(6), 1), ("стрелок", 1, tuple(M.GUN + [.72, .165, .05]), 1)):
+        s = V.soup(b, 0, 0, V.OFF) if geo == 0 else V.soup(b, 0, 1, V.OFF) + door      # the gunner sees the passengers' interior too, see conf.gun
         for y in range(0, 360, 45):
             for p in (-50, 0, 50): a, q = np.radians(y), np.radians(p); J.append((f"{n} {y} {p}", s, e, tuple(A(*e) + [np.sin(a) * np.cos(q), np.sin(q), np.cos(a) * np.cos(q)])))
     for l in (0, 1):
@@ -38,7 +38,7 @@ if __name__ == "__main__":
     out = {}
     with ProcessPoolExecutor(6) as ex:
         for n, o in ex.map(job, J, chunksize=4): out[n] = o
-    for grp in ("пилот", "второй", "пассажир Л", "пассажир П", "стрелок", "запас", "снаружи0", "снаружи1"):
+    for grp in ("пилот", "второй", "пассажир Л", "пассажир П", "стрелок", "снаружи0", "снаружи1"):
         q = {n: ((o != 1).sum() if not n.startswith("снаружи") else 0, (o == 2).sum() if n.startswith("снаружи") else 0) for n, o in out.items() if n.startswith(grp)}
         print(grp, "| насквозь:", sum(v[0] for v in q.values()), "| изнанка:", sum(v[1] for v in q.values()), "| худшие:", sorted(((int(sum(v)), n) for n, v in q.items()), reverse=True)[:3])
     np.savez_compressed(V.R.parent / "work/holes.npz", **{n.replace(" ", "_"): o.astype(np.uint8) for n, o in out.items()})

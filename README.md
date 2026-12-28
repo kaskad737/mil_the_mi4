@@ -1,10 +1,12 @@
 # mil_the_mi4: militia Mi-4 for Project Reality
 
-Transport helicopter: 2 pilots, a gunner at the left door (PKM) and 10 passengers. It carries **only the light supply crate** (`light_supply_crate_mil`, `helilight` group, like the UH-1). There is no large crate as on the Mi-8.
+Transport helicopter: 2 pilots, a gunner at the left door (PKM) and 10 passengers. It carries **only the light supply crate** (`helilight` group, like the UH-1). There is no large crate as on the Mi-8.
+
+The crate comes from the shared PR device `supply_drop_helilight_gb`. A militia version, `supply_drop_helilight_mil`, is in `objects/weapons`, but the release archives pack only `vehicles/air/mil_the_mi4`, so the helicopter does not use it yet.
 
 ![Mi-4](preview/1_general.png)
 
-**Status (28 December 2026):** the helicopter loads in game on Test Airfield, and issues found on in-game screenshots have been fixed. The latest changes (grey blades and struts, muted underside, 2048×2048 hull texture, louvred side panel as geometry) are verified by scripts but not yet seen in game. Cargo and wreck are not confirmed in game.
+**Status (28 December 2026):** the helicopter loads in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game: new UV cuts, the gunner's own PKM camera, nose gear and exhaust redone from photos, and a lighter pilots' model. Cargo and wreck are not confirmed in game.
 
 ## Contents
 | Path | What |
@@ -19,7 +21,7 @@ Transport helicopter: 2 pilots, a gunner at the left door (PKM) and 10 passenger
 Leave your working game folder alone: changed mod files may keep you off regular servers.
 
 1. Copy the game to a separate folder.
-2. Built archives are not stored in the repository. Pack them from `objects/`:
+2. Download the server and client archives from [Releases](https://github.com/kaskad737/mil_the_mi4/releases) and rename them to `mil_the_mi4_server.zip` and `mil_the_mi4_client.zip`, or pack them yourself from `objects/`:
    ```
    cd objects
    find . -type f \( -name '*.con' -o -name '*.tweak' -o -name '*.collisionmesh' \) | zip ../mil_the_mi4_server.zip -@
@@ -37,8 +39,8 @@ Leave your working game folder alone: changed mod files may keep you off regular
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
-| Outside, triangles per LOD | 13978 / 4084 / 884 / 392 / 78 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
-| Inside view | 17746 + 3227 | 1919 + 1937 | 7369 |
+| Outside, triangles per LOD | 14370 / 4196 / 930 / 546 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
+| Inside view | 12414 (pilots) + 3261 | 1919 + 1937 | 7369 |
 | Main texture | 2048×2048 DXT1, normals 512×512 DXT5 | | 2048×1024 |
 
 For reference, PR's Chinook has 11635 / 7629 / 4498 / 2166 / 467, so the Mi-4's first LOD is above it.
@@ -58,11 +60,13 @@ Response and thrust reserve are calculated from the files and only make sense co
 
 Edit physics in `tools/physics.py`, seats and texts in `tools/conf.py`.
 
+**`mil_the_mi4.con` and the `.tweak` files are generated.** A fix made only in `objects/` is lost at the next build, so make it in `tools/conf.py` too. Wheel height in game is `WHEEL_DROP` there, the supply device is `CRATE`.
+
 ## What to test in game
 1. The map loads without errors; the outside, cockpit and cabin views look right.
 2. Take-off, hover, turn and landing: it does not tip over and the wheels do not sink.
 3. Entry and exit on all 13 seats, firing the PKM.
-4. Dropping the light crate on the left by the door, and resupplying it.
+4. Dropping the light crate on the left by the door, and resupplying it. The gunner sees the cabin, not through the hull, also while aiming.
 5. The wreck after an explosion.
 6. The control stick moves with the mouse or joystick and the pilot's hands stay on the grip. The grip point follows the Merlin and is not verified in game: adjust `ik.position...` in `tools/conf.py`.
 
@@ -74,7 +78,7 @@ Requirements:
 
 These folders sit next to `mil_the_mi4`, not inside it. The game path is set at the top of `build.py`, `check.py`, `preview.py` and `install_test.py`: replace it with yours.
 
-From the folder that contains `mil_the_mi4` (1–2 minutes):
+From the folder that contains `mil_the_mi4` (1–2 minutes, up to 4 when the UV layout is recalculated):
 ```
 bash mil_the_mi4/tools/all.sh
 ```
@@ -84,10 +88,15 @@ Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `che
 
 ## Cockpit and UV
 - The pilots' cockpit is `tools/pit.py` (shape) and `tools/pitpaint.py` (instruments, labels, paint), with its own texture `mil_the_mi4_pit_c.dds`, 2048×1024. From outside you see the simpler cockpit from `model.py`. Instrument labels are in Russian, as on the real aircraft.
-- `Charts.pack` in `tools/meshlib.py` packs UV charts by their real outline. The layout is stored in `work/mi4uv` and recalculated when the shape changes. UV pictures: `python3 mil_the_mi4/tools/uvmap.py` writes to `preview/uv`.
+- `tools/unwrap.py` cuts the hull like the Lynx: straight sides, belly and tops. Both round ends open like a flower: an uncut disc in the middle and 8 wide petals (`body@N` nose, `body@S` stern around the tail boom joint); the nose tip is a flat nonagon, not a point. The front ends of the sides, belly and bonnet, the tail boom tip and the domes of the air intakes open into petals. Wheels are discs plus a tread strip. Faces stretched more than 1.5 times: 2 % of the outside area (26 % before; PR's Lynx 5 %, Z-9 4 %). All LODs and the wreck share the same pieces, so every LOD must keep the cut lines: section angles -63, -46, 0, 27, 54, 90 and stations 3.69, 3.27, 2.85, 1.64, -2.66, -3.85.
+- UV cuts must not show on the model: texels beside a cut repeat the nearest LOD 0 texel (`beside` in `tools/paint.py`), and rivets that a cut would split are left out.
+- `tools/cull.py` removes triangles that the pilots cannot see from geom 0 LOD 0 (17770 -> 12414). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
+- `Charts.pack` in `tools/meshlib.py` packs UV charts by their real outline. The layout is stored in `work/mi4uv` and recalculated when the shape changes. Charts are at least 6 px apart (`GAP`); the PR guide on [texture bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html) asks for 3 px or more, and `uvmap.py` prints the smallest gap found in the finished files. UV pictures: `python3 mil_the_mi4/tools/uvmap.py` writes to `preview/uv`.
 
 ## Taken from PR
-Piston engine sounds (A-1H, as on the H-34), boarding animations, the PKM, effects and the H-34 interface icon, since PR has no Mi-4 icon. They are referenced, not included.
+Piston engine sounds (A-1H, as on the H-34), boarding animations, the PKM model, effects and the H-34 interface icon, since PR has no Mi-4 icon. They are referenced, not included.
+
+The gun itself, `mil_the_mi4_pkm`, is a copy of the settings of `insrglmg_pkm_stationary` with one change: its camera is `gpmg_camera_geom0_lod1`. In PR the camera inside the weapon decides which model the gunner sees; the original camera shows geom 0 LOD 0, the pilots' cockpit.
 
 ## Claude Code skills
 `.claude/skills/pr-models` covers making vehicles from scratch, `.claude/skills/pr-textures` covers texture formats, UV, paint and rivets. Claude Code picks them up when you open this repository.

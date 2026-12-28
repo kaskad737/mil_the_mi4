@@ -135,4 +135,4 @@ def pit(charts, meshes, tris, W, H):
     q = mat == "cmp"; c[q] = M_.at(x[q], y[q] - 1.872 + .033)
     tint(~np.isin(mat, ["pnl", "ovh", "csl", "cmp", "plens", "pr"]), sm(.55, .85, big) * .28, (72, 64, 50))        # dust and dirt
     occ = soften(ao(P, N, tris, n=80, res=900, reach=.40, down=1.), m, k, 3); keep = np.isin(mat, ["pnl", "ovh", "csl", "cmp", "plens"]); occ = np.where(keep, .55 + .45 * occ, occ); c *= (.56 + .52 * np.clip(occ, 0, 1))[:, None]
-    C = np.zeros((H, W, 4)); C[..., :3] = 45; C[..., 3] = 15; C[m, :3] = np.clip(c, 0, 255); C[m, 3] = np.clip(g, 0, 255); C, _ = dilate(C, m); return C.astype(np.float32), m
+    C = np.zeros((H, W, 4)); C[..., :3] = 45; C[..., 3] = 15; C[m, :3] = np.clip(c, 0, 255); C[m, 3] = np.clip(g, 0, 255); C, _ = dilate(C, m, 16); return C.astype(np.float32), m

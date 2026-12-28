@@ -42,18 +42,19 @@ class Charts:
         self.shape(levels); it = [n for n, c in self.d.items() if c["sheet"] == sheet]; T, L = {n: [] for n in it}, {n: 9 for n in it}
         for m, l in levels:
             for g in m.g:
-                if g[3] in T: q = np.asarray(g[1], float)[g[2]]; q = self.bend(g[3], q); T[g[3]].append(q if g[3] != "body" or l < 2 else q[~hidden(g[0][g[2]])]); L[g[3]] = min(L[g[3]], l)
+                if g[3] in T: q = np.asarray(g[1], float)[g[2]]; q = self.bend(g[3], q); T[g[3]].append(q); L[g[3]] = min(L[g[3]], l)
         it = [n for n in it if T[n]]; T = {n: np.unique(np.concatenate(T[n]).round(4), axis=0) for n in it}
+        for n in it: assert T[n].min() > -.02 and T[n].max() < 1.02, ("кусок вылез за рамку", n, T[n].min(), T[n].max())
         far = {0: 1, 1: .8, 2: .45, 3: .3, 4: .3}       # charts that exist only on distant LODs are never seen up close
         job = [(n, self.d[n]["w"] * self.d[n]["dens"] * far.get(L[n], .3), self.d[n]["h"] * self.d[n]["dens"] * far.get(L[n], .3), T[n]) for n in it]
         key = hashlib.sha1(repr((W, H, PACKV, [(n, round(w, 4), round(h, 4), t.tobytes()) for n, w, h, t in job])).encode()).hexdigest(); f = Path(cache) / (sheet + "_uv.json") if cache else None
         best = json.loads(f.read_text()) if f and f.exists() else None
         if not best or best["key"] != key:
-            lo = .60 * math.sqrt(W * H / sum(w * h for _, w, h, _ in job)); hi = 2.2 * lo; best = None
+            lo = .60 * math.sqrt(W * H / sum(w * h for _, w, h, _ in job)); hi = 2. * lo; best = None
             with ProcessPoolExecutor(6) as ex:
-                for _ in range(4):       # three scales, two packing orders
-                    S = [lo + (hi - lo) * (k + 1) / 4 for k in range(3)]; ok = list(ex.map(place, [(q, W, H, job, o) for q in S for o in (0, 1)])); good = [k for k in range(3) if ok[2 * k] or ok[2 * k + 1]]
-                    if good: k = good[-1]; b = ok[2 * k] or ok[2 * k + 1]; best = dict(key=key, s=S[k], r=b[0], used=b[1]); lo, hi = S[k], S[k + 1] if k < 2 else hi
+                for _ in range(5):       # three scales, several packing orders
+                    S = [lo + (hi - lo) * (k + 1) / 4 for k in range(3)]; ok = list(ex.map(place, [(q, W, H, job, o) for q in S for o in range(ORD)])); good = [k for k in range(3) if any(ok[ORD * k:ORD * k + ORD])]
+                    if good: k = good[-1]; b = next(b for b in ok[ORD * k:ORD * k + ORD] if b); best = dict(key=key, s=S[k], r=b[0], used=b[1]); lo, hi = S[k], S[k + 1] if k < 2 else hi
                     else: hi = S[0]
             assert best, "куски не помещаются: " + sheet
             if f: f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps(best))
@@ -63,7 +64,7 @@ class Charts:
     def shape(self, levels):
         """Real shape instead of a rectangle: the UV row width equals the row length on the machine (nose and tail taper, as on ch_the_z9b)."""
         for n in REAL:
-            if n not in self.d or "bend" in self.d[n]: continue
+            if n not in self.d or "bend" in self.d[n] or "warp" in self.d[n]: continue
             g = max((g for m, l in levels for g in m.g if g[3] == n and l == 0), key=lambda g: len(g[0]), default=None)
             if g is None: continue
             P, S, k = g[0], np.round(np.asarray(g[1], float), 5), []
@@ -75,7 +76,8 @@ class Charts:
             k = np.array(k); self.d[n]["bend"] = (k[:, 0], np.maximum(k[:, 1] / k[:, 1].max(), .02))
 
     def bend(self, name, st):
-        b = self.d[name].get("bend"); st = np.asarray(st, float)
+        b = self.d[name].get("bend"); w = self.d[name].get("warp"); st = np.asarray(st, float)
+        if w is not None: return w(st)          # flattened chart, see unwrap.py
         return st if b is None else np.stack([st[..., 0], .5 + (st[..., 1] - .5) * np.interp(st[..., 0], *b)], -1)
 
     def uv(self, name, st):
@@ -83,34 +85,30 @@ class Charts:
         return np.stack([(x + .5 + s * (w - 1)) / W, (y + .5 + t * (h - 1)) / H], 1)
 
 
-REAL = ("body", "boom", "fin", "gond", "roofL", "roofR", "cabin", "cfloor", "earL")
-PACKV, CELL = 5, 2                             # version of the packing rules; occupancy grid cell in pixels
+REAL = ( "boom", "fin", "gond", "roofL", "roofR", "cabin", "cfloor", "earL")
+PACKV, CELL, ORD = 8, 2, 4                     # version of the packing rules; occupancy grid cell in pixels
+GAP = 3                                    # margin around a chart: 6 px between charts, so 3 px are left when the game halves the texture (RealityDocs, Texture Bleeding)
 
 
 def turned_st(st, r):
     s, t = st[..., 0], st[..., 1]; return [(s, t), (t, 1 - s), (1 - s, 1 - t), (1 - t, s)][r]
 
 
-def hidden(P):
-    """Distant-LOD skin under the canopy: invisible, takes no texture space."""
-    return ((P[..., 2] > .62) & (P[..., 2] < 1.95) & (abs(P[..., 0]) < .60) & (P[..., 1] > .7)).all(1)
-
-
 def place(a):
     """Place all charts at scale s. -> ({name: (x, y, w, h, rotation)}, share of filled pixels) or None."""
     s, W, H, job, order = a; Wc, Hc = W // CELL, H // CELL; occ = np.zeros((Hc, Wc), np.float32); out, used = {}, 0; J = []
     for n, w, h, T in job: J.append((max(4, math.ceil(w * s)), max(4, math.ceil(h * s)), n, T))
-    J.sort(key=lambda q: -max(q[0], q[1]) ** 2 - .02 * q[0] * q[1] if order else -q[0] * q[1])
+    rnd = np.random.default_rng(order); key = lambda q: (max(q[0], q[1]) ** 2 + .02 * q[0] * q[1] if order % 2 else q[0] * q[1]) * (rnd.uniform(.6, 1.6) if order > 1 else 1); J.sort(key=key, reverse=True)
     if sum(q[0] * q[1] for q in J) > 1.9 * W * H: return None
     def mask(T, w, h, r):
-        u, v = turned_st(T, r); w, h = (h, w) if r % 2 else (w, h); p = np.stack([.5 + u * (w - 1), .5 + v * (h - 1), 0 * u], -1); z, hh, ww = 2, h + 4, w + 4; hh += -hh % CELL; ww += -ww % CELL; m = np.zeros((hh, ww), bool)
+        u, v = turned_st(T, r); w, h = (h, w) if r % 2 else (w, h); p = np.stack([.5 + u * (w - 1), .5 + v * (h - 1), 0 * u], -1); z, hh, ww = GAP, h + 2 * GAP, w + 2 * GAP; hh += -hh % CELL; ww += -ww % CELL; m = np.zeros((hh, ww), bool)
         i, *_ = raster(p + [z, z, 0], ww, hh); m |= i >= 0; e = np.concatenate([p[:, [0, 1]], p[:, [1, 2]], p[:, [2, 0]]])
         for f in np.linspace(0, 1, max(2, int(max(w, h) * 1.2))): q = (e[:, 0] * (1 - f) + e[:, 1] * f)[:, :2] + z; m[np.clip(q[:, 1].astype(int), 0, hh - 1), np.clip(q[:, 0].astype(int), 0, ww - 1)] = True
         px = m.sum(); d = m.copy()
-        for k in (1, 2):       # 2 pixel margin around a chart
+        for k in range(1, GAP + 1):
             d[k:] |= m[:-k]; d[:-k] |= m[k:]
         m = d.copy()
-        for k in (1, 2): d[:, k:] |= m[:, :-k]; d[:, :-k] |= m[:, k:]
+        for k in range(1, GAP + 1): d[:, k:] |= m[:, :-k]; d[:, :-k] |= m[:, k:]
         return d.reshape(hh // CELL, CELL, ww // CELL, CELL).any((1, 3)), w, h, px
     for w, h, n, T in J:
         big = w * h > 1500; R = [mask(T, w, h, r) for r in ((0, 1, 2, 3) if big else (0, 1))]; full = R[0][0].mean() > .93 or not big; best = None
@@ -126,7 +124,7 @@ def place(a):
             y = int(f.any(1).argmax()); x = int(f[y].argmax()); q = (y + hh, x + ww) if W < 2 * H else (y + hh, x)
             if best is None or q < best[0]: best = (q, x, y, r, m, a_, b_, px)
         if best is None: return None
-        _, x, y, r, m, a_, b_, px = best; occ[y:y + m.shape[0], x:x + m.shape[1]] = np.maximum(occ[y:y + m.shape[0], x:x + m.shape[1]], m); out[n] = (x * CELL + 2, y * CELL + 2, a_, b_, r); used += int(px)
+        _, x, y, r, m, a_, b_, px = best; occ[y:y + m.shape[0], x:x + m.shape[1]] = np.maximum(occ[y:y + m.shape[0], x:x + m.shape[1]], m); out[n] = (x * CELL + GAP, y * CELL + GAP, a_, b_, r); used += int(px)
     return out, used / W / H
 
 

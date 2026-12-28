@@ -130,17 +130,17 @@ ObjectTemplate.setPosition -1.2/-0.7/1.3
 ObjectTemplate.addTemplate mil_the_mi4_EntryPoint_Right
 ObjectTemplate.setPosition 1.2/-0.7/1.3
 ObjectTemplate.addTemplate e_exhaust_startup
-ObjectTemplate.setPosition -0.66/-1.06/1.95
-ObjectTemplate.setRotation -150/0/0
+ObjectTemplate.setPosition -0.85/-0.825/2.93
+ObjectTemplate.setRotation -118/35/0
 ObjectTemplate.addTemplate e_exhaust
-ObjectTemplate.setPosition -0.66/-1.06/1.95
-ObjectTemplate.setRotation -150/-10/0
+ObjectTemplate.setPosition -0.85/-0.825/2.93
+ObjectTemplate.setRotation -118/25/0
 ObjectTemplate.addTemplate e_exhaust_startup
-ObjectTemplate.setPosition 0.66/-1.06/1.95
-ObjectTemplate.setRotation 150/0/0
+ObjectTemplate.setPosition 0.85/-0.825/2.93
+ObjectTemplate.setRotation 118/35/0
 ObjectTemplate.addTemplate e_exhaust
-ObjectTemplate.setPosition 0.66/-1.06/1.95
-ObjectTemplate.setRotation 150/-10/0
+ObjectTemplate.setPosition 0.85/-0.825/2.93
+ObjectTemplate.setRotation 118/25/0
 rem light supply crate only, as on the Huey / Lynx / Sokol class
 ObjectTemplate.addTemplate supply_drop_helilight_gb
 ObjectTemplate.setPosition -3/0/-1.68
@@ -384,7 +384,8 @@ ObjectTemplate.seatInformation mil_the_mi4_Gunner 0.62/0.24/0 -90/0/0
 ObjectTemplate.seatAnimationSystem Objects/Vehicles/Common/Animations/3p_gunner_A_animSys.inc
 ObjectTemplate.toggleWeapon 1
 ObjectTemplate.soundFilter heli
-ObjectTemplate.cockpitSubGeom 1
+ObjectTemplate.cockpitSubGeom 0
+ObjectTemplate.cockpitLod 1
 ObjectTemplate.vehicleCategory VCHelicopter
 ObjectTemplate.controlsCategory VCLand
 ObjectTemplate.listenerObstruction 0.995
@@ -443,7 +444,7 @@ ObjectTemplate.hasCollisionPhysics 1
 ObjectTemplate.physicsType Mesh
 rem -------------------------------------
 ObjectTemplate.addTemplate S_mil_the_mi4_Gunner_Gunmount_RotationRpm
-ObjectTemplate.addTemplate insrglmg_pkm_stationary
+ObjectTemplate.addTemplate mil_the_mi4_pkm
 ObjectTemplate.setPosition 0/-0.015/0.08
 rem -------------------------------------
 ObjectTemplate.setMinRotation 0/-10/0

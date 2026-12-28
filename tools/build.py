@@ -64,7 +64,7 @@ def main():
     wtex(X / f"{N}_cockpit_c.dds", T["i"], True); wtex(X / f"{N}_pit_c.dds", T["p"], True); wtex(X / f"{N}_rotor_c.dds", T["r"], True); wtex(X / f"{N}_glass_c.dds", T["g"], True)
     def put(rel, t): p = OUT / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(t.replace("\r", "").replace("\n", "\r\n").encode("ascii"))
     put(N + ".con", conf.con()); put(N + ".tweak", conf.tweak(REF))
-    z = zipfile.ZipFile(WEAP); a, b = conf.supply(lambda n: z.read(n).decode("latin1").replace("\r", "")); put(N + "_supplydrop.con", a); put(N + "_supplydrop.tweak", b)
+    z = zipfile.ZipFile(WEAP); a, b = conf.gun(lambda n: z.read(n).decode("latin1").replace("\r", "")); put(N + "_pkm.con", a); put(N + "_pkm.tweak", b)
     for n, (a, b) in ((N + "_passengers", conf.passengers(REF)), (N + "_mainrotor", conf.rotor("mainrotor")), (N + "_tailrotor", conf.rotor("tailrotor"))): put(f"{n}/{n}.con", a); put(f"{n}/{n}.tweak", b)
     for side, ext in (("server", (".con", ".tweak", ".collisionmesh")), ("client", (".bundledmesh", ".dds"))):     # layout as in the PR archives
         with zipfile.ZipFile(ROOT / f"mil_the_mi4/{N}_{side}.zip", "w", zipfile.ZIP_DEFLATED) as z:

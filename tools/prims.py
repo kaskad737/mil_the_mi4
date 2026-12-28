@@ -22,14 +22,15 @@ def grid(m, P, chart, size, sheet="ext", mat="skin", dens=1., part=0, skip=None,
     m.add(P.reshape(-1, 3), np.stack([S.reshape(-1), T.reshape(-1)], 1), F, chart, draw or sheet, part, crease, flip)
 
 
-def tube(m, pts, r, seg, chart, sheet="ext", mat="metal", dens=.6, part=0, cap=False, crease=60, flat=1., mouth=None):
+def tube(m, pts, r, seg, chart, sheet="ext", mat="metal", dens=.6, part=0, cap=False, crease=130, flat=1., mouth=None):
     pts = np.asarray(pts, float); r = np.broadcast_to(np.asarray(r, float), (len(pts),))
     L = np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()
-    d = np.gradient(pts, axis=0); d = norm(d)
-    up = A(0, 1, 0) if abs(d[0][1]) < .8 else A(1, 0, 0)
+    d = np.gradient(pts, axis=0); loop = len(pts) > 3 and np.allclose(pts[0], pts[-1])
+    if loop: d[0] = d[-1] = pts[1] - pts[-2]          # closed frame: both ends meet in one ring
+    d = norm(d); up = norm(np.cross(pts[:-1] - pts.mean(0), pts[1:] - pts.mean(0)).sum(0)) if loop else A(0, 1, 0) if abs(d[0][1]) < .8 else A(1, 0, 0); e1 = None
     a = np.linspace(0, 2 * np.pi, seg + 1); G = []
     for p, q, w in zip(pts, d, r):
-        e1 = norm(np.cross(up, q)); e2 = np.cross(q, e1)
+        e1 = norm(np.cross(up, q) if loop or e1 is None else e1 - q * (e1 @ q)); e2 = np.cross(q, e1)          # the section is carried along the tube, so it does not twist at bends
         G.append(p + w * (np.cos(a)[:, None] * e1 + flat * np.sin(a)[:, None] * e2))
     grid(m, G, chart, (L, 2 * np.pi * r.mean()), sheet, mat, dens, part, crease=crease, flip=True)
     if cap:
