@@ -1,81 +1,88 @@
-# mil_the_mi4: Ми-4 милиции для Project Reality
+# mil_the_mi4: militia Mi-4 for Project Reality
 
-Транспортный вертолёт: 2 пилота, стрелок у левой двери (ПКМ), 10 пассажиров. Возит **только малый ящик снабжения** (`light_supply_crate_mil`, группа `helilight`, как у UH-1). Большого ящика, как у Ми-8, нет.
+Transport helicopter: 2 pilots, a gunner at the left door (PKM) and 10 passengers. It carries **only the light supply crate** (`light_supply_crate_mil`, `helilight` group, like the UH-1). There is no large crate as on the Mi-8.
 
-**Состояние (28.12.2026):** вертолёт загружается в игре на Test Airfield, замечания по снимкам из игры исправлены. Последние правки (серые лопасти и стойки, блёклый низ, текстура корпуса 2048×2048, объёмная крышка с жалюзи) проверены программно, в игре их ещё не смотрели. Груз и обломки в игре не подтверждены.
+![Mi-4](preview/1_general.png)
 
-## Что внутри
-| Путь | Содержимое |
+**Status (28 December 2026):** the helicopter loads in game on Test Airfield, and issues found on in-game screenshots have been fixed. The latest changes (grey blades and struts, muted underside, 2048×2048 hull texture, louvred side panel as geometry) are verified by scripts but not yet seen in game. Cargo and wreck are not confirmed in game.
+
+## Contents
+| Path | What |
 |---|---|
 | `mil_the_mi4_server.zip` | `.con`, `.tweak`, `.collisionmesh` |
 | `mil_the_mi4_client.zip` | `.bundledmesh`, `.dds` |
-| `objects/` | те же файлы без упаковки, для правки |
-| `preview/` | картинки из готовых файлов, нарисованы вне игры |
-| `tools/` | исходники модели и сборка |
+| `objects/` | the same files unpacked, for editing |
+| `preview/` | pictures drawn from the finished files, outside the game |
+| `tools/` | model source code, build and checks |
+| `.claude/skills/` | `pr-models` and `pr-textures` skills for Claude Code |
 
-## Установка в КОПИЮ игры
-Рабочую папку игры не трогать: изменённые файлы мода могут не пустить на обычные серверы.
+## Install into a COPY of the game
+Leave your working game folder alone: changed mod files may keep you off regular servers.
 
-1. Скопировать игру в отдельную папку.
-2. Положить оба архива в `mods/pr/content/` копии.
-3. В `mods/pr/serverarchives.con` копии добавить отдельной строкой в конце:
+1. Copy the game to a separate folder.
+2. Put both archives into `mods/pr/content/` of the copy.
+3. Add this as a separate last line of `mods/pr/serverarchives.con`:
    `fileManager.mountArchive content/mil_the_mi4_server.zip Objects`
-4. В `mods/pr/clientarchives.con` копии добавить отдельной строкой в конце:
+4. Add this as a separate last line of `mods/pr/clientarchives.con`:
    `fileManager.mountArchive content/mil_the_mi4_client.zip Objects`
-   У последней строки в этих файлах может не быть перевода строки: сначала нажать Enter, иначе команды склеятся.
-5. На карте в спавнере техники указать шаблон `mil_the_mi4`.
 
-## Модель в сравнении с вертолётами PR
-| | Ми-4 | H-34 | Ми-8 |
+   The existing last line may have no line break. Press Enter first, otherwise the two commands merge.
+5. Use the template `mil_the_mi4` in a vehicle spawner on the map.
+
+## Compared with PR helicopters
+| | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
-| Снаружи, треугольники по LOD | 13978 / 4084 / 884 / 392 / 78 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
-| Вид изнутри | 17746 + 3227 | 1919 + 1937 | 7369 |
+| Outside, triangles per LOD | 13978 / 4084 / 884 / 392 / 78 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
+| Inside view | 17746 + 3227 | 1919 + 1937 | 7369 |
+| Main texture | 2048×2048 DXT1, normals 512×512 DXT5 | | 2048×1024 |
 
-Потолок по образцу Chinook из PR: 11635 / 7629 / 4498 / 2166 / 467.
+For reference, PR's Chinook has 11635 / 7629 / 4498 / 2166 / 467, so the Mi-4's first LOD is above it.
 
-| | Ми-4 | H-34 | Ми-8 |
+## Physics
+A blend of `ru_the_mi8` and `us_the_h-34`. Independent quantities are taken in the middle.
+
+| | Mi-8 | H-34 | Mi-4 |
 |---|---|---|---|
-| Главная текстура | 2048 × 2048 DXT1, нормали 512 × 512 DXT5 | | 2048 × 1024 |
+| Mass | 10000 | 11000 | 10500 |
+| Pitch response | 2.51 | 1.88 | 2.21 |
+| Roll response | 2.51 | 0.72 | 1.63 |
+| Turn in hover | 4.04 | 0.82 | 2.46 |
+| Thrust reserve | 0.36 | 0.30 | 0.33 |
 
-## Физика
-Смесь `ru_the_mi8` и `us_the_h-34`. Независимые величины взяты посередине.
+Response and thrust reserve are calculated from the files and only make sense compared with each other. Lift of `ru_the_mi8` uses PR's old scheme without `gravityModifier` and cannot be blended with the H-34 directly. `ru_the_mi8amtsh` is used for it instead: the same Mi-8 in the new scheme.
 
-| | Ми-8 | H-34 | Ми-4 |
-|---|---|---|---|
-| Масса | 10000 | 11000 | 10500 |
-| Отзывчивость по тангажу | 2,51 | 1,88 | 2,21 |
-| Отзывчивость по крену | 2,51 | 0,72 | 1,63 |
-| Разворот на месте | 4,04 | 0,82 | 2,46 |
-| Запас тяги | 0,36 | 0,30 | 0,33 |
+Edit physics in `tools/physics.py`, seats and texts in `tools/conf.py`.
 
-Отзывчивость и запас тяги рассчитаны по файлам и годятся только для сравнения между собой. Подъёмная сила `ru_the_mi8` настроена по старой схеме PR, без `gravityModifier`, и напрямую с H-34 не смешивается. Поэтому для неё взят `ru_the_mi8amtsh`: тот же Ми-8 в новой схеме.
+## What to test in game
+1. The map loads without errors; the outside, cockpit and cabin views look right.
+2. Take-off, hover, turn and landing: it does not tip over and the wheels do not sink.
+3. Entry and exit on all 13 seats, firing the PKM.
+4. Dropping the light crate on the left by the door, and resupplying it.
+5. The wreck after an explosion.
+6. The control stick moves with the mouse or joystick and the pilot's hands stay on the grip. The grip point follows the Merlin and is not verified in game: adjust `ik.position...` in `tools/conf.py`.
 
-## Что проверить в игре
-1. Загрузка карты с вертолётом без ошибок, вид снаружи, из кабины и из салона.
-2. Взлёт, висение, разворот, посадка: не заваливается, не проваливается колёсами.
-3. Посадка и выход со всех 13 мест, стрельба из ПКМ.
-4. Сброс малого ящика слева у двери и его пополнение.
-5. Обломки после взрыва.
-6. Ручка управления качается вместе с мышью или джойстиком, руки пилота лежат на рукоятке. Точка хвата взята по образцу Merlin и в игре не проверена: править `ik.position...` в `tools/conf.py`.
+## Rebuild
+Requirements:
+- Linux or WSL, Python 3.12, gcc, numpy and Pillow (in `.pydeps/`);
+- [PR Portable Map Editor](https://github.com/izmash/pr_portable_map_editor) in `tools_ext/pr_portable_map_editor`;
+- your own PR installation, and reference helicopters unpacked from it into `work/reference/heli`.
 
-Физику править в `tools/physics.py`, места и тексты в `tools/conf.py`.
+These folders sit next to `mil_the_mi4`, not inside it. The game path is set at the top of `build.py`, `check.py`, `preview.py` and `install_test.py`: replace it with yours.
 
-## Пересборка
-Нужны Linux или WSL, Python 3.12, gcc, пакеты numpy и Pillow (в `.pydeps/`), [PR Portable Map Editor](https://github.com/izmash/pr_portable_map_editor) в `tools_ext/pr_portable_map_editor`, своя установка PR и распакованные из неё образцы вертолётов в `work/reference/heli`. Всё это лежит рядом с папкой `mil_the_mi4`, не внутри неё. Путь к игре записан в начале `build.py`, `check.py`, `preview.py`, `install_test.py`: заменить на свой.
-
-Из папки, где лежит `mil_the_mi4`, 1–2 минуты:
+From the folder that contains `mil_the_mi4` (1–2 minutes):
 ```
 bash mil_the_mi4/tools/all.sh
 ```
-Собирает архивы и запускает проверки: `check` (ссылки, бюджеты, коллизия, груз), `holes` (щели и изнанка), `stick` (торчащие и висящие детали), `solid` (крупные планы узлов: дыры в деталях), `preview` (картинки). Порядок создания новых моделей описан в скиллах `pr-models` и `pr-textures`.
+This builds the archives and runs the checks: `check` (references, budgets, collision, cargo), `holes` (gaps and back faces), `stick` (parts that poke through or float), `solid` (close-ups looking for holes in parts), `preview` (pictures).
 
-## Заимствовано из PR
-Звуки поршневого двигателя (A-1H, как у H-34), анимации посадки, ПКМ, эффекты и значок H-34 в интерфейсе: значка Ми-4 в PR нет.
+Comments and messages in the scripts are in Russian. `ИТОГ: чисто` from `check` means "result: clean".
 
-## Кабина пилотов и развёртка
-- Кабина для пилотов: `tools/pit.py` (форма) и `tools/pitpaint.py` (приборы, надписи, краска), своя текстура `mil_the_mi4_pit_c.dds` 2048x1024. Снаружи видна простая кабина из `model.py`. Картинки: `preview/5_cockpit.png`. Модель пилотов содержит и салон, на случай если игра покажет её стрелку.
-- Развёртка: `Charts.pack` в `tools/meshlib.py` кладёт куски по настоящему контуру (образец `ch_the_z9b`). Готовая раскладка хранится в `work/mi4uv`, при изменении формы считается заново (около 40 с). Картинки: `python3 mil_the_mi4/tools/uvmap.py` -> `preview/uv`.
+## Cockpit and UV
+- The pilots' cockpit is `tools/pit.py` (shape) and `tools/pitpaint.py` (instruments, labels, paint), with its own texture `mil_the_mi4_pit_c.dds`, 2048×1024. From outside you see the simpler cockpit from `model.py`. Instrument labels are in Russian, as on the real aircraft.
+- `Charts.pack` in `tools/meshlib.py` packs UV charts by their real outline. The layout is stored in `work/mi4uv` and recalculated when the shape changes. UV pictures: `python3 mil_the_mi4/tools/uvmap.py` writes to `preview/uv`.
 
-## Скиллы для Claude Code
-- `.claude/skills/pr-models`, `.claude/skills/pr-textures`: на английском, подхватываются сами, если открыть этот репозиторий в Claude Code.
-- `docs/skills-ru/pr-models`: русская версия.
+## Taken from PR
+Piston engine sounds (A-1H, as on the H-34), boarding animations, the PKM, effects and the H-34 interface icon, since PR has no Mi-4 icon. They are referenced, not included.
+
+## Claude Code skills
+`.claude/skills/pr-models` covers making vehicles from scratch, `.claude/skills/pr-textures` covers texture formats, UV, paint and rivets. Claude Code picks them up when you open this repository.
