@@ -62,6 +62,12 @@ def main():
     me(f"{N}_tailrotor", f"{N}_tailrotor.collisionmesh").write_bytes(C.dump(rotcol(s, h)))
     X = OUT / "textures"; wtex(X / f"{N}_c.dds", T["c"], False); wtex(X / f"{N}_b.dds", T["b"], True)          # PR standard: colour DXT1 2048, normals + specular in alpha DXT5 512, empty technique
     wtex(X / f"{N}_cockpit_c.dds", T["i"], True); wtex(X / f"{N}_pit_c.dds", T["p"], True); wtex(X / f"{N}_rotor_c.dds", T["r"], True); wtex(X / f"{N}_glass_c.dds", T["g"], True)
+    texts()
+
+
+def texts():
+    """Settings and archives only, without rebuilding the model: python3 mil_the_mi4/tools/build.py texts"""
+    N = conf.N
     def put(rel, t): p = OUT / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(t.replace("\r", "").replace("\n", "\r\n").encode("ascii"))
     put(N + ".con", conf.con()); put(N + ".tweak", conf.tweak(REF))
     for n, (a, b) in ((N + "_passengers", conf.passengers(REF)), (conf.GUN, conf.ubt(REF)), (N + "_mainrotor", conf.rotor("mainrotor")), (N + "_tailrotor", conf.rotor("tailrotor"))): put(f"{n}/{n}.con", a); put(f"{n}/{n}.tweak", b)
@@ -72,4 +78,4 @@ def main():
     print("BUILD OK", sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file()) // 1024, "КБ")
 
 
-if __name__ == "__main__": main()
+if __name__ == "__main__": texts() if sys.argv[1:] == ["texts"] else main()

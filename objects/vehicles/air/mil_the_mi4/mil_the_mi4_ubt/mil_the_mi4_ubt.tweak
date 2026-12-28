@@ -45,7 +45,7 @@ rem ---BeginComp:DefaultZoomComp ---
 ObjectTemplate.createComponent DefaultZoomComp
 ObjectTemplate.zoom.addZoomFactor 0
 rem ---EndComp ---
-ObjectTemplate.geometry berezin_ubt
+ObjectTemplate.geometry mil_the_mi4_ubt
 ObjectTemplate.floaterMod 0
 ObjectTemplate.hasMobilePhysics 0
 ObjectTemplate.hasCollisionPhysics 0

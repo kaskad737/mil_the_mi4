@@ -80,4 +80,15 @@ def cloud(m, names):
 a = Mesh(Charts()); M.bits(a, 0); b = Mesh(Charts()); M.gear(b, 0); a = cloud(a, ("stepr", "stepb", "stepl", "stepl2")); b = cloud(b, ("nbr", "nleg", "fork", "naxle")); d = min(np.linalg.norm(b[None] - q[:, None], axis=2).min() for q in np.array_split(a, max(1, len(a) // 200)))
 print("подножка до носовой стойки: %.1f см" % (d * 100))
 if d < .05: err("подножка задевает стойку")
+def geometry(files):
+    """An object must name the same model in its .con and .tweak: the later line wins in game (version 22 showed the stock gun because of it)."""
+    seen, out = {}, []
+    for f, s in sorted(files.items()):
+        o = None
+        for l in s.lower().split("\n"):
+            if m := re.match(r"objecttemplate\.(?:create|activesafe)\s+\S+\s+(\S+)", l): o = m[1]
+            elif m := re.match(r"objecttemplate\.geometry\s+(\S+)", l):
+                if seen.setdefault(o, m[1]) != m[1]: out.append((f, o, seen[o], m[1]))
+    return out
+for q in geometry(texts): err("две разные модели у одного объекта", q)
 print("ИТОГ:", "чисто" if not bad else f"{len(bad)} замечаний")
