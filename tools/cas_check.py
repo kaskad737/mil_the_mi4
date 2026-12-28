@@ -64,7 +64,12 @@ def clear():
         near = min([gap(A[i], A[j]) for i in range(len(p)) for j in range(i) if np.linalg.norm(p[i] - p[j]) < 1.2 and (len(p) < 9 or i < 6)], default=9); touch = max(gap(a, R) for a in A); fix = gap(R[(abs(R[:, 0]) < 1.1) & (abs(R[:, 0]) > .7)], hull); up = rot[far, 1].min() - max(al[:, 1].max(), R[:, 1].max()); g = min(al[:, 1].min(), R[:, 1].min()) - ground
         ex = np.array([[-1.95, -.8, 3], [1.95, -.8, 3]]); e = min(np.hypot(al[:, 0] - x[0], al[:, 2] - x[2]).min() for x in ex); side = [(p[:, 0] < 0).sum(), (p[:, 0] > 0).sum()]
         print(f"{k}: слева/справа {side}, до корпуса и шасси {d * 100:.0f} см, между собой {near * 100:.0f} см, от стойки {touch * 100:.1f} см, до земли {g * 100:.0f} см, под винтом {up * 100:.0f} см, до места выхода {e * 100:.0f} см, стойка крепится к борту {fix * 100:.1f} см")
-        for t_, q in (("задевает корпус", d < .05), ("задевают друг друга", near < .02), ("висит в воздухе", touch > .02), ("низко", g < .3), ("винт", up < .5), ("выход", e < .6), ("стойка не достаёт до борта", fix > .02), ("стороны", side[0] != side[1])):
+        hold = 0.          # every pod is held in front and behind, on its straight part
+        for n, u in items(k):
+            if n == cas.POD:
+                one = cloud(stock(n, 0, (0, 0, 0)), .015); hold = max([hold] + [gap(one[(one[:, 2] > a) & (one[:, 2] < b)] + q, R2) for q in u for R2 in (R[abs(R[:, 0] - q[0]) < .13],) for a, b in ((-.5, -.1), (.0, .4))])
+        print(f"   замки блоков: наибольший просвет {hold * 100:.1f} см")
+        for t_, q in (("блок держится не с двух концов", hold > .012), ("задевает корпус", d < .05), ("задевают друг друга", near < .02), ("висит в воздухе", touch > .02), ("низко", g < .3), ("винт", up < .5), ("выход", e < .6), ("стойка не достаёт до борта", fix > .02), ("стороны", side[0] != side[1])):
             if q: bad.append((k, t_)); print("  !!", k, t_)
     # racks are held by the structure: nothing may touch a porthole or its rim
     for k in cas.ALL:

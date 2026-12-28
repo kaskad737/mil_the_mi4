@@ -2,7 +2,7 @@
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
-import conf, model as M, preview as V
+import conf, cull, model as M, preview as V
 from meshlib import raster, norm, A
 from show import near
 
@@ -19,6 +19,19 @@ def look(soup, eye, at, W=600, H=450, fov=75, inside=False):
         for j, q in ((0, fr), (1, ~fr)):
             if q.any(): i, _, z = raster(sc[q], W, H); Z[j] = np.where((i >= 0) & (z < Z[j]), z, Z[j])
     o = np.where(Z[0] < 1e29, 1, 0); back = (Z[1] < 1e29) & (1 / -Z[1] < 1 / -np.where(Z[0] < 1e29, Z[0], -1e-9) - .012); o[back & (Z[0] > 1e29) if inside else back] = 2; return o
+
+
+def pilot(a):
+    """From one head position: pixels where the first thing behind or beside the glass is a back face, a gap in game. Only the glazing frame and the instrument panel are judged. -> (pixels, worst triangle centres)"""
+    soup, eye = a; P = np.concatenate([x[1] for x in soup if x[0] != "glass"]); N = np.zeros_like(P); I = np.repeat(np.arange(len(P), dtype=float)[:, None, None], 3, 1).repeat(2, 2); eye = A(*eye); o = []
+    fr = np.einsum("ij,ij->i", np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), eye - P[:, 0]) > 0; c = P.mean(1); zone = np.where((c[:, 2] > 1.5) & (np.abs(c[:, 0]) < .86) & (c[:, 1] > .9))[0]
+    for f in ((0, -.35, 1), (.9, -.35, .5), (-.9, -.35, .5), (1, -.3, -.4), (-1, -.3, -.4)):
+        f = norm(A(*f)); r = norm(np.cross(A(0, 1, 0), f)); u = np.cross(f, r); W, H = 900, 700; s = H / 2 / np.tan(np.radians(35)); Z = []
+        for q in (fr, ~fr):
+            T, _, k = near(P[q], N[q], I[q], eye, f); d = T - eye; c = np.maximum(d @ f, .01); i, _, z = raster(np.stack([W / 2 + s * (d @ r) / c, H / 2 - s * (d @ u) / c, -1 / c], 2), W, H); Z.append((np.where(i >= 0, -1 / z, 1e9), np.round(k[:, 0, 0]).astype(int)[np.maximum(i, 0)]))
+        # a gap: the back face is nearest and what shows instead of it is the open air or something far behind
+        g = (Z[1][0] < 1e8) & (Z[0][0] - Z[1][0] > .10) & np.isin(Z[1][1], zone); o.append(Z[1][1][g])
+    o = np.concatenate(o); i, n = np.unique(o, return_counts=True); return len(o), [(int(n[j]), np.round(P[i[j]].mean(0), 2).tolist()) for j in np.argsort(-n)[:6]]
 
 
 def job(a): return a[0], look(*a[1:], inside=not a[0].startswith('снаружи'))
@@ -41,4 +54,7 @@ if __name__ == "__main__":
     for grp in ("пилот", "второй", "пассажир Л", "пассажир П", "у двери", "снаружи0", "снаружи1"):
         q = {n: ((o != 1).sum() if not n.startswith("снаружи") else 0, (o == 2).sum() if n.startswith("снаружи") else 0) for n, o in out.items() if n.startswith(grp)}
         print(grp, "| насквозь:", sum(v[0] for v in q.values()), "| изнанка:", sum(v[1] for v in q.values()), "| худшие:", sorted(((int(sum(v)), n) for n, v in q.items()), reverse=True)[:3])
+    s = V.soup(b, 0, conf.PIT, V.OFF); hd = [tuple(e) for e in cull.EYES] + [tuple(p) for p in cull.heads()]
+    with ProcessPoolExecutor(8) as ex: w = list(ex.map(pilot, [(s, e) for e in hd]))
+    k = max(range(len(w)), key=lambda i: w[i][0]); print("рама и доска, изнанка за стеклом | с кресел:", [x[0] for x in w[:2]], "| положений головы:", len(hd), "| худшее:", w[k][0], np.round(hd[k], 2).tolist(), w[k][1][:3])
     np.savez_compressed(V.R.parent / "work/holes.npz", **{n.replace(" ", "_"): o.astype(np.uint8) for n, o in out.items()})

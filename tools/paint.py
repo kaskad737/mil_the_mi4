@@ -21,7 +21,7 @@ SPOTS = {-1: [(-.35, .35, .30, .42, .7, 1), (.75, -2.55, .24, .38, -.9, -1), (.9
 
 
 SCHEME = "mil"          # "nva" - Vietnamese machine, see vietnam()
-VGREEN, VBLUE, VWHITE, VRED, VYEL = A(66, 72, 56), A(58, 126, 158), A(188, 189, 180), A(158, 38, 30), A(214, 172, 44)
+VGREEN, VWHITE, VRED, VYEL = A(66, 72, 56), A(188, 189, 180), A(158, 38, 30), A(214, 172, 44)
 
 
 class Noise:
@@ -135,14 +135,13 @@ def letters(txt, u, v, h):
 
 
 def vietnam(P, N, hull, boom):
-    """Vietnamese Mi-4 No. 151D from photos in the Hanoi museum (work/reference/mi4_vietnam): dark green top, sky blue sides and belly, white line between them, black nose, flag before the tail boom, red number on it."""
+    """Vietnamese Mi-4 No. 151D from photos in the Hanoi museum (work/reference/mi4_vietnam): the flag before the tail boom and the number on it, white because red is lost on the green. The real one has blue sides, a white line and a black nose; the user wants it dark green all over."""
     x, y, z = P.T; f = Noise(6); big, fine = f.fbm(P, .8, 3), f.fbm(P, 7, 3); u = z * np.sign(x)          # u - to the right for a viewer standing at that side
-    d1 = np.interp(z, (1.5, 2.2, 2.9, 3.5), (.915, .895, .80, .62)) - y; d2 = np.minimum(np.interp(z, (-11.5, -4.2), (1.22, 1.30)) - y, (-3.86 - .24 * (1.30 - y) / .385 - z) * .85); d = np.maximum(d1, d2)          # over the line of the body, or behind the slanted step and under the line of the boom
-    b = sm(-.004, .004, d)[:, None]; c = VGREEN * (1 - b) + VBLUE * b; c = c * (1 + (big[:, None] - .5) * .20 + (fine[:, None] - .5) * .10); c = c + (A(150, 176, 182) - c) * (np.clip((f.fbm(P * [1, .45, 1] + 9, 3.4, 4) - .45) * .6, 0, .10)[:, None] * b)          # sun-bleached blue
+    c = VGREEN * (1 + (big[:, None] - .5) * .22 + (fine[:, None] - .5) * .10)
     def on(q, v): nonlocal c; q = np.clip(q, 0, 1)[:, None]; c = c * (1 - q) + v * (.92 + .16 * fine[:, None]) * q
-    on((1 - sm(.026, .032, np.abs(d))) * hull * (z < 3.5), VWHITE); on(sm(3.497, 3.503, z) * hull, A(24, 25, 26)); side = hull * (np.abs(x) > .12)
+    side = hull * (np.abs(x) > .12)
     on(box2(z, -3.10, -2.38, y, .985, 1.43, .003) * side, VRED); a, v = (z + 2.74), (y - 1.205); an = np.arctan2(a, v) / (2 * np.pi / 5); an = np.abs(an - np.round(an)) * 2 * np.pi / 5; rr = np.hypot(a, v); R, q = .155, .155 * .382; n_ = A(q * np.sin(np.pi / 5), q * np.cos(np.pi / 5) - R); s_ = rr * np.sin(an) * -n_[1] + (rr * np.cos(an) - R) * n_[0]; on((1 - sm(-.003, .003, s_ / np.hypot(*n_))) * (rr < .2) * side, VYEL)          # flag with a five-pointed star
-    on(letters("151D", u + 5.02 * np.sign(x), y - 1.085, .22) * boom * (np.abs(x) > .05), VRED); on(letters("\u041c\u0438-4", u - 2.55 * np.sign(x), y - .775, .085) * side, A(28, 30, 32)); return c
+    on(letters("151D", u + 5.02 * np.sign(x), y - 1.085, .22) * boom * (np.abs(x) > .05), VWHITE * .85); on(letters("\u041c\u0438-4", u - 2.55 * np.sign(x), y - .775, .085) * side, VWHITE * .85); return c
 
 
 def leftside(P, N):
@@ -183,7 +182,7 @@ def exterior(charts, meshes, tris, W, H):
     kt = np.where(np.isin(nm, ["stabL"]), sm(.1, -.1, N[:, 1]), kt); kt = np.where(np.isin(nm, GOND), 1, kt); kt = np.where(np.array([n in MAINLEG + NOSELEG for n in names])[k], 1, kt)[:, None]
     c = c * (1 - kt) + AQUA * kt * (1 + (big[:, None] - .5) * .16)
     if SCHEME == "nva":
-        own = np.isin(nm, GOND) | np.array([n in GEAR for n in names])[k]; c = vietnam(P, N, np.isin(nm, ["body", "boom"]), nm == "boom"); c[nm == "fin"] = (VGREEN * (1 + (big[:, None] - .5) * .22))[nm == "fin"]; q = nm == "stabL"; c[q] = (VGREEN * (1 - kt) + VBLUE * kt)[q]; c[own] = (VBLUE * (1 + (big[:, None] - .5) * .2))[own]
+        own = np.isin(nm, GOND) | np.array([n in GEAR for n in names])[k]; c = vietnam(P, N, np.isin(nm, ["body", "boom"]), nm == "boom"); q = own | np.isin(nm, ["fin", "stabL"]); c[q] = (VGREEN * (1 + (big[:, None] - .5) * .22))[q]
     pid = np.digitize(z, [-11, -10.2, -9.4, -8.6, -7.8, -6.9, -6.1, -5.4, -4.05, -3.3, -2.66, -2.3, -1.1, -.55, .2, .98, 1.64, 2.6, 3.5]) + 30 * np.digitize(y, [-.42, .36, .98, 1.24]) + 200 * (x > 0)
     tone = np.random.default_rng(8).uniform(-1, 1, (400, 3)) * [.030, .022, .030] + np.random.default_rng(9).uniform(-.045, .045, (400, 1)); c = c * (1 + tone[pid] * np.isin(nm, ["body", "boom"])[:, None])          # panels of slightly different tone
     skin = np.isin(mat, ["skin"]); body = nm == "body"; bm = nm == "boom"; hull = body | bm
@@ -273,7 +272,7 @@ def exterior(charts, meshes, tris, W, H):
     rot = {g[3].split("@")[0] for g_, off in meshes if not off for g in g_.g}; q &= np.array([n in rot and n not in ("ttip", "bladeroot") for n in names])[k]; col[q] = A(158, 162, 160) * (1 + (fine[q, None] - .5) * .5) * (1 - .35 * sm(.5, .72, st[q]))[:, None]; gl[q] = 70          # grey hub
     q = nm == "ttip"; col[q] = A(150, 36, 30)
     put("chrome", (150, 152, 150), 210, .15); put("exhaust", (122, 119, 112), 70, .35); put("dark", (14, 14, 13), 5); put("black", (26, 26, 25), 30); put("glassdark", (34, 40, 43), 200, .1); put("glassfar", (46, 50, 47), 150, .1)
-    put("pglass", (40, 48, 50), 220, .1); put("hubcap", (134, 40, 28), 90, .35); put("beacon", (128, 24, 18), 150, .1); put("lamp", (176, 178, 172), 230, .05); put("navL", (150, 26, 20), 150, .1); put("navR", (26, 120, 60), 150, .1); put("earlip", BROWN * .85 if SCHEME == "mil" else VBLUE * .9, 45); put("lidw", (50, 45, 35), 25, .12)
+    put("pglass", (40, 48, 50), 220, .1); put("hubcap", (134, 40, 28), 90, .35); put("beacon", (128, 24, 18), 150, .1); put("lamp", (176, 178, 172), 230, .05); put("navL", (150, 26, 20), 150, .1); put("navR", (26, 120, 60), 150, .1); put("earlip", BROWN * .85 if SCHEME == "mil" else VGREEN * .9, 45); put("lidw", (50, 45, 35), 25, .12)
     q = mat == "grate"; w1, w2 = [np.abs(v / .034 - np.round(v / .034)) for v in (ax, z)]; hole = (1 - sm(.24, .32, np.hypot(w1, w2)))[:, None]; col[q] = (c * (1 - .72 * hole))[q]; gl[q] = 30
     # mesh in the hood windows: wire diamonds, engine behind
     q = mat == "net"; w1, w2 = (x * 1.3 + z) / .036, (x * 1.3 - z) / .036; f1, f2 = np.abs(w1 - np.round(w1)), np.abs(w2 - np.round(w2)); wire = np.maximum(1 - sm(.09, .17, f1), 1 - sm(.09, .17, f2)); fins = .5 + .5 * np.cos(z * 2 * np.pi / .022); blob = sm(.42, .70, n2.fbm(P * [1, .3, 1], 3.2, 2))

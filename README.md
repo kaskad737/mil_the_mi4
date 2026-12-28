@@ -66,10 +66,10 @@ Triangles, counted in the finished files.
 | Version | Armament | LOD0 | LOD1 |
 |---|---|---|---|
 | Transport `mil_the_mi4` | gondola gun | 19562 | 5424 |
-| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 23932 | 7556 |
-| `mil_ahe_mi4_9m14` | 4 missiles | 23732 | 6968 |
-| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 24344 | 7288 |
-| `mil_ahe_mi4_aprilfools` | 40 pods | 40716 | 18620 |
+| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 24428 | 7604 |
+| `mil_ahe_mi4_9m14` | 4 missiles | 24228 | 7016 |
+| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 24840 | 7336 |
+| `mil_ahe_mi4_aprilfools` | 40 pods | 41196 | 18620 |
 
 All five carry the gondola gun. The Vietnamese versions have the same counts.
 
@@ -82,11 +82,11 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 | Tail rotor, standing | 272 | 160 | 24 | | |
 | Gondola gun | 983 | 451 | 239 | | |
 | Wreck | 7783 | 2977 | 508 | 324 | |
-| Racks and shut door, S-5 | 2682 | 1028 | 354 | | |
-| Racks and shut door, 9M14, with the sight | 3706 | 1080 | 354 | | |
-| Racks and shut door, mixed, with the sight | 3706 | 1080 | 354 | | |
-| Racks and shut door, April Fools | 4274 | 2156 | 378 | | |
-| Pilots' cockpit | 12669 | | | | |
+| Racks and shut door, S-5 | 3178 | 1076 | 306 | | |
+| Racks and shut door, 9M14, with the sight | 4202 | 1128 | 306 | | |
+| Racks and shut door, mixed, with the sight | 4202 | 1128 | 306 | | |
+| Racks and shut door, April Fools | 4754 | 2156 | 378 | | |
+| Pilots' cockpit | 12679 | | | | |
 | Cabin | 3286 | | | | |
 
 **Textures**, about 7.2 MB, 0.5 MB more for the CAS versions and 2.8 MB more for the Vietnamese paint:
@@ -122,7 +122,7 @@ Every triangle of the finished files, hidden lines removed. `python3 mil_the_mi4
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
 | Outside, triangles per LOD | 15745 / 4247 / 972 / 552 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
-| Inside view | 12669 (pilots) + 3286 | 1919 + 1937 | 7369 |
+| Inside view | 12679 (pilots) + 3286 | 1919 + 1937 | 7369 |
 | Main texture | 2048×2048 DXT1, normals 512×512 DXT5 | | 2048×1024 |
 
 For reference, PR's Chinook has 11635 / 7629 / 4498 / 2166 / 467, so the Mi-4's first LOD is above it.
@@ -166,7 +166,7 @@ From the folder that contains `mil_the_mi4` (1–2 minutes, up to 4 when the UV 
 ```
 bash mil_the_mi4/tools/all.sh
 ```
-This builds the archives and runs the checks: `check` (references, budgets, collision, cargo), `holes` (gaps and back faces), `cas_check` and `ubt_check` (see below), `stick` (parts that poke through or float), `solid` (close-ups looking for holes in parts), `preview` and `gallery` (pictures).
+This builds the archives and runs the checks: `check` (references, budgets, collision, cargo), `holes` (gaps and back faces, also behind the pilots' glass from 74 head positions), `cas_check` and `ubt_check` (see below), `stick` (parts that poke through or float), `solid` (close-ups looking for holes in parts), `preview`, `gallery` and `wire` (pictures).
 
 Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `check` means "result: clean".
 
@@ -174,7 +174,7 @@ Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `che
 - The pilots' cockpit is `tools/pit.py` (shape) and `tools/pitpaint.py` (instruments, labels, paint), with its own texture `mil_the_mi4_pit_c.dds`, 2048×1024. From outside you see the simpler cockpit from `model.py`. Instrument labels are in Russian, as on the real aircraft.
 - `tools/unwrap.py` cuts the hull like the Lynx: straight sides, belly and tops. Both round ends open like a flower: an uncut disc in the middle and 8 wide petals (`body@N` nose, `body@S` stern around the tail boom joint); the nose tip is a flat nonagon, not a point. The front ends of the sides, belly and bonnet, the tail boom tip and the domes of the air intakes open into petals. Wheels are discs plus a tread strip. Faces stretched more than 1.5 times: 2 % of the outside area (26 % before; PR's Lynx 5 %, Z-9 4 %). All LODs and the wreck share the same pieces, so every LOD must keep the cut lines: section angles -63, -46, 0, 27, 54, 90 and stations 3.69, 3.27, 2.85, 1.64, -2.66, -3.85.
 - UV cuts must not show on the model: texels beside a cut repeat the nearest LOD 0 texel (`beside` in `tools/paint.py`), and rivets that a cut would split are left out.
-- `tools/cull.py` removes triangles that the pilots cannot see from their model, geom 0 LOD 0 (17950 -> 12669). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
+- `tools/cull.py` removes triangles that the pilots cannot see from their model, geom 0 LOD 0 (17950 -> 12679). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
 - `Charts.pack` in `tools/meshlib.py` packs UV charts by their real outline. The layout is stored in `work/mi4uv` and recalculated when the shape changes. Charts are at least 6 px apart (`GAP`); the PR guide on [texture bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html) asks for 3 px or more, and `uvmap.py` prints the smallest gap found in the finished files. UV pictures: `python3 mil_the_mi4/tools/uvmap.py` writes to `preview/uv`.
 
 - The co-pilot's fan spins while somebody is in the helicopter, set up as on `ru_the_mi8amtsh`. Its blades are part 7 (`fan` in `tools/pit.py`, `aRotationFan` in `tools/conf.py`).
@@ -214,6 +214,7 @@ Four armed versions share one folder, `objects/vehicles/air/mil_ahe_mi4`. `tools
 - The April Fools wing is 23 m across, wider than the rotor (21 m). The pods hang 1 m above the ground. Crew exits are moved forward, clear of the pods.
 - **One rack for S-5, 9M14 and mixed.** Everything on it stays in place whatever hangs there: two missile rails a side on top of the frame, two pod holders a side under it. So a side carries 2 Malyutkas, 2 pods, or one of each. The frame follows photos of the Mi-4AV: two beams, and on each side two thick tubes in a V from one bracket between the portholes. No tube ends on a window.
 - Bolted plates follow the curve of the hull, and the tubes meet them at an angle in hinge joints: two cheeks, a pin and a sleeve.
+- Each pod hangs on two hooks under a carrier that joins both frame bars, and both hooks enter the straight part of the pod; side stops press on it (`hanger`). `cas_check.py` fails if a pod is not held at both ends.
 - The April Fools version has its own long row with 20 pods a side and two more pairs of tubes from the same bracket.
 - The co-pilot's missile sight (`visor` in `tools/cas.py`) has a body with a prism head, an eyepiece with a lens, a hood, aiming drums, a hinged post and a cable.
 - Only the racks (`*_racks`, one 512 texture) with the door and the visor are new models.
@@ -224,7 +225,7 @@ Four armed versions share one folder, `objects/vehicles/air/mil_ahe_mi4`. `tools
 ## Vietnamese versions (`nva_the_mi4`, `nva_ahe_mi4`)
 Transport, S-5, 9M14 and mixed, in folders of their own beside the `mil_` ones. There is no Vietnamese April Fools version. They fly and shoot exactly like the militia ones; only the paint differs.
 
-- The paint follows photos of No. 151D in the Vietnam People's Air Force museum ([museum walkaround](https://www.madaxeman.com/main/Vietnamese_Air_Force_Museum_2018_3.php), [helicopter photos](https://www.richard-seaman.com/Aircraft/Museums/VietnameseAirForce/Helicopters/index.html)): dark green top, light blue sides and belly, a white line between them with a step at the tail boom, black nose, national flag, red number. That is a museum machine, so its paint may differ from wartime.
+- The paint follows photos of No. 151D in the Vietnam People's Air Force museum ([museum walkaround](https://www.madaxeman.com/main/Vietnamese_Air_Force_Museum_2018_3.php), [helicopter photos](https://www.richard-seaman.com/Aircraft/Museums/VietnameseAirForce/Helicopters/index.html)). From it come the dark green of the top, the national flag and the number. The real machine also has light blue sides, a white line and a black nose; ours is dark green all over, with a white number.
 - `tools/nva.py` makes the folders from the finished `mil_` files: it renames the templates and points the meshes to the new paint. All other textures (cockpit, cabin, rotors, glass, normals) stay in the `mil_` archives, the way `nva_the_mi17` is done in PR. **Do not edit the `nva_` files by hand: the next build overwrites them.**
 - Both hull paints are baked in one run from one UV layout (`bake` in `tools/bake.py`). Baked apart, the layout may differ and the paint lands in the wrong places.
 

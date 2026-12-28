@@ -318,6 +318,10 @@ def hood(m, lv, inner=False):
                 if np.linalg.norm(c_) > 1e-5: k = len(FP); FP += t_; FI.append([k, k + 1, k + 2] if c_ @ A(s * .6, 1, .3) > 0 else [k, k + 2, k + 1])
                 if di < dj: i += 1
                 else: j += 1
+            if inner:       # the skin edge stands above the glazing frame; the pilots see that step from behind, so it needs an inner side
+                for f in FI:
+                    v = np.array([FP[i] for i in f]); n_ = np.cross(v[1] - v[0], v[2] - v[0])
+                    if n_ @ (A(0, 1.6, 1.1) - v[0]) < 0: poly(m, list(v), "p_lip", -n_, "pit", "pfr", .8)
             FP = np.array(FP); m.c.add("fair", 1.95, .95, "ext", "skin", 1.); m.add(FP, np.stack([(2.3 - FP[:, 2]) / 1.95, abs(FP[:, 0]) / .95], 1), FI, "fair", "ext", 0, 35, smooth=np.array([hull_n(p) if any(np.allclose(p, q) for q in low) else [np.nan] * 3 for p in FP]))
         if lv == 0:     # rounded roof, glazing frames, smooth fairing behind the cockpit
             kf = [0, 1, 2, 3, 4, 4.5, 5, 5.5, 6, 6.5, 7]; R = [[mi(p, s) for p in roof_row(k)] for k in kf]

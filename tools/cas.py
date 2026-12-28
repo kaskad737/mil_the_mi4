@@ -16,6 +16,7 @@ NAME = {S5: "Mi-4 Hound CAS S-5", AT: "Mi-4 Hound CAS 9M14", MX: "Mi-4 Hound CAS
 HUD_S5, HUD_AT = 59710, 60502                                       # packed by hud.py
 ZP, YP = .35, -.62; BEAM = -.24; ZB = (-.10, .80)                   # pods: centre along the machine and height; beam height; the two frames
 COL = [1.50 + .53 * i for i in range(20)]       # April Fools: 20 pods a side in one line, a wing wider than the rotor
+HOOKS = (.08, .56)                                      # z of the two hooks of a pod, both over its straight part
 APEX = (.80, .20)                                       # y, z of the bracket: a frame between the two portholes (z .64 and -.24), above their rims
 XP, XM, XV = (2.10, 1.50), (2.08, 1.36), 1.78          # one frame for all three (asked by the user): places of the pods under it, of the missiles on top of it (as on the Mi-4AV) and of the V tubes. Empty places stay empty
 PODS = {S5: [(x, YP, ZP) for x in XP], AF: [(x, YP, ZP) for x in COL[::-1]], MX: [(XP[1], YP, ZP)]}
@@ -86,10 +87,22 @@ def joint(m, p, d, n, h, ch, lv, r=.036, w=.030):
         q = lambda x: [p - n * (h + .006) - t * r * 2.0 + a * x, p - n * (h + .006) + t * r * 2.0 + a * x, p + (t * .75 + n * .75) * r + a * x, p + (-t * .75 + n * .75) * r + a * x]; A_, B_ = q(s * w), q(s * (w + .010)); solid(m, [A_, B_] + [[A_[i], A_[(i + 1) % 4], B_[(i + 1) % 4], B_[i]] for i in (1, 2, 3)], ch + "c")
 
 
+def hanger(m, x, lv, many=False):
+    """Holder of one pod: a carrier under both frame bars and two hooks that enter the straight part of the pod. The nose of the pod narrows under the front bar, so a holder there would hang in the air."""
+    top, pod = BEAM - .033, YP + .24
+    if lv == 2: box(m, (x, (top + pod) / 2 - .004, .30), (.07, top - pod + .008, 1.0), "carrier", dens=1); return
+    box(m, (x, top - .028, sum(ZB) / 2), (.07, .056, ZB[1] - ZB[0] + .14), "carrier", dens=1); y0 = top - .054
+    for z in HOOKS if not (many and lv) else (sum(HOOKS) / 2,):
+        box(m, (x, (y0 + pod - .012) / 2, z), (.046, y0 - pod + .012, .11), "hook", dens=1)
+        if lv or many: continue
+        for q in (-1, 1):          # side stops press on the pod
+            a = np.radians(30) * q; n_ = A3(np.sin(a), np.cos(a), 0); e = A3(x, YP, z) + n_ * .243; tube(m, [A3(x + q * .030, top - .040, z), e + n_ * .018], .011, 5, "stop"); lathe(m, [(-.010, .026), (.010, .024), (.014, 0)], 6, "stopp", n_, e, crease=30)
+
+
 def racks(c, k, lv):
     """Tube and box frame bolted to the hull. lv 0..2."""
     m = Mesh(c); n = (8, 5, 3)[lv]
-    for q, w in (("beam", .95), ("beam40", .95), ("post40", .95), ("rail", .9), ("stay40", .7), ("strut", .5), ("stay", .7)): c.add(q, w, .16 if q[:2] in ("st", "po") else .1, "ext", "metal", 1)          # plain paint: long bars may be squeezed on the UV
+    for q, w in (("beam", .95), ("beam40", .95), ("post40", .95), ("rail", .9), ("carrier", .95), ("stay40", .7), ("strut", .5), ("stay", .7)): c.add(q, w, .16 if q[:2] in ("st", "po") else .1, "ext", "metal", 1)          # plain paint: long bars may be squeezed on the UV
     for s in (-1, 1):
         ap, RA = plate(m, s, *APEX, (.17, .27), "apex", lv)          # the bracket of the V
         for z in ZB:
@@ -105,8 +118,8 @@ def racks(c, k, lv):
                 for u in (-1, 1):          # corner plates above and below the bar carry it at an angle
                     q = lambda c_: [A3(o[0] - s * .012, BEAM + u * .034, z + c_), A3(s * (abs(o[0]) + .15), BEAM + u * .034, z + c_), A3(s * (abs(o[0]) + .15), BEAM + u * .046, z + c_), A3(o[0] - s * .012, BEAM + u * .105, z + c_)]; A_, B_ = q(-.007), q(.007); solid(m, [A_, B_, [A_[1], A_[2], B_[2], B_[1]], [A_[2], A_[3], B_[3], B_[2]]], "gusset")
                 f, R = plate(m, s, -.690, z, (.15, .13), "sole", lv, bolts=False); f = f + R[:, 2] * .042; d = norm(A3(s * 1.17, BEAM - .02, z) - f); tube(m, [A3(s * 1.17, BEAM - .02, z), f + d * .05], .026, n, "strut"); joint(m, f, d, R[:, 2], .042, "footj", lv, r=.031, w=.026)
-            if k != AF or lv < 2:
-                for x in xs: box(m, (s * x, (BEAM + YP + .24) / 2 - .015, z), (.09, .12, .16), "pylon", dens=1)
+        if k != AF or lv < 2:
+            for x in COL if k == AF else XP: hanger(m, s * x, lv, k == AF)
         if k == AF:
             for i in range(3, 20, 4): box(m, (s * (COL[i] + .265), BEAM, sum(ZB) / 2), (.05, .07, ZB[1] - ZB[0]), "post40", dens=1)          # ribs between the two spars
         for x in XM if k != AF else ():          # missile rails on top of the frame
@@ -120,7 +133,7 @@ def racks(c, k, lv):
 def texture(c, ms, W=512):
     lv = [(m, i) for q in ms.values() for i, m in enumerate(q)]; s = c.pack("ext", W, W, lv, ROOT / "work/mi4uv/cas"); print("стойки: пикселей на метр %.0f, занято %.0f %%" % (s, 100 * c.used["ext"]))
     names, P3, N3, K = paint.texels(c, [(m, {}) for m, _ in lv], "ext", W, W); m = K >= 0; P, N, k = P3[m], N3[m], K[m]; nm = np.array(names)[k]
-    f = paint.Noise(5); g = f.fbm(P, 3., 4)[:, None]; fine = f.fbm(P + 7, 16., 3)[:, None]; col = (paint.GREEN * .88 if paint.SCHEME == "mil" else paint.VBLUE * .92) * (1 + (g - .5) * .30 + (fine - .5) * .16); gl = np.full(len(P), 45.)
+    f = paint.Noise(5); g = f.fbm(P, 3., 4)[:, None]; fine = f.fbm(P + 7, 16., 3)[:, None]; col = (paint.GREEN * .88 if paint.SCHEME == "mil" else paint.VGREEN * .92) * (1 + (g - .5) * .30 + (fine - .5) * .16); gl = np.full(len(P), 45.)
     bare = np.clip((fine[:, 0] - .60) * 9, 0, 1) * .55; bare[np.isin(nm, ["rail", "shoe"])] = .75; col = col * (1 - bare[:, None]) + np.array([98, 98, 94]) * (.8 + .4 * fine) * bare[:, None]; gl += 60 * bare
     vis = np.char.startswith(nm.astype(str), "v"); w_ = (f.fbm(P + 3, 60., 3)[:, None] - .5); col[vis] = (A3(50, 56, 50) * (1 + w_ * .30))[vis]; gl[vis] = 55; is_ = lambda *a: np.isin(nm, a)
     q = is_("vhead", "vhood", "vtube", "vknob", "vcap"); col[q] = (A3(34, 35, 34) * (1 + w_ * .35))[q]; q = is_("vcup", "vcup1", "vcable"); col[q] = (A3(22, 22, 21) * (1 + w_ * .3))[q]; gl[q] = 16; q = is_("vpivot", "vbolt", "vpost"); col[q] = (A3(92, 94, 90) * (1 + w_ * .4))[q]; gl[q] = 95
