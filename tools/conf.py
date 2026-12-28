@@ -111,14 +111,15 @@ def tweak(ref):
 
 GUN, UBT = N + "_ubt", M.UBT; SET = -.12; BORE = (.003, .100)           # stock gun: height and side of the barrel in its own axes; the pivot sits on the barrel line; SET moves the gun back so that the belt stays behind the glass
 RING, BACK = (-.0765, .1614), -.46                                # centre of the reticle on its sight glass (measured from the texture: work/reticle.py), and the eye exactly behind it
-YAW, PITCH = 30, (-4, 55)                                         # limits of the mount
+YAW, PITCH = (-30, 20), (-4, 22)                                  # limits of the mount: the eye swings around the pivot, further down it goes through the belly, further right through the left wall (see through() in ubt_check.py)
+MAGS = 2                                                          # ammunition boxes: one in the gun and the rest spare; the CAS versions have 3, see cas.py
 
 
 def ubt(ref):
     """Gondola gun of all Mi-4 versions: the stock Berezin UBT model with its sounds, set up for a helicopter gunner (12.7 mm rounds of the Mi-24, recoil and spread of the Kord). The real Mi-4 had the 12.7 mm A-12.7 there."""
     t = (ref.parents[2] / "ubt/weapons/stationary/berezin_ubt/berezin_ubt.tweak").read_text("latin1").replace("\r", ""); t = re.sub(r"(?m)^(rem \*\*\*|GeometryTemplate|ObjectTemplate\.(?:creator|modifiedByUser|setCollisionMesh|mapMaterial)).*\n", "", t); t = re.sub(r"\bS_berezin_ubt", "S_" + GUN, t).replace("GenericFireArm berezin_ubt", "GenericFireArm " + GUN)
     def r(a, b): nonlocal t; assert t.count(a) == 1, a; t = t.replace(a, b)
-    r('"BEREZIN UBT"', '"A-12.7"'); r("762_51_r3", "ahe_50cal_g3"); r("velocity 850", "velocity 810"); r('recoil.con "coaxial" "pkt"', 'recoil.con "hmg" "kord"'); r('deviation.con "coaxial" "pkt"', 'deviation.con "hmg" "kord"'); r("fireInCameraDof 1", "fireInCameraDof 0"); r("nrOfMags 5", "nrOfMags 3")
+    r('"BEREZIN UBT"', '"A-12.7"'); r("762_51_r3", "ahe_50cal_g3"); r("velocity 850", "velocity 810"); r('recoil.con "coaxial" "pkt"', 'recoil.con "hmg" "kord"'); r('deviation.con "coaxial" "pkt"', 'deviation.con "hmg" "kord"'); r("fireInCameraDof 1", "fireInCameraDof 0"); r("nrOfMags 5", f"nrOfMags {MAGS}")
     r("hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh\n", "hasCollisionPhysics 0\n"); r('"mg" "mmg" "1" "600"', '"mg" "hmg" "1" "900"'); r("delayToUse 10", "delayToUse 5"); r("setPosition 0/0.126563/0.773858", "setPosition 0/0.1/0.53"); r(f"{O}addTemplate e_shellejection_556\n{O}setPosition 0.147246/0.159118/-0.30328\n", ""); t = t.replace("../../common/", "../../../../weapons/common/").replace("../../../weapons/common/overheat", "../../../../weapons/common/overheat").replace("../../../../../", "../../../../")
     return f"{O}create GenericFireArm {GUN}\n{O}saveInSeparateFile 1\n{O}geometry berezin_ubt\n\ninclude {GUN}.tweak\n", t
 
@@ -131,7 +132,7 @@ def gunner(ref):
     kid = lambda b, n, p="0/0/0": b if f"addTemplate {n}\n" in b else b.replace("rem -------------------------------------\n", f"rem -------------------------------------\n{O}addTemplate {n}\n{O}setPosition {p}\n", 1)
     act = lambda b: b.replace(f"{O}activeSafe", f"{O}create", 1); out.append(kid(act(b), g + "_Cupola"))
     for k in ("ambient", "ambientdamaged"): out.append(ren(E["s_" + q + "cupolabase_" + k]))
-    c = re.sub(r"hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh", "hasCollisionPhysics 0", ren(E[q + "cupola"])); out.append(kid(act(setl(c, setMinRotation=f"-{YAW}/0/0", setMaxRotation=f"{YAW}/0/0")), g + "_Gunmount")); out.append(f"{O}activeSafe Sound S_{g}_Cupola_RotationRpm\n")
+    c = re.sub(r"hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh", "hasCollisionPhysics 0", ren(E[q + "cupola"])); out.append(kid(act(setl(c, setMinRotation=f"{YAW[0]}/0/0", setMaxRotation=f"{YAW[1]}/0/0")), g + "_Gunmount")); out.append(f"{O}activeSafe Sound S_{g}_Cupola_RotationRpm\n")
     c = re.sub(r"hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh", "hasCollisionPhysics 0", ren(E[q + "gunmount"])).replace("chhmg_kord_nofreeview", GUN); eye = v(RING[0] + BORE[0], RING[1] - BORE[1], BACK + SET)
     c = setl(c, setMinRotation=f"0/{PITCH[0]}/0", setMaxRotation=f"0/{PITCH[1]}/0", setPosition=v(BORE[0], -BORE[1], SET) + f"\n{O}addTemplate gpmg_zoomgun\n{O}addTemplate gpmg_camera_geom1_lod0\n{O}setPosition {eye}\n{O}addTemplate gpmg_camera_geom1_lod0_Zoom\n{O}setPosition {eye}"); out += [act(c), f"{O}activeSafe Sound S_{g}_Gunmount_RotationRpm\n"]
     return out

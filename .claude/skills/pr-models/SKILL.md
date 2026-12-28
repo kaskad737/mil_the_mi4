@@ -39,7 +39,7 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 | Lynx AH-9A | 9426 / 6123 / 2414 / 607 / 130 | 6875 |
 | Z-9B | 7654 / 5625 / 3109 / 1131 / 172 | 9703 |
 | Z-9WA | 9649 / 6916 / 3456 / 1361 / 172 | 7539 |
-| **Mi-4 example** | 15442 / 4194 / 938 / 550 / 284 | 12669 (pilots) + 3169 |
+| **Mi-4 example** | 15252 / 4194 / 938 / 550 / 284 | 12669 (pilots) + 3217 |
 
 - Best references to compare with: Z-9 (`ch_the_z9b`, `ch_ahe_z9wa`) and Lynx (`gb_the_lynx`, `gb_the_lynx_ah9a`), for shape, UV and LODs.
 - A usual helicopter has 5.5–9 thousand, the top end is 11–12 thousand (MV-22 at 16959 is an exception). Our example is above that by its owner's choice. Spend polygons where the silhouette shows: body curves, glass, gear, rotor hub. Keep distant LODs cheap.
@@ -140,6 +140,7 @@ From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_edit
 | A box floats under the nose, gondola has windows on its sides | invented, no photo was looked at | one photo of the exact area before every new part; take the scale from a known distance on it (nose legs of the Mi-4: 1.53 m) |
 | Gun sticks out of the glass | placed for a good view | on the Mi-4 the barrel lies at the sill, between the glass and the recess below. Its sight is only 6 cm above the barrel, so a lower gun lets the sill hide the target. Nothing may stand above the barrel, and the pivot sits close to the glass; measure the free view below the aiming point at every angle |
 | Doorway with square corners and a rail that never existed | taken from the grid of the hull | round the corners with patches on both walls and a curved reveal (`doorcorners`); see how the real door is hung |
+| Parts of the own machine vanish when the gun is turned to its limit | the gunner's eye sits behind the pivot and swings in an arc: down it goes through the belly, sideways through a wall, and the game does not draw back faces | limit the angles (`YAW`, `PITCH` in `conf.py`); `through` in `ubt_check.py` counts back faces on a wide screen with the near plane at 5 and 10 cm |
 | Gun belt pokes through the glass when turned | checked only looking straight ahead | test all corners of the turn against the real sloping wall (`ubt_check.py`) |
 | See-through spot in a ball mount | lathe profile open at the back | end the profile at radius 0 |
 | Distant LOD of a rack heavier than the hull's | small holders kept on every LOD | drop them on the last LOD |

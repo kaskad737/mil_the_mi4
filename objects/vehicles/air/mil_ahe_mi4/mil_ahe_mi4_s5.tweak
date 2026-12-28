@@ -418,7 +418,7 @@ ObjectTemplate.setPosition 0/0/0
 ObjectTemplate.addTemplate S_mil_ahe_mi4_s5_Gunner_Cupola_RotationRpm
 rem -------------------------------------
 ObjectTemplate.setMinRotation -30/0/0
-ObjectTemplate.setMaxRotation 30/0/0
+ObjectTemplate.setMaxRotation 20/0/0
 ObjectTemplate.setMaxSpeed 90/0/0
 ObjectTemplate.setAcceleration 800/0/0
 ObjectTemplate.setInputToYaw PIMouseLookX
@@ -432,7 +432,7 @@ ObjectTemplate.hasMobilePhysics 1
 ObjectTemplate.hasCollisionPhysics 0
 rem -------------------------------------
 ObjectTemplate.addTemplate S_mil_ahe_mi4_s5_Gunner_Gunmount_RotationRpm
-ObjectTemplate.addTemplate mil_the_mi4_ubt
+ObjectTemplate.addTemplate mil_ahe_mi4_ubt
 ObjectTemplate.setPosition 0.003/-0.1/-0.12
 ObjectTemplate.addTemplate gpmg_zoomgun
 ObjectTemplate.addTemplate gpmg_camera_geom1_lod0
@@ -441,7 +441,7 @@ ObjectTemplate.addTemplate gpmg_camera_geom1_lod0_Zoom
 ObjectTemplate.setPosition -0.0735/0.0614/-0.58
 rem -------------------------------------
 ObjectTemplate.setMinRotation 0/-4/0
-ObjectTemplate.setMaxRotation 0/55/0
+ObjectTemplate.setMaxRotation 0/22/0
 ObjectTemplate.setMaxSpeed 0/40/0
 ObjectTemplate.setAcceleration 0/1200/0
 ObjectTemplate.setInputToPitch PIMouseLookY

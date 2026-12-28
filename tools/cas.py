@@ -9,6 +9,7 @@ from meshlib import Mesh, Charts
 from prims import box, tube, lathe, grid, earcut, relax
 
 A3 = lambda *q: np.array(q, float)
+GUN, MAGS = "mil_ahe_mi4_ubt", 3          # one ammunition box in the gun and two spare
 ROOT = Path(__file__).parents[2]; T = conf.N; A = "mil_ahe_mi4"; AIR = ROOT / "mil_the_mi4/objects/vehicles/air"; OUT = AIR / A; CAS = ROOT / "work/reference/cas/vehicles/air"; O = "ObjectTemplate."
 S5, AT, MX, AF = A + "_s5", A + "_9m14", A + "_mixed", A + "_aprilfools"; ALL = (S5, AT, MX, AF); ROCKETS, MISSILES = (S5, MX, AF), (AT, MX); POD, MIS = "ru_ub32_57mm", "Gazelle_AT3_dummy"
 NAME = {S5: "Mi-4 Hound CAS S-5", AT: "Mi-4 Hound CAS 9M14", MX: "Mi-4 Hound CAS S-5/9M14", AF: "Mi-4 Hound CAS 40xS-5"}
@@ -154,10 +155,16 @@ def variant(k):
     bl[0] = r; i = next(i for i, b in enumerate(bl) if head(b) == k + "_copilot"); cop = [bl[i]]
     cop[0] = one(r"setSoldierExitLocation 1.48/-1.77/-0.08", 1, "setSoldierExitLocation 1.48/-1.77/1.82", cop[0]); cop[0] = one(r"altSoldierExitPosition -2.42/-1.77/-0.08", 1, "altSoldierExitPosition -2.42/-1.77/1.82", cop[0]); cop[0] = cop[0].replace("menuIcon_the_medium", "menuIcon_ahe_medium")
     j = next(j for j, b in enumerate(bl) if head(b) == k + "_gunner"); bl[j] = one(r"(setSoldierExitLocation|altSoldierExitPosition) (\S+?)/(\S+?)/\S+", 2, lambda m: f"{m[1]} {m[2]}/{m[3]}/{v(3 - conf.UBT[2])}", bl[j]).replace("menuIcon_the_medium", "menuIcon_ahe_medium")
+    bl = [b.replace(f"addTemplate {conf.GUN}\n", f"addTemplate {GUN}\n") for b in bl]; assert sum(GUN in b for b in bl) == 1
     extra = gunner(k, cop) if k in MISSILES else []; bl[i] = cop[0]
     if k in MISSILES: j = next(j for j, b in enumerate(bl) if head(b) == k + "_copilot_camera"); bl[j] = one(r"(setInputToPitch PIMouseLookY\n)", 1, rf"\1{O}CameraId 1\n", bl[j])
     if k in ROCKETS: bl = [b for b in bl if head(b) != k + "_hud"]
     t = f"rem {NAME[k]}. Body, rotors, engine and wings are those of {T}, see tools/cas.py\n" + "\n".join(bl + extra); return con, t.replace('hudName "Mi-4 Hound"', f'hudName "{NAME[k]}"')
+
+
+def ubt():
+    """The gondola gun of the CAS versions: that of the transport with more ammunition."""
+    d = AIR / T / conf.GUN; a, t = ((d / (conf.GUN + e)).read_text().replace("\r", "").replace(conf.GUN, GUN) for e in (".con", ".tweak")); return a, one(rf"nrOfMags {conf.MAGS}\n", 1, f"nrOfMags {MAGS}\n", t)
 
 
 def rack_con(n):
@@ -169,6 +176,7 @@ def main():
     c = Charts(); ms = {k: [racks(c, k, i) for i in range(3)] for k in ALL}; X, b = texture(c, ms); tx = f"objects/vehicles/air/{A}/textures/{A}_racks"
     B.wtex(OUT / f"textures/{A}_racks_c.dds", X, False); B.wtex(OUT / f"textures/{A}_racks_b.dds", b, True); mats = dict(ext=(0, b"", [(tx + "_c.dds").encode(), (tx + "_b.dds").encode(), L.LUT]), glass=B.MATS["glass"])
     def put(rel, t): p = OUT / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(t.replace("\n", "\r\n").encode("ascii"))
+    a, t = ubt(); put(f"{GUN}/{GUN}.con", a); put(f"{GUN}/{GUN}.tweak", t)
     for k in ALL:
         d = f"{k}/" if k == AF else ""; n = k + "_racks"; a, t = variant(k); put(f"{d}{k}.con", a); put(f"{d}{k}.tweak", t)
         a, t = rack_con(n); put(f"{d}{n}/{n}.con", a); put(f"{d}{n}/{n}.tweak", t); L.write_bundled(OUT / f"{d}{n}/meshes/{n}.bundledmesh", [ms[k]], mats)

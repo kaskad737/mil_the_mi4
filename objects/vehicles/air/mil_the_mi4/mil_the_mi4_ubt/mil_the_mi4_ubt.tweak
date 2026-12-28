@@ -21,7 +21,7 @@ rem ---EndComp ---
 rem ---BeginComp:DefaultAmmoComp ---
 ObjectTemplate.createComponent DefaultAmmoComp
 ObjectTemplate.ammo.ammoType 1
-ObjectTemplate.ammo.nrOfMags 3
+ObjectTemplate.ammo.nrOfMags 2
 ObjectTemplate.ammo.magSize 150
 ObjectTemplate.ammo.reloadTime 4
 ObjectTemplate.ammo.autoReload 1
