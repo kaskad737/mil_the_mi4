@@ -108,6 +108,16 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 - The hull uses 3 materials on LOD0 and LOD1, and 1 from LOD2 on.
 - Seats: 13 on the transport (2 pilots, gunner, 10 passengers), 3 on the CAS versions.
 
+## Wireframes
+Every triangle of the finished files, hidden lines removed. `python3 mil_the_mi4/tools/wire.py` draws them to `preview/wireframe`.
+
+| | |
+|---|---|
+| ![General view](preview/wireframe/1_general.png) General view | ![Front](preview/wireframe/3_front.png) Front |
+| ![Left](preview/wireframe/2_left.png) Left | ![Right](preview/wireframe/5_right.png) Right |
+| ![Pilot's seat](preview/wireframe/6_cockpit_pilot.png) Cockpit from the pilot's seat | ![Co-pilot's seat](preview/wireframe/7_cockpit_copilot.png) Cockpit from the co-pilot's seat |
+| ![Instrument panel](preview/wireframe/8_cockpit_panel.png) Instrument panel | ![Top](preview/wireframe/4_top.png) Top |
+
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
