@@ -49,4 +49,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v${{ steps.version.outputs.num }}"
-          gh release create "$TAG" "name-${TAG}.zip" --title "$TAG" --generate-notes
+          gh release create "$VER" "$VEHICLE-v${VER}.zip" "${VEHICLE}-v${VER}_client.zip" "${VEHICLE}-v${VER}_server.zip" --title "v$VER" --generate-notes
