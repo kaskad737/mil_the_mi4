@@ -1,6 +1,6 @@
 # mil_the_mi4: militia Mi-4 for Project Reality
 
-Transport helicopter: 2 pilots, a gunner in the belly gondola with a 12.7 mm machine gun, and 10 passengers. The door on the left is open and has no gun. It carries **only the light supply crate** (`helilight` group, like the UH-1). There is no large crate as on the Mi-8.
+Transport helicopter: 2 pilots, a gunner in the belly gondola with a 7.62 mm PKT machine gun, and 10 passengers. The door on the left is open and has no gun. It carries **only the light supply crate** (`helilight` group, like the UH-1). There is no large crate as on the Mi-8.
 
 The crate comes from the shared PR device `supply_drop_helilight_gb`. A militia version, `supply_drop_helilight_mil`, is in `objects/weapons`, but the release archives pack only `vehicles/air/mil_the_mi4`, so the helicopter does not use it yet.
 
@@ -160,7 +160,7 @@ Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `che
 Piston engine sounds (A-1H, as on the H-34), boarding animations, effects and the H-34 interface icon, since PR has no Mi-4 icon. They are referenced, not included.
 
 ## Gondola gun
-Every Mi-4 has it, as the real one had the 12.7 mm A-12.7. The sounds, the textures and the model, apart from the place of its sight, are those of the stock Berezin UBT (`berezin_ubt`), which no PR vehicle used. `mil_the_mi4_ubt` sets it up: the 12.7 mm round of the Mi-24 (`ahe_50cal_g3`), recoil and spread of the Kord, boxes of 150 rounds. The transport has one box in the gun and one spare; the CAS versions have two spare, through their own copy of the setup, `mil_ahe_mi4_ubt`.
+Every Mi-4 has it. It fires as the 7.62 mm PKT of the PR vehicles; the real Mi-4 had the 12.7 mm A-12.7 there. The textures and the model, apart from the place of its sight, are those of the stock Berezin UBT (`berezin_ubt`), which no PR vehicle used. `mil_the_mi4_ubt` sets it up: the round (`762_54_g3`, 855 m/s), recoil, spread, overheating, 900 rounds per minute, boxes of 250 rounds and sounds of the PKT on the T-72 and BTR. The transport has one box in the gun and one spare; the CAS versions have two spare, through their own copy of the setup, `mil_ahe_mi4_ubt`.
 - It turns 30° to each side, 4° up and 50° down (the real mount: 30° and 55°). The gunner's eye swings around the pivot 40 cm behind it and must stay inside the gondola, because the game does not draw faces seen from behind. `tools/ubt_check.py` measures this, checks that the gun stays inside the walls and never hits the helicopter, and draws the gunner's view to `preview/ubt`.
 - The gondola follows photos of the Mi-4A in the Vantaa museum and of the Mi-4AV: glass only in front (a wide flat pane and two narrow ones swept back) and solid riveted sides. Under the glass there is an open gun port. Size is scaled from the distance between the nose legs on front photos.
 - The gun stands on a small tripod, bolted to the ledge of the port. The tripod is a fixed part of the hull and the gun turns above it.
