@@ -109,8 +109,8 @@ def tweak(ref):
     return "\n".join(re.sub(r"\n{2,}", "\n", x.rstrip()) + "\n" for x in out)
 
 
-GUN, UBT = N + "_ubt", M.UBT; SET = -.08; BORE = (.003, .100)           # stock gun: height and side of the barrel in its own axes; the pivot sits on the barrel line; SET moves the gun back so that the belt stays behind the glass
-RING, BACK = (-.088, .172), -.46                                  # its ring sight, and the eye behind it
+GUN, UBT = N + "_ubt", M.UBT; SET = -.12; BORE = (.003, .100)           # stock gun: height and side of the barrel in its own axes; the pivot sits on the barrel line; SET moves the gun back so that the belt stays behind the glass
+RING, BACK = (-.0765, .1614), -.46                                # centre of the reticle on its sight glass (measured from the texture: work/reticle.py), and the eye exactly behind it
 YAW, PITCH = 30, (-4, 55)                                         # limits of the mount
 
 

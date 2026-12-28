@@ -367,7 +367,7 @@ def ears(m, lv):
 # Gondola, from photos of the Mi-4A at Vantaa and of the Mi-4AV: glass only in front (a wide flat pane and two narrow ones swept back), a riveted tub below it,
 # the gun looks out of a recess in the tub, under the glass. Sides are solid. Scale from the front photos: distance between the nose legs
 GW, GB, GF, GS, GX, SILL, EMB = .395, -1.465, 2.235, 2.02, .24, -1.205, .165          # half width, bottom, front, start of the corner panes, half width of the middle pane, lower edge of the glass, half width of the recess
-UBT = A(0, -1.24, 2.19)                     # pivot of the gondola machine gun, in the recess
+UBT = A(0, -1.205, 2.23)                    # pivot of the gondola machine gun: the barrel lies at the sill, so that the sight, only 6 cm above it, looks over the sill
 
 
 def away(m, c):
@@ -390,16 +390,18 @@ def gondola(m, lv):
         grid(m, [[(x, y, z) for x in (-EMB, EMB)] for y, z in zip(ys, zb)], "gemb", (.27, .33), crease=30); away(m, ref)
         for s in (-1, 1): grid(m, [[(s * EMB, y, a), (s * EMB, y, b)] for y, a, b in zip(ys, zf, zb)], "gcheek", (.27, .14), crease=30); away(m, (s, -1.3, 2.15))
         poly(m, [(-EMB, SILL, zf[0]), (EMB, SILL, zf[0]), (EMB, SILL, zb[0]), (-EMB, SILL, zb[0])], "glid", (0, -1, 0))
-        lathe(m, [(-.01, .100), (.030, .096), (.052, .072), (.064, .040), (.066, 0)], 12, "canv", (0, 0, 1), (0, -1.268, 2.090), mat="canv", crease=80)
+        poly(m, [(-.105, SILL + .003, 2.08), (.105, SILL + .003, 2.08), (.105, SILL + .003, GF), (-.105, SILL + .003, GF)], "canv2", (0, 1, 0), mat="canv")          # canvas over the slot of the barrel; nothing may stand above the sill here, it would hide the target
+        lathe(m, [(-.01, .100), (.030, .096), (.052, .072), (.064, .040), (.066, 0)], 12, "canv", (0, 0, 1), (0, -1.312, 2.090), mat="canv", crease=80)
         # glazing: real glass, frame of riveted strips
-        T_ = -.845; mid = [A(-GX, SILL, GF), A(GX, SILL, GF), A(GX, T_, GF), A(-GX, T_, GF)]; fan(m, mid, sum(mid) / 4, (0, 0, 1)); fr = dict(mat="skin", dens=.7, cap=True)
+        T_ = -.845; mid = [A(x, y, GF) for x, y in ((-GX, SILL), (-.060, SILL), (-.045, -1.172), (.045, -1.172), (.060, SILL), (GX, SILL), (GX, T_), (-GX, T_))]; fan(m, mid, A(0, (SILL + T_) / 2, GF), (0, 0, 1)); fr = dict(mat="skin", dens=.7, cap=True)
         for s in (-1, 1):
             a, b = q3(s); q = [up(a, SILL), up(b, SILL), up(b, T_), up(a, T_)]; fan(m, q, sum(q) / 4, (s * .8, 0, .6))
             th = np.degrees(np.arctan2(.811, s * .585)); w = np.hypot(GW - GX, GF - GS); R = rot("y", th)          # flat strips, not tubes
             box(m, (a[0], (SILL + T_) / 2, GF - .002), (.040, SILL - T_ if SILL > T_ else T_ - SILL, .018), "gpost", mat="skin"); box(m, (b[0] - s * .004, (SILL + T_) / 2, GS + .006), (.018, T_ - SILL, .036), "gpost", mat="skin")
-            for y, h_ in ((-1.200, .034), (-.874, .030)): box(m, (a + b) / 2 + A(0, y, 0), (w, h_, .016), "gsill", mat="skin", R=R)
+            for y, h_ in ((-1.216, .026), (-.874, .030)): box(m, (a + b) / 2 + A(0, y, 0), (w, h_, .016), "gsill", mat="skin", R=R)
             tube(m, [(s * .262, -.905, 2.248), (s * .33, -.935, 2.262), (s * .40, -.915, 2.20), (s * .415, -.850, 2.16)], .009, 5, "gpipe", **fr)
-        for y, h_ in ((-1.200, .034), (-.874, .030)): box(m, (0, y, GF), (2 * GX, h_, .018), "gsillf", mat="skin")
+        box(m, (0, -.874, GF), (2 * GX, .030, .018), "gsillf", mat="skin")
+        for s in (-1, 1): box(m, (s * (GX + .11) / 2, -1.216, GF), (GX - .11, .026, .018), "gsillm", mat="skin")
         # what is seen through the glass
         i_ = dict(sheet="int", mat="metalint", dens=.6); x, z0 = GW - .008, 1.02
         f = GB + .035; b_ = x - .025; bs = b_ + .025 * (SILL - f) / (-.80 - f)          # the floor lies above the rounded corners of the tub
@@ -418,7 +420,7 @@ def gondola(m, lv):
     for z, b, w in st:
         c = min(.07, (-.72 - b) / 3); G.append([(-w, -.72, z), (-w, b + c, z), (-w + c, b, z), (w - c, b, z), (w, b + c, z), (w, -.72, z)] if lv < 2 else [(-w, -.72, z), (-w, b, z), (w, b, z), (w, -.72, z)])
     grid(m, G, "gond", (2.6, 2.1), s=[0, .17, .30, .84, 1], t=[0, .30, .34, .66, .70, 1] if lv < 2 else [0, .32, .68, 1], crease=30); away(m, ref)
-    if lv == 1: lathe(m, [(-.01, .10), (.05, .07), (.066, 0)], 6, "canv", (0, 0, 1), (0, -1.268, GF), mat="canv", crease=80)
+    if lv == 1: lathe(m, [(-.01, .10), (.05, .07), (.066, 0)], 6, "canv", (0, 0, 1), (0, -1.256, GF), mat="canv", crease=80)
     k = GX - .012; poly(m, [(-k, SILL, GF + .006), (k, SILL, GF + .006), (k, -.87, GF + .006), (-k, -.87, GF + .006)], "gwin", (0, 0, 1), mat="glassdark", dens=.5)
     if lv < 3:
         for s in (-1, 1): a, b = q3(s); d = b - a; o = A(s * .81, 0, .585) * .006; a, b = a + d * .06 + o, b - d * .06 + o; poly(m, [up(a, SILL), up(b, SILL), up(b, -.86), up(a, -.87)], "gwin2", (s, 0, 1), mat="glassdark", dens=.5)
@@ -459,11 +461,16 @@ def gear(m, lv, wheels=True, merged=False):
             lathe(m, pr, ws if p < 3 else max(6, ws - 2), "wheel" if lv < 2 else "wheelfar", (1, 0, 0), c if merged else (0, 0, 0), mat="wheel", part=0 if merged else p, dens=1.3)
 
 
-def handle(m, s, y, z, L=.40):
+# Handrails (y, z, length) from photos of No. 03, No. 60, Vantaa, Khodynka and Nizhneudinsk. The two sides differ: the crew climbs in on the left (step, low rail, rail under the gutter),
+# both sides have the rail over the second porthole, and the right one has one more behind the strut, where the left side has the door.
+HANDLES = {-1: ((-.13, 1.57, .40), (.74, 1.25, .38), (.69, -.24, .46)), 1: ((.69, -.24, .46), (.68, -1.30, .32))}
+
+
+def handle(m, s, y, z, L, k):
     """Handrail: two cast brackets and a round bar standing off the skin."""
     x = hull_x(y, z)
-    for q in (-L / 2, L / 2): e = hull_x(y, z + q); box(m, (s * (e + .032), y, z + q), (.084, .045, .034), "hbr", mat="skin", dens=.7); box(m, (s * (e + .004), y - .02, z + q), (.014, .12, .055), "hbp", mat="skin", dens=.7)
-    tube(m, [(s * (hull_x(y, z + q) + .060), y + .006, z + q) for q in (-L / 2 - .03, L / 2 + .03)], .013, 7, "hrail", cap=True)
+    for q in (-L / 2, L / 2): e = hull_x(y, z + q); box(m, (s * (e + .032), y, z + q), (.084, .045, .034), "hbr" + k, mat="skin", dens=.7); box(m, (s * (e + .004), y - .02, z + q), (.014, .12, .055), "hbp" + k, mat="skin", dens=.7)
+    tube(m, [(s * (hull_x(y, z + q) + .060), y + .006, z + q) for q in (-L / 2 - .03, L / 2 + .03)], .013, 7, "hrail" + k, cap=True)
 
 
 NOSEG = ((.040, .108, .178, .248, .318), (.13, .13, .13, .135, .15), (.665, .660, .640, .605, .550))      # nose grille, one half: x of the ribs, bottom, top
@@ -520,7 +527,7 @@ def bits(m, lv):
             lathe(m, [(-.02, r * 1.10), (e, r * 1.07), (e + .003, r * .97), (e - .006, r * .93)], k, "lring", tuple(d), o, mat="skin", dens=.8); lathe(m, [(e - .008, r * .95), (e - .006, r * .5), (e - .005, 0)], k, "landl" if i == 0 else "lands", tuple(d), o, mat="landl" if i == 0 else "landl2", dens=3.)
             if i == 0: w = m.g[-1][0][:k]; fan(m, w + d * .004, o + d * (e + .022), d)
         for s in (-1, 1):
-            for y, z in ((.70, .98), (.68, -.10), (.02, 1.30)): handle(m, s, y, z)
+            for i, (y, z, l_) in enumerate(HANDLES[s]): handle(m, s, y, z, l_, "LR"[s > 0] + str(i))          # own place on the texture for each: the paint must match the skin behind it
             L = [(s * (hull_x(.915, z) + .010), .915, z) for z in np.linspace(1.70, .20, 5)]; tube(m, L, .017, 5, "ledge", mat="skin", dens=.7, cap=True); box(m, (s * (hull_x(.90, .19) + .004), .90, .18), (.03, .10, .09), "ledgep", mat="skin")      # rain gutter under the cockpit door
             V = vent(s); O = np.array([on_hull(s)(*p)[0] for p in V]); B = O * A(1, 1, 1) - A(s * .20, 0, 0); c_ = lambda P: np.concatenate([P, P[:1]])          # vent opening: frame, duct, flap
             rm = np.array([[p[0] + s * .012, *(p[1:] + norm(p[1:] - O[:, 1:].mean(0)) * .022)] for p in O]); grid(m, [c_(rm - A(s * .02, 0, 0)), c_(rm), c_(O + A(s * .006, 0, 0))], "ventr", (.05, 1.4), mat="skin", dens=.7, flip=s > 0, crease=40)
@@ -535,7 +542,7 @@ def bits(m, lv):
         box(m, (0, .15, -10.75), (.10, .03, .16), "skidp")
         for z, h in ((-5.2, .16), (-7.6, .16), (-9.2, .42)): box(m, (0, 1.24 - .31 * (1 if z > -6 else .78) - h / 2 + .13, z), (.02, h, .05), "ant")
         tube(m, [(0, 1.60, -4.0), (0, 2.0, -4.18)], .014, 4, "mast"); tube(m, [(0, 1.985, -4.17), (0, 2.03, -1.0 + .4)], .005, 3, "wire")
-        for s in (-1, 1):      # tubular step, the same on both sides; stays behind z 1.70, the nose gear brace ends at z 1.80
+        for s in (-1,):      # tubular step, on the left only (none on the right in any photo); stays behind z 1.70, the nose gear brace ends at z 1.80
             hp = lambda y, z: (s * (hull_x(y, z) - .01), y, z); q = lambda y, z: (s * .90, y, z); tube(m, [hp(-.70, 1.66), q(-1.33, 1.68)], .013, 6, "stepr", cap=True); tube(m, [q(-1.33, 1.70), q(-1.33, 1.42)], .015, 6, "stepb", cap=True); tube(m, [q(-1.33, 1.43), hp(-.70, 1.44)], .013, 6, "stepr", cap=True)
             tube(m, [q(-1.33, 1.43), q(-1.20, 1.13), q(-1.08, 1.12), q(-1.06, 1.44)], .011, 5, "stepl", cap=True); tube(m, [q(-1.06, 1.435), hp(-.72, 1.36)], .011, 5, "stepl2", cap=True)
         for y in (.36, -.38): box(m, (-hull_x(y, DOOR[1]) - .012, y, DOOR[1] - .075), (.035, .055, .12), "dhinge", mat="skin")          # the real door is hinged at its rear edge and has no rail

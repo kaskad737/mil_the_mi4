@@ -46,6 +46,25 @@ def inside():
     return worst
 
 
+def reticle():
+    """Degrees between the bore and the line from the eye through the centre of the reticle (its place in the texture of the sight glass, the face turned to the gunner)."""
+    _, P, _, uv = GUN[0][1]; c = np.array([.6396, .3118]); O = []
+    for p, q in zip(P, uv.reshape(-1, 3, 2)):
+        w = np.linalg.lstsq(np.stack([q[1] - q[0], q[2] - q[0]], 1), c - q[0], rcond=None)[0]; o = p[0] + w[0] * (p[1] - p[0]) + w[1] * (p[2] - p[0])
+        if w.min() > -.001 and w.sum() < 1.001 and np.cross(p[1] - p[0], p[2] - p[0])[2] < 0: O.append(o)
+    d = O[0] - np.array([*conf.RING, conf.BACK]); return np.degrees(np.arctan2(d[:2], d[2])).round(2)
+
+
+def below(a):
+    """How many degrees under the aiming point the gunner still sees past his own machine."""
+    y, p = a; T = np.concatenate([q[1] for q in PV.soup(CC.SC[0], 1, 0, CC.OFF) if q[0] != "glass"]); T = T[(T[..., 1].min(1) < -.6) & (T[..., 2].max(1) > 1)]; r = R(y, p); o = U + r @ EYE; n = -.5; F = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    for g in np.arange(0, 8.1, .5):
+        f = r @ [0, -np.sin(np.radians(g)), np.cos(np.radians(g))]
+        if hit(T[F @ f < 0], o, f) < 5: break          # the game does not draw faces seen from behind
+        n = g
+    return y, p, float(n)
+
+
 def shot(a):
     n, k, y, p, eye, at, w, h, kw = a; s = ([q for q in CC.whole(k) if q[0] != "ubt"] if k else PV.soup(CC.SC[0], 1, 0, CC.OFF) + PV.soup(CC.SC[1], 0, 0, at=M.HUB)) + gun(y, p)
     if eye is None: r = R(y, p); eye = U + r @ EYE; at = eye + r @ [0, 0, 1]
@@ -54,11 +73,13 @@ def shot(a):
 
 g = dict(fov=63)
 J = [("1_side", None, 0, 0, (-3.2, -.9, 4.6), (-.1, -.95, 1.7), 800, 480, {}), ("2_low", None, 25, 30, (1.6, -1.6, 4.6), (0, -.95, 1.9), 800, 480, {}), ("3_front", None, -20, 15, (-1.1, -1.0, 4.2), (0, -.95, 1.9), 800, 480, {}), ("4_all", None, 0, 10, (-7.5, .6, 8.5), (0, .2, -.6), 800, 480, dict(fov=40)),
-     ("5_eye0", None, 0, 0, None, None, 800, 480, g), ("6_eyedown", None, -20, 25, None, None, 800, 480, g), ("7_eyeright", None, 30, 5, None, None, 800, 480, g), ("8_eye9m14", cas.MX, 0, -4, None, None, 800, 480, g)]
+     ("5_eye0", None, 0, 0, None, None, 800, 480, g), ("6_eyedown", None, 0, 45, None, None, 800, 480, g), ("7_eyeright", None, 30, 5, None, None, 800, 480, g), ("8_eye9m14", cas.MX, 0, -4, None, None, 800, 480, g)]
 
 if __name__ == "__main__":
     setup(); bad = []; w = inside(); print("пулемёт выходит за стенки гондолы, м:", w); bad += ["стенки"] if w[0] > .02 else []; D = cas.ROOT / "mil_the_mi4/preview/ubt"; D.mkdir(parents=True, exist_ok=True)
     Q = [(k, y, p) for k in (None, cas.MX) for y in range(-Y0, Y0 + 1, 5) for p in [P0] + list(range(0, P1 + 1, 5))] + [(cas.AF, y, p) for y in (-Y0, 0, Y0) for p in (P0, 0, 25, P1)]
+    e = reticle(); print("центр сетки от линии огня, градусы вправо/вверх:", e); bad += ["прицел сбит"] if abs(e).max() > .1 else []
     with ProcessPoolExecutor(6) as ex:
+        V = list(ex.map(below, [(y, p) for y in (-Y0, -15, 0, 15, Y0) for p in (P0, 0, 15, 30, 45, P1)])); lo = min(v[2] for v in V); print("обзор ниже перекрестия, градусы: прямо", next(v[2] for v in V if v[:2] == (0, 0)), "худший", min(V, key=lambda v: v[2])); bad += ["прицел закрыт стенкой"] if lo < 1 else []
         F = ex.map(fire, Q, chunksize=8); I = ex.map(shot, J); own = [(k, y, p, round(float(d), 2)) for k, y, p, d in F if d < 50]; print("направлений", len(Q), "попадает в себя:", len(own), own[:30]); im = [i for _, i in I]
     im = [np.asarray(i).clip(0, 255).astype(np.uint8) for i in im]; Image.fromarray(np.concatenate([np.concatenate(im[i:i + 2], 1) for i in range(0, 8, 2)])).save(D / "ubt.png"); print("ИТОГ УБТ:", bad + (["стреляет в себя"] if own else []) or "чисто")

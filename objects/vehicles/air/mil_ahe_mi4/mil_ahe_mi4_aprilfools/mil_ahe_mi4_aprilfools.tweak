@@ -98,7 +98,7 @@ ObjectTemplate.setPosition 0/0.3/2.9
 ObjectTemplate.addTemplate mil_ahe_mi4_aprilfools_Copilot
 ObjectTemplate.setPosition 0.47/0.97/1.18
 ObjectTemplate.addTemplate mil_ahe_mi4_aprilfools_Gunner
-ObjectTemplate.setPosition 0/-1.24/2.19
+ObjectTemplate.setPosition 0/-1.205/2.23
 ObjectTemplate.addTemplate mil_the_mi4_Rotorhead1
 ObjectTemplate.setPosition 0/-40/0
 ObjectTemplate.addTemplate mil_the_mi4_WingL
@@ -369,8 +369,8 @@ ObjectTemplate.setPosition 0/0/0
 ObjectTemplate.addTemplate S_mil_ahe_mi4_aprilfools_Gunner_Ambient
 ObjectTemplate.addTemplate S_mil_ahe_mi4_aprilfools_Gunner_AmbientDamaged
 rem -------------------------------------
-ObjectTemplate.setSoldierExitLocation 1.95/0.44/0.81 45/0/0
-ObjectTemplate.altSoldierExitPosition -1.95/0.44/0.81
+ObjectTemplate.setSoldierExitLocation 1.95/0.405/0.77 45/0/0
+ObjectTemplate.altSoldierExitPosition -1.95/0.405/0.77
 ObjectTemplate.dontClearTeamOnExit 1
 ObjectTemplate.seatInformation mil_ahe_mi4_aprilfools_Gunner 0/0/0 0/0/0
 ObjectTemplate.toggleWeapon 1
@@ -433,12 +433,12 @@ ObjectTemplate.hasCollisionPhysics 0
 rem -------------------------------------
 ObjectTemplate.addTemplate S_mil_ahe_mi4_aprilfools_Gunner_Gunmount_RotationRpm
 ObjectTemplate.addTemplate mil_the_mi4_ubt
-ObjectTemplate.setPosition 0.003/-0.1/-0.08
+ObjectTemplate.setPosition 0.003/-0.1/-0.12
 ObjectTemplate.addTemplate gpmg_zoomgun
 ObjectTemplate.addTemplate gpmg_camera_geom1_lod0
-ObjectTemplate.setPosition -0.085/0.072/-0.54
+ObjectTemplate.setPosition -0.0735/0.0614/-0.58
 ObjectTemplate.addTemplate gpmg_camera_geom1_lod0_Zoom
-ObjectTemplate.setPosition -0.085/0.072/-0.54
+ObjectTemplate.setPosition -0.0735/0.0614/-0.58
 rem -------------------------------------
 ObjectTemplate.setMinRotation 0/-4/0
 ObjectTemplate.setMaxRotation 0/55/0

@@ -120,8 +120,8 @@ def rim(a, a0, a1, b, b0, b1, w=.008):
 
 MAINLEG = ("foot", "oleo", "varm", "axle", "brkt", "brkt2"); NOSELEG = ("nleg", "nleg2", "nbr", "fork", "naxle", "ncol", "nleg_cap", "nbr_cap", "fork_cap", "naxle_cap", "pitot", "pitot_cap"); GEAR = MAINLEG + NOSELEG + ("collar",)
 
-GOND = ("gond", "gtub", "gbot", "gemb", "gcheek", "glid", "gpost", "gsill", "gsillf", "gpipe", "gpipe_cap", "gant")
-HATCH = ((-1, 1.30, 1.70, -.10, .10), (-1, -.75, -.42, -.10, .22), (-1, 1.02, 1.36, .52, .80), (1, 1.05, 1.45, -.30, .02), (1, -.98, -.62, -.36, -.05), (1, -2.62, -2.34, .12, .40), (-1, -2.60, -2.34, .10, .36))      # hatches: side, z, z, y, y
+GOND = ("gond", "gtub", "gbot", "gemb", "gcheek", "glid", "gpost", "gsill", "gsillf", "gsillm", "gpipe", "gpipe_cap", "gant")
+HATCH = ((-1, 1.36, 1.60, -.63, -.46), (-1, -.44, -.08, -.34, -.08), (-1, 1.14, 1.34, .24, .43), (1, 1.05, 1.45, -.30, .02), (1, -.98, -.62, -.36, -.05), (1, -2.58, -2.36, .12, .40), (-1, -2.58, -2.36, .10, .36))      # hatches: side, z, z, y, y
 
 
 def leftside(P, N):
@@ -132,7 +132,7 @@ def leftside(P, N):
     for py, pz, ry, rz, tilt, sg in SPOTS[-1]:
         u, v = z - pz - (y - py) * tilt, y - py; g = (1 - np.hypot(u / rz, v / ry)) * min(ry, rz); d = np.maximum(d, g) if sg > 0 else np.minimum(d, -g)
     kb = sm(-.032, .032, d + broken(Q) * .62)[:, None]; c = GREEN * (1 - kb) + BROWN * kb; c = c * (1 + (big[:, None] - .5) * .22); c *= (1 + .16 * np.clip(N[:, 1], -.3, 1) + .2 * (fine - .5))[:, None]
-    st = n3.fbm(P * [3.2, .55, 3.2], 3.2, 3); c *= (1 - .22 * sm(.55, .74, st))[:, None]; mud = np.clip(sm(.15, -.95, y) * (.20 + .8 * (fine - .4)), 0, 1)[:, None]; return c * (1 - .55 * mud) + A(86, 74, 55) * .55 * mud
+    mud = np.clip(sm(.15, -.95, y) * (.20 + .8 * (fine - .4)), 0, 1)[:, None]; return c * (1 - .12 * mud) + A(86, 74, 55) * .12 * mud
 
 
 def exterior(charts, meshes, tris, W, H):
@@ -190,7 +190,7 @@ def exterior(charts, meshes, tris, W, H):
     for s, a0, a1, b0, b1 in HATCH:
         seams += rim(z, a0, a1, y, b0, b1) * (side & (L if s < 0 else Rr))
     vents = np.zeros(len(P))
-    for s, a, b in ((L, 1.14, .36), (Rr, .30, -.55), (L, 1.02, -.62), (Rr, 1.10, -.40)): vents += box2(z, a, a + .16, y, b, b + .12) * (side & s)
+    for s, a, b in ((Rr, .30, -.62), (L, 1.06, -.62), (Rr, 1.10, -.62)): vents += box2(z, a, a + .16, y, b, b + .12) * (side & s)
     # cowling: slots on the nose, mesh windows on top
     fr = body & (z > 3.42) & (y > .10)
     X_, B_, T_ = M.NOSEG; sx = sum(sm(a + .008, a + .016, ax) * (1 - sm(b - .016, b - .008, ax)) for a, b in zip(X_, X_[1:])); slot = fr * sx * sm(B_[0], B_[0] + .02, y) * (1 - sm(-.02, 0, y - np.interp(ax, X_, T_)))
@@ -226,10 +226,7 @@ def exterior(charts, meshes, tris, W, H):
     c *= (1 - .55 * sum(line(z, q - .004, .007) for q in np.linspace(pz1 - .004, pz0 + .004, 7)[1:]) * box2(z, pz0 - .01, pz1, y, py0, py1) * lid)[:, None]          # shadow under the louvre step
     # fading, streaks, dirt, soot
     c *= (1 + .16 * np.clip(N[:, 1], -.3, 1) + .05 * (fine - .5) * 4 + grain * .012)[:, None]
-    st = n3.fbm(P * [3.2, .55, 3.2], 3.2, 3); drip = sm(.55, .74, st) * (N[:, 1] < .6) * skin; c *= (1 - .22 * drip)[:, None]
-    low = sm(.15, -.95, y) * (hull | np.isin(nm, GOND)); mud = np.clip(low * (.20 + .8 * (fine - .4)), 0, 1)[:, None]; c = c * (1 - .55 * mud) + A(86, 74, 55) * .55 * mud
-    soot = np.clip(sm(3.0, 2.4, z) * sm(-3.6, 1.2, z) * sm(-.05, -.75, y) * (.5 + n1.fbm(P * [1, 1, .25], 3, 3)) * (ax > .25), 0, 1) * (body | np.isin(nm, GOND)); c *= (1 - .45 * soot)[:, None]
-    oil = sm(.52, .75, n2.fbm(P * [4, 4, .35], 2.6, 3)) * body * (z > 1.6) * (z < 2.95); c *= (1 - .34 * oil)[:, None]
+    low = sm(.15, -.95, y) * (hull | np.isin(nm, GOND)); mud = np.clip(low * (.20 + .8 * (fine - .4)), 0, 1)[:, None]; c = c * (1 - .12 * mud) + A(86, 74, 55) * .12 * mud          # clean machine: no streaks, oil or soot (user, version 19)
     chip = (n3.fbm(P, 22, 2) > .80) * (np.clip(seams * 1.0, 0, 1) > .12) * skin; chip |= (n3.fbm(P, 24, 2) > .90) & skin; c[chip] = c[chip] * .35 + A(128, 126, 118) * .65; gl[chip] = 95
     c *= (1 - .40 * rlo)[:, None]; c = c + (A(196, 200, 184) - c) * (.32 * rhi)[:, None]
     rr_ = np.random.default_rng(5).random(len(RC) + 1); bare = (rr_[rid] < .04) & (rid >= 0); c[bare] = c[bare] * .35 + A(158, 157, 148) * .65; gl[bare] = 95          # some rivet heads worn to bare metal
@@ -250,6 +247,7 @@ def exterior(charts, meshes, tris, W, H):
     def put(name, v, g, var=.25):
         q = mat == name; col[q] = np.asarray(v) * (1 + (fine[q, None] - .5) * var * 2 + grain[q, None] * .015); gl[q] = g
     q = mat == "metal"; col[q] = c[q] * .85 + A(92, 92, 80) * .15 * (1 + (fine[q, None] - .5) * .5); gl[q] = 60
+    st = n3.fbm(P * [3.2, .55, 3.2], 3.2, 3)          # worn blades only
     rot = {g[3].split("@")[0] for g_, off in meshes if not off for g in g_.g}; q &= np.array([n in rot and n not in ("ttip", "bladeroot") for n in names])[k]; col[q] = A(158, 162, 160) * (1 + (fine[q, None] - .5) * .5) * (1 - .35 * sm(.5, .72, st[q]))[:, None]; gl[q] = 70          # grey hub
     q = nm == "ttip"; col[q] = A(150, 36, 30)
     put("chrome", (150, 152, 150), 210, .15); put("exhaust", (36, 34, 32), 25, .7); put("dark", (14, 14, 13), 5); put("black", (26, 26, 25), 30); put("glassdark", (34, 40, 43), 200, .1); put("glassfar", (46, 50, 47), 150, .1)
