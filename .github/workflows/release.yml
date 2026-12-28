@@ -52,4 +52,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$VER" "$VEHICLE-${VER}.zip" "${VEHICLE}-${VER}_client.zip" "${VEHICLE}-${VER}_server.zip" --title "v$VER" --generate-notes
+          gh release create "$VER" "$VEHICLE-${VER}.zip" "${VEHICLE}-${VER}_client.zip" "${VEHICLE}-${VER}_server.zip" --title "$VER" --generate-notes
