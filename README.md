@@ -9,9 +9,8 @@ Transport helicopter: 2 pilots, a gunner at the left door (PKM) and 10 passenger
 ## Contents
 | Path | What |
 |---|---|
-| `mil_the_mi4_server.zip` | `.con`, `.tweak`, `.collisionmesh` |
-| `mil_the_mi4_client.zip` | `.bundledmesh`, `.dds` |
-| `objects/` | the same files unpacked, for editing |
+| `objects/` | the game files: helicopter and light supply drop |
+| `.github/workflows/` | release workflow that packs `objects/` into archives |
 | `preview/` | pictures drawn from the finished files, outside the game |
 | `tools/` | model source code, build and checks |
 | `.claude/skills/` | `pr-models` and `pr-textures` skills for Claude Code |
@@ -20,7 +19,13 @@ Transport helicopter: 2 pilots, a gunner at the left door (PKM) and 10 passenger
 Leave your working game folder alone: changed mod files may keep you off regular servers.
 
 1. Copy the game to a separate folder.
-2. Put both archives into `mods/pr/content/` of the copy.
+2. Built archives are not stored in the repository. Pack them from `objects/`:
+   ```
+   cd objects
+   find . -type f \( -name '*.con' -o -name '*.tweak' -o -name '*.collisionmesh' \) | zip ../mil_the_mi4_server.zip -@
+   find . -type f \( -name '*.bundledmesh' -o -name '*.dds' \) | zip ../mil_the_mi4_client.zip -@
+   ```
+   Put both into `mods/pr/content/` of the copy.
 3. Add this as a separate last line of `mods/pr/serverarchives.con`:
    `fileManager.mountArchive content/mil_the_mi4_server.zip Objects`
 4. Add this as a separate last line of `mods/pr/clientarchives.con`:
