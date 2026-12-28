@@ -25,7 +25,7 @@ Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types
 | ![9M14](preview/nva/9m14.jpg) | ![Mixed](preview/nva/mixed.jpg) |
 | **`nva_ahe_mi4_9m14`**: 4 Malyutka missiles | **`nva_ahe_mi4_mixed`**: 2 rocket pods and 2 Malyutkas |
 
-**Status (28 December 2026):** the militia helicopters load in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game. New in it: one rack for the CAS versions with hinged fittings, the detailed missile sight in the cockpit, portholes without rifle shutters, the gondola gun's zeroed sight, and all Vietnamese versions. Missile guidance, the April Fools version, landing on the new shock absorbers, cargo and wreck are not confirmed in game either.
+**Status (29 December 2026):** the helicopters load in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game. New in it: the gap at the windshield frame is closed, each rocket pod hangs on two hooks, and the Vietnamese versions are dark green all over. Missile guidance, the April Fools version, landing on the new shock absorbers, cargo and wreck are not confirmed in game either.
 
 ## Contents
 | Path | What |
@@ -33,7 +33,7 @@ Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types
 | `objects/` | the game files: transport, CAS versions, gondola gun; `mil_` is the militia, `nva_` Vietnam |
 | `menu/` | HUD files, packed by `tools/hud.py` |
 | `.github/workflows/` | release workflow that packs `objects/` into archives |
-| `preview/` | pictures drawn from the finished files, outside the game |
+| `preview/` | pictures drawn from the finished files, outside the game; wireframes in `preview/wireframe` |
 | `tools/` | model source code, build and checks |
 | `.claude/skills/` | `pr-models` and `pr-textures` skills for Claude Code |
 
@@ -162,7 +162,7 @@ Requirements:
 
 These folders sit next to `mil_the_mi4`, not inside it. The game path is set at the top of `build.py`, `check.py`, `preview.py` and `install_test.py`: replace it with yours.
 
-From the folder that contains `mil_the_mi4` (1–2 minutes, up to 4 when the UV layout is recalculated):
+From the folder that contains `mil_the_mi4` (about 5 minutes):
 ```
 bash mil_the_mi4/tools/all.sh
 ```

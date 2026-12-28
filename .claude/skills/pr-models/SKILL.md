@@ -18,7 +18,7 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 3. **Shape**: smooth body sections, then openings, glass, landing gear, small parts, cabin, wreck.
 4. **LODs, UV, textures, collision.**
 5. **`.con` and `.tweak`** from the reference vehicle, physics.
-6. **Build and check**: `bash mil_the_mi4/tools/all.sh` (1–2 minutes; checks run in parallel).
+6. **Build and check**: `bash mil_the_mi4/tools/all.sh` (about 5 minutes; checks run in parallel).
 7. **Look at the pictures** next to the photos, from outside and from every seat, including backward and down. Automatic checks miss what is ugly or wrong.
 8. **Test in game**, collect remarks, fix, back to step 6.
 
@@ -86,6 +86,7 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 - Stock PR has at most 32 barrels on one weapon and a magazine of at most 1000. More than that is untested: say so.
 - **Racks are carried by the structure.** Find how the real one is attached on enlarged photos BEFORE modelling: which points of the hull, how many tubes, what they pass in front of. Mi-4AV: two beams on pads and two thick tubes in a V from one bracket between the portholes, above them. Stock Sokol and Mi-8AMTSh also go to brackets above the windows. A tube may pass in front of a window with a gap, but never end on glass, a rim or a door.
 - All versions use the same height, bracket, beams, holders and struts. A joke version follows the same standard and only gets longer.
+- **A store is held at two points on its straight part.** Measure its outline along the length first: a holder over a narrowing nose hangs in the air. A carrier under the frame, two hooks that enter the body, side stops (`hanger()` in `cas.py`). Check each end on its own: "touches somewhere" passes even when one end floats.
 - **Copy the launcher whole.** A guided missile is the launcher, projectile, spin and sight together. Take all of them from ONE stock vehicle and change only name, HUD number, barrels and magazine. `Gazelle_AT3_tv` exists in the archives, but no vehicle fires it; the MEC Gazelle fires `hot2_missile_tv`. Check which projectile is really used (`projectileTemplate` in the `.tweak` files), not which one has a matching name.
 - A sight has to be mounted on something: put it where the real operator had it (Mi-4AV: a visor inside the cockpit) and the camera at the glass in front of him.
 - A hole that only one version needs (open cabin door) is closed in the others by a panel in their own mesh (`door()` in `cas.py`), so the shared body stays as it is. Paint it with the camouflage function of the body so the pattern goes on.
@@ -103,11 +104,13 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 | `pit.py`, `pitpaint.py` | detailed cockpit for the pilots only | reuse the helpers, place by photo |
 | `conf.py`, `physics.py` | texts and physics | change references and points |
 | `check.py` | references, budgets, collision, cargo | change the name |
-| `holes.py` | see-through gaps and back faces from seats and outside | change eye points |
+| `holes.py` | see-through gaps and back faces from seats and outside, and behind the pilots' glass from every head position | change eye points and the judged zone |
 | `stick.py` | what pokes through the skin, what floats | change points |
 | `solid.py` | holes in parts: close-ups from all sides | change `SPOTS` |
 | `uvmap.py` | UV over textures, fill ratio, smallest gap between charts | as is |
 | `preview.py`, `show.py` | pictures from the FINISHED files | change views |
+| `wire.py` | wireframes: outside from all sides, cockpit from both seats | change `J` |
+| `nva.py` | the same vehicle for another faction, made from the finished files | change names and paint |
 | `hud.py` | HUD files and the menu archive | change numbers and texts |
 | `cas.py`, `cas_check.py` | armed versions, their clearances and pictures | change racks, weapons, points |
 | `gallery.py` | one picture of every version for the README | change the list |

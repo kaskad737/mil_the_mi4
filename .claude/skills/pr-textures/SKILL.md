@@ -58,6 +58,12 @@ Collect photos of several real machines before painting. A photo of one airframe
 - Where a shared chart meets unique skin, lead the pattern of the second side into the shared one, or a colour step shows at the seam.
 - Leave out national emblems and numbers that do not belong to the faction.
 
+### A second paint for the same mesh
+- Bake every paint in ONE run from one UV layout (`bake` in `tools/bake.py`). A separate run may pack the charts differently, and the paint lands in patches.
+- Keep one normal map and share the cockpit, cabin, rotor and glass textures; only the colour sheets differ.
+- Repaint everything that carries the hull colour: gondola, landing gear, air intakes, racks, the closed door. Look at every version, not only the transport.
+- Check markings against the new base colour: red and black are lost on dark green, white stays readable.
+
 ## Rivets, seams, wear
 - Rivets are texture, not polygons, as on PR's UH-1: a light dot with a shadow in `_c` and a bump in `_b`.
 - Rows only along panel joints, frames, hatches, windows and the door, about 60 mm apart. Extra rows between joints looked overdone.
