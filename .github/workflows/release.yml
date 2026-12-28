@@ -5,13 +5,13 @@ on:
     branches:
       - master
     paths:
-      - 'objects/vehicles/air/**/*.con'
-      - 'objects/vehicles/air/**/*.tweak'
-      - 'objects/vehicles/air/**/*.collisionmesh'
-      - 'objects/vehicles/air/**/*.bundledmesh'
-      - 'objects/vehicles/air/**/*.dds'
-      - 'objects/vehicles/air/**/*.wav'
-      - 'objects/vehicles/air/**/*.ogg'
+      - 'objects/**/*.con'
+      - 'objects/**/*.tweak'
+      - 'objects/**/*.collisionmesh'
+      - 'objects/**/*.bundledmesh'
+      - 'objects/**/*.dds'
+      - 'objects/**/*.wav'
+      - 'objects/**/*.ogg'
 
 
 permissions:
