@@ -40,8 +40,9 @@ def job(a):
 E1, E2 = cull.EYES; C = (0, .75, -1.7)
 J = [("1_general", None, (-7.6, 2.3, 8.2), (-.2, .25, -1.6), 2000, 1200, dict(fov=44)), ("2_left", None, (-40, .75, C[2]), C, 3000, 1000, dict(ortho=8.7)), ("3_front", None, (.001, .55, 40), (0, .55, 0), 2000, 1200, dict(ortho=5.6)), ("4_top", None, (0, 40, C[2]), C, 2000, 2400, dict(ortho=26.2, up=(0, 0, 1))), ("5_right", None, (40, .75, C[2]), C, 3000, 1000, dict(ortho=8.7)),
      ("6_cockpit_pilot", "pit", E1, (-.20, 1.08, 1.80), 2400, 1500, dict(fov=54)), ("7_cockpit_copilot", "pit", E2, (.20, 1.08, 1.80), 2400, 1500, dict(fov=54)), ("8_cockpit_panel", "pit", (0, 1.40, .95), (0, 1.09, 1.80), 2400, 1300, dict(fov=42)),
-     ("9_cas_mixed", cas.MX, (-6.2, 1.2, 6.2), (-.3, .1, -.5), 2000, 1200, dict(fov=45))]
+     ("9_cas_mixed", cas.MX, (-6.2, 1.2, 6.2), (-.3, .1, -.5), 2000, 1200, dict(fov=45)),
+     ("10_door_open", None, (-4.3, .55, -.5), (-.9, .05, -1.62), 2000, 1400, dict(fov=36)), ("11_door_shut", cas.S5, (-4.3, .55, -2.9), (-.9, .05, -1.55), 2000, 1400, dict(fov=36)), ("12_rear", None, (-4.6, 1.3, -8.6), (0, .15, -2.9), 2000, 1200, dict(fov=36))]
 
 if __name__ == "__main__":
-    CC.setup(); D.mkdir(parents=True, exist_ok=True)
+    import sys; CC.setup(); D.mkdir(parents=True, exist_ok=True); J = [j for j in J if not sys.argv[1:] or j[0] in sys.argv[1:]]          # names of single pictures may be given
     with ProcessPoolExecutor(6) as ex: print("сетки:", *ex.map(job, J))

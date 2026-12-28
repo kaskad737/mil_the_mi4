@@ -117,6 +117,8 @@ Every triangle of the finished files, hidden lines removed. `python3 mil_the_mi4
 | ![Left](preview/wireframe/2_left.png) Left | ![Right](preview/wireframe/5_right.png) Right |
 | ![Pilot's seat](preview/wireframe/6_cockpit_pilot.png) Cockpit from the pilot's seat | ![Co-pilot's seat](preview/wireframe/7_cockpit_copilot.png) Cockpit from the co-pilot's seat |
 | ![Instrument panel](preview/wireframe/8_cockpit_panel.png) Instrument panel | ![Top](preview/wireframe/4_top.png) Top |
+| ![Open door](preview/wireframe/10_door_open.png) Cabin door, open on the transport | ![Shut door](preview/wireframe/11_door_shut.png) Cabin door, shut on the CAS versions |
+| ![Rear](preview/wireframe/12_rear.png) Rear, left side | ![CAS](preview/wireframe/9_cas_mixed.png) CAS version with rockets and missiles |
 
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
