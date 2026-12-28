@@ -1,0 +1,5 @@
+ObjectTemplate.create GenericFireArm mil_the_mi4_ubt
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.geometry berezin_ubt
+
+include mil_the_mi4_ubt.tweak

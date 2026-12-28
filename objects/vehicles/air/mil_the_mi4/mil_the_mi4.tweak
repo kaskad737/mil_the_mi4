@@ -106,6 +106,8 @@ ObjectTemplate.addTemplate HeatObject
 ObjectTemplate.setPosition 0/0.3/2.9
 ObjectTemplate.addTemplate mil_the_mi4_Copilot
 ObjectTemplate.setPosition 0.47/0.97/1.18
+ObjectTemplate.addTemplate mil_the_mi4_Gunner
+ObjectTemplate.setPosition 0/-1.02/2.17
 ObjectTemplate.addTemplate mil_the_mi4_passengers
 ObjectTemplate.addTemplate mil_the_mi4_Rotorhead1
 ObjectTemplate.setPosition 0/-40/0
@@ -349,18 +351,18 @@ ObjectTemplate.insideDamageFrequency 3
 ObjectTemplate.insideDamageThreshold 0.1
 ObjectTemplate.insideStaticSunAmbientColor 0.7/0.7/0.7
 ObjectTemplate.cockpitSubGeom 0
-ObjectTemplate.cockpitLod 1
+ObjectTemplate.cockpitLod 0
 
 ObjectTemplate.activeSafe Sound S_mil_the_mi4_CoPilot_Camera_RotationRpm
 
-ObjectTemplate.activeSafe PlayerControlObject mil_the_mi4_Gunner
+ObjectTemplate.create PlayerControlObject mil_the_mi4_Gunner
 ObjectTemplate.setNetworkableInfo BasicInfo
 rem ---BeginComp:VehicleHud ---
 ObjectTemplate.createComponent VehicleHud
 ObjectTemplate.vehicleHud.hudName "Mi-4 Hound"
 ObjectTemplate.vehicleHud.typeIcon Ingame\Vehicles\Icons\Hud\MenuIcons\menuIcon_the_medium.tga
 ObjectTemplate.vehicleHud.miniMapIconLeaderSize Medium
-ObjectTemplate.vehicleHud.vehicleIconPos 40/4
+ObjectTemplate.vehicleHud.vehicleIconPos 66/13
 ObjectTemplate.vehicleHud.useSelectionIcons 0
 rem ---EndComp ---
 rem ---BeginComp:WarningHud ---
@@ -374,25 +376,23 @@ ObjectTemplate.floaterMod 0
 ObjectTemplate.hasMobilePhysics 1
 ObjectTemplate.aiTemplate door_gunner_L_v2_the_mp_ai
 rem -------------------------------------
+ObjectTemplate.addTemplate mil_the_mi4_Gunner_Cupola
+ObjectTemplate.setPosition 0/0/0
 ObjectTemplate.addTemplate S_mil_the_mi4_Gunner_Ambient
 ObjectTemplate.addTemplate S_mil_the_mi4_Gunner_AmbientDamaged
 rem -------------------------------------
-ObjectTemplate.setSoldierExitLocation -0.95/-0.6/0 -90/0/0
-ObjectTemplate.altSoldierExitPosition -0.95/-0.6/0.8
+ObjectTemplate.setSoldierExitLocation 1.95/0.22/-1.07 45/0/0
+ObjectTemplate.altSoldierExitPosition -1.95/0.22/-1.07
 ObjectTemplate.dontClearTeamOnExit 1
-ObjectTemplate.seatInformation mil_the_mi4_Gunner 0.62/0.24/0 -90/0/0
-ObjectTemplate.seatAnimationSystem Objects/Vehicles/Common/Animations/3p_gunner_A_animSys.inc
+ObjectTemplate.seatInformation mil_the_mi4_Gunner 0/0/0 0/0/0
 ObjectTemplate.toggleWeapon 1
 ObjectTemplate.soundFilter heli
-ObjectTemplate.cockpitSubGeom 0
-ObjectTemplate.cockpitLod 0
+ObjectTemplate.cockpitSubGeom 1
 ObjectTemplate.vehicleCategory VCHelicopter
 ObjectTemplate.controlsCategory VCLand
 ObjectTemplate.listenerObstruction 0.995
 ObjectTemplate.damagedAmbientSoundLimit 0.15
 ObjectTemplate.hasRestrictedExit 1
-ObjectTemplate.boundingRadiusModifierWhenOccupied 2
-ObjectTemplate.isOpenVehicle 1
 
 ObjectTemplate.activeSafe Sound S_mil_the_mi4_Gunner_Ambient
 ObjectTemplate.lowSamples 2147483647
@@ -419,36 +419,41 @@ ObjectTemplate.pitch 1
 ObjectTemplate.pan 0.5
 ObjectTemplate.reverbLevel 1
 
-ObjectTemplate.activeSafe RotationalBundle mil_the_mi4_Gunner_Cupola
+ObjectTemplate.create RotationalBundle mil_the_mi4_Gunner_Cupola
 ObjectTemplate.setNetworkableInfo BasicInfo
 ObjectTemplate.floaterMod 0
 ObjectTemplate.hasMobilePhysics 1
-ObjectTemplate.hasCollisionPhysics 1
-ObjectTemplate.physicsType Mesh
+ObjectTemplate.hasCollisionPhysics 0
 rem -------------------------------------
+ObjectTemplate.addTemplate mil_the_mi4_Gunner_Gunmount
+ObjectTemplate.setPosition 0/0/0
 ObjectTemplate.addTemplate S_mil_the_mi4_Gunner_Cupola_RotationRpm
 rem -------------------------------------
 ObjectTemplate.setMinRotation -30/0/0
-ObjectTemplate.setMaxRotation 40/0/0
+ObjectTemplate.setMaxRotation 30/0/0
 ObjectTemplate.setMaxSpeed 90/0/0
 ObjectTemplate.setAcceleration 800/0/0
 ObjectTemplate.setInputToYaw PIMouseLookX
 
 ObjectTemplate.activeSafe Sound S_mil_the_mi4_Gunner_Cupola_RotationRpm
 
-ObjectTemplate.activeSafe RotationalBundle mil_the_mi4_Gunner_Gunmount
+ObjectTemplate.create RotationalBundle mil_the_mi4_Gunner_Gunmount
 ObjectTemplate.setNetworkableInfo BasicInfo
 ObjectTemplate.floaterMod 0
 ObjectTemplate.hasMobilePhysics 1
-ObjectTemplate.hasCollisionPhysics 1
-ObjectTemplate.physicsType Mesh
+ObjectTemplate.hasCollisionPhysics 0
 rem -------------------------------------
 ObjectTemplate.addTemplate S_mil_the_mi4_Gunner_Gunmount_RotationRpm
-ObjectTemplate.addTemplate insrglmg_pkm_stationary
-ObjectTemplate.setPosition 0/-0.015/0.08
+ObjectTemplate.addTemplate mil_the_mi4_ubt
+ObjectTemplate.setPosition 0.003/-0.1/-0.08
+ObjectTemplate.addTemplate gpmg_zoomgun
+ObjectTemplate.addTemplate gpmg_camera_geom1_lod0
+ObjectTemplate.setPosition -0.085/0.072/-0.54
+ObjectTemplate.addTemplate gpmg_camera_geom1_lod0_Zoom
+ObjectTemplate.setPosition -0.085/0.072/-0.54
 rem -------------------------------------
-ObjectTemplate.setMinRotation 0/-10/0
-ObjectTemplate.setMaxRotation 0/45/0
+ObjectTemplate.setMinRotation 0/-4/0
+ObjectTemplate.setMaxRotation 0/55/0
 ObjectTemplate.setMaxSpeed 0/40/0
 ObjectTemplate.setAcceleration 0/1200/0
 ObjectTemplate.setInputToPitch PIMouseLookY
@@ -855,7 +860,7 @@ ObjectTemplate.allowInsideStaticSun 0
 ObjectTemplate.insideDamageFrequency 3
 ObjectTemplate.insideDamageThreshold 0.1
 ObjectTemplate.cockpitSubGeom 0
-ObjectTemplate.cockpitLod 1
+ObjectTemplate.cockpitLod 0
 
 ObjectTemplate.create GenericFireArm mil_the_mi4_supplydrop_ammocounter
 rem ObjectTemplate.setNetworkableInfo BasicInfo
@@ -863,7 +868,7 @@ ObjectTemplate.saveInSeparateFile 1
 rem ---BeginComp:WeaponHud ---
 ObjectTemplate.createComponent WeaponHud
 ObjectTemplate.weaponHud.selectIcon Ingame\GeneralIcons\empty.tga
-ObjectTemplate.weaponHud.guiIndex 62601
+ObjectTemplate.weaponHud.guiIndex 62604
 ObjectTemplate.weaponHud.hasFireRate 0
 ObjectTemplate.weaponHud.addShowOnCamMode 2
 rem ---EndComp ---

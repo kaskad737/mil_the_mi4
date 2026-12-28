@@ -1,0 +1,59 @@
+hudBuilder.createSplitNode 		VehicleHuds SovietCasHud
+hudBuilder.setNodeLogicShowVariable 	EQUAL GuiIndex 59710
+
+rem ------ HorizonBar ------
+hudBuilder.createTileNode		SovietCasHud SovietCasHorizon 336 409 128 58
+
+hudBuilder.createPictureNode		SovietCasHorizon SovietCasHorizon1 0 0 128 8
+hudBuilder.setPictureNodeTexture 	Ingame\Vehicles\Icons\Hud\Air\Attack\generic\horizon1.dds
+hudBuilder.setNodeColor		 	1 0 0 1
+hudBuilder.setNodePosVariable		1 AngleOfAttack
+hudBuilder.setPictureNodeRotateVariable VehicleBanking
+hudBuilder.setNodeOffset				0 -271
+
+hudBuilder.createPictureNode		SovietCasHorizon SovietCasHorizon2 0 0 128 64
+hudBuilder.setPictureNodeTexture 	Ingame\Vehicles\Icons\Hud\Air\Attack\generic\horizon2.dds
+hudBuilder.setNodeColor		 	1 0 0 1
+
+rem ------ Torque/Speed/Alt ------
+hudBuilder.createPictureNode			SovietCasHud SovietCasTrqSprAltBox 337 461 128 64
+hudBuilder.setPictureNodeTexture 			Ingame\Vehicles\Icons\Hud\Air\Attack\generic\trqSpdAltBox.dds
+hudBuilder.setNodeColor		 			1 0 0 1
+
+hudBuilder.createTextNode		SovietCasHud SovietCasTorqueValue 378 473 40 10
+hudBuilder.setTextNodeStyle		Fonts/vehicleHudFont_6.dif 1
+hudBuilder.setTextNodeStringVariable	TorqueString
+hudBuilder.setNodeColor		 	1 0 0 1
+
+hudBuilder.createTextNode		SovietCasHud SovietCasSpeedValue 378 489 40 10
+hudBuilder.setTextNodeStyle		Fonts/vehicleHudFont_6.dif 1
+hudBuilder.setTextNodeStringVariable	SpeedString
+hudBuilder.setNodeColor		 	1 0 0 1
+
+hudBuilder.createTextNode		SovietCasHud SovietCasAltitudeValue 378 505 40 10
+hudBuilder.setTextNodeStyle		Fonts/vehicleHudFont_6.dif 1
+hudBuilder.setTextNodeStringVariable	AltitudeString
+hudBuilder.setNodeColor		 	1 0 0 1
+
+hudBuilder.createBarNode 		SovietCasHud SovietCasTorqueBar 0 433 473 5 41
+hudbuilder.setBarNodeTexture		1 Ingame/GeneralIcons/full.dds
+hudbuilder.setBarNodeTexture		2 Ingame/GeneralIcons/empty.dds
+hudBuilder.setBarNodeValueVariable 	Torque
+hudBuilder.setNodeColor		 	1 0 0 1
+
+rem ------ Crosshair ------
+
+hudBuilder.createPictureNode		SovietCasHud SovietCasCrosshair 384 284 32 32
+hudBuilder.setPictureNodeTexture 	Ingame\Vehicles\Icons\Hud\Air\Attack\havoc\havoc_crosshair.dds
+hudBuilder.setNodeColor		 	1 0 0 1
+
+rem ------ Rockets ------
+hudBuilder.createTextNode		SovietCasHud SovietCasAmmoName 345 526 40 10
+hudBuilder.setTextNodeStyle		Fonts/vehicleHudFont_6.dif 0
+hudBuilder.setTextNodeString	"S-5"
+hudBuilder.setNodeColor		 	1 0 0 1
+
+hudBuilder.createTextNode		SovietCasHud SovietCasAmmoCount 378 526 40 10
+hudBuilder.setTextNodeStyle		Fonts/vehicleHudFont_6.dif 1
+hudBuilder.setTextNodeStringVariable	PrimaryAmmoString
+hudBuilder.setNodeColor		 	1 0 0 1

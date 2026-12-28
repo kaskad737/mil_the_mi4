@@ -22,8 +22,6 @@ ObjectTemplate.addTemplate mil_the_mi4_LNoseWheel
 ObjectTemplate.setPosition -0.765/-1.73/2.7
 ObjectTemplate.addTemplate mil_the_mi4_RNoseWheel
 ObjectTemplate.setPosition 0.765/-1.73/2.7
-ObjectTemplate.addTemplate mil_the_mi4_Gunner
-ObjectTemplate.setPosition -1.02/0.12/-1.68
 ObjectTemplate.addTemplate mil_the_mi4_aStick_Pilot
 ObjectTemplate.setPosition -0.47/0.505/1.58
 ObjectTemplate.addTemplate mil_the_mi4_aStick_CoPilot
@@ -59,32 +57,16 @@ ObjectTemplate.physicsType 3
 ObjectTemplate.hasMobilePhysics 1
 ObjectTemplate.geometryPart 4
 
-ObjectTemplate.create PlayerControlObject mil_the_mi4_Gunner
-ObjectTemplate.hasMobilePhysics 1
-ObjectTemplate.geometryPart 5
-ObjectTemplate.addTemplate mil_the_mi4_Gunner_Cupola
-
-ObjectTemplate.create RotationalBundle mil_the_mi4_Gunner_Cupola
-ObjectTemplate.hasMobilePhysics 1
-ObjectTemplate.geometryPart 6
-ObjectTemplate.addTemplate mil_the_mi4_Gunner_Gunmount
-ObjectTemplate.setPosition 0/0.045/0
-ObjectTemplate.setRotation -90/0/0
-
-ObjectTemplate.create RotationalBundle mil_the_mi4_Gunner_Gunmount
-ObjectTemplate.hasMobilePhysics 1
-ObjectTemplate.geometryPart 7
-
 ObjectTemplate.create RotationalBundle mil_the_mi4_aStick_Pilot
 ObjectTemplate.hasMobilePhysics 1
-ObjectTemplate.geometryPart 8
+ObjectTemplate.geometryPart 5
 
 ObjectTemplate.create RotationalBundle mil_the_mi4_aStick_CoPilot
 ObjectTemplate.hasMobilePhysics 1
-ObjectTemplate.geometryPart 9
+ObjectTemplate.geometryPart 6
 
 ObjectTemplate.create RotationalBundle mil_the_mi4_aRotationFan
 ObjectTemplate.hasMobilePhysics 1
-ObjectTemplate.geometryPart 10
+ObjectTemplate.geometryPart 7
 
 include mil_the_mi4.tweak

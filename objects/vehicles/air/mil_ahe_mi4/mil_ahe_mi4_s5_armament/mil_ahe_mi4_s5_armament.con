@@ -1,0 +1,3 @@
+ObjectTemplate.create Bundle mil_ahe_mi4_s5_armament
+
+include mil_ahe_mi4_s5_armament.tweak

@@ -4,7 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
 from bf2map import staticmesh as S, colmesh as C, dds
-import conf
+import conf, model as M
+from meshlib import Mesh, Charts
 
 G = Path("/mnt/d/Games/Project Reality/mods"); OUT = Path(__file__).parents[1] / "objects"; N = conf.N; bad = []
 def err(*a): bad.append(a); print("  !!", *a)
@@ -22,7 +23,7 @@ def scan(z):
         l = n.lower(); f.add(l); f.add(pre + l)
         if l.endswith((".con", ".tweak", ".ai", ".inc")) and "server" in z.name.lower(): d |= {m.lower() for m in DEF.findall(Z.read(n).decode("latin1").replace("\r", ""))}
     return f, d
-zs = [z for m in ("pr", "bf2", "xpack") for z in (G / m).rglob("*.zip") if "levels" not in str(z).lower()]
+zs = [z for m in ("pr", "bf2", "xpack") for z in (G / m).rglob("*.zip") if "levels" not in str(z).lower() and N not in z.name.lower() and "mil_ahe_mi4" not in z.name.lower()]          # our own installed copy must not hide a missing template
 files, defs = set(), set()
 with ThreadPoolExecutor(6) as ex:
     for f, d in ex.map(scan, zs): files |= f; defs |= d
@@ -57,4 +58,26 @@ for p in OUT.rglob("*.collisionmesh"):
     if not use <= mm: err("материал без описания", p.name, use - mm)
 body = C.load(next(OUT.rglob(N + ".collisionmesh"))); parts = max(int(x) for x in re.findall(r"collisionPart (\d+)", allt)); print("частей коллизии", len(body.geoms), "в .con до", parts)
 for p in OUT.rglob("*.dds"): a = dds.read(p); print(p.name, a.shape, "мин/макс", a.min(), a.max())
+# every camera of the helicopter must name its inside model: the stock ones default to geom 0 lod 0
+cams = {b.split("\n")[0].split()[-1]: re.findall(r"cockpitLod (\d)", b) for b in re.split(r"(?m)^(?=ObjectTemplate\.(?:create|activeSafe) )", allt) if b.startswith("ObjectTemplate.create Camera")}
+print("камеры и их LOD:", {k.removeprefix(N + "_"): v for k, v in cams.items()})
+for k, v in cams.items():
+    if v != [str(conf.CABIN if "passenger" in k.lower() else conf.PIT)]: err("камера показывает не ту модель", k, v)
+for k in [] if conf.PIT == 0 else re.findall(r"(?m)addTemplate (pov_camera_\S+)", allt): err("общая камера PR, покажет LOD 0", k)
+Z = zipfile.ZipFile(OUT.parent / f"{N}_menu_server.zip"); H = [n for n in Z.namelist() if re.search(rf"GuiIndex {conf.HUD}\b", Z.read(n).decode("latin1"))]; print("HUD", conf.HUD, "в файлах:", len(H))
+if len(H) != 3 or f"weaponHud.guiIndex {conf.HUD}" not in allt: err("HUD не подключён", H)
+for q, need in ((59710, 4), (60502, 3)):          # HUDs of the CAS versions, see hud.py and cas.py
+    n = len([f for f in Z.namelist() if re.search(rf"GuiIndex {q}\b", Z.read(f).decode("latin1"))]); print("HUD", q, "в файлах:", n)
+    if n < need - 1 or f"weaponHud.guiIndex {q}" not in allt: err("HUD не подключён", q)
+made = [m.lower() for m in re.findall(r"(?mi)^ObjectTemplate\.create \S+ (\S+)", allt)]; twice = {m for m in made if made.count(m) > 1}
+if twice: err("создан дважды", twice)
+# the step must not run through the nose gear
+def cloud(m, names):
+    o = []
+    for g in m.g:
+        if g[3].split("@")[0] in names: T = np.asarray(g[0])[g[2]]; w = np.random.default_rng(0).dirichlet((1, 1, 1), 60); o.append((w @ T).reshape(-1, 3))
+    return np.concatenate(o)
+a = Mesh(Charts()); M.bits(a, 0); b = Mesh(Charts()); M.gear(b, 0); a = cloud(a, ("stepr", "stepb", "stepl", "stepl2")); b = cloud(b, ("nbr", "nleg", "fork", "naxle")); d = min(np.linalg.norm(b[None] - q[:, None], axis=2).min() for q in np.array_split(a, max(1, len(a) // 200)))
+print("подножка до носовой стойки: %.1f см" % (d * 100))
+if d < .05: err("подножка задевает стойку")
 print("ИТОГ:", "чисто" if not bad else f"{len(bad)} замечаний")

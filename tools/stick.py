@@ -20,7 +20,7 @@ def first(soup, eye, at, W=600, H=450, fov=70):
 
 def job(a):
     n, bad, *q = a; K, (y, x), X = first(*q); b = K[y, x] == bad
-    if bad == 1: b &= ~((X[:, 0] < -.75) & (X[:, 2] < -1.0) & (X[:, 2] > -2.4))      # gun mount and door jamb are not skin
+    if bad == 1: b &= ~((X[:, 0] < -.75) & (X[:, 2] < -1.0) & (X[:, 2] > -2.4))      # the door jamb is not skin
     return n, int(b.sum()), X[b].mean(0).round(2).tolist() if b.any() else None
 
 

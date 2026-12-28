@@ -1,0 +1,13 @@
+GeometryTemplate.setSubGeometryLodDistance 0 0 35
+GeometryTemplate.setSubGeometryLodDistance 0 1 130
+GeometryTemplate.compressVertexData 1
+GeometryTemplate.maxTextureRepeat 16
+ObjectTemplate.activeSafe SimpleObject mil_ahe_mi4_s5_racks
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.cullRadiusScale 5
+ObjectTemplate.geometry mil_ahe_mi4_s5_racks
+ObjectTemplate.setCollisionMesh mil_ahe_mi4_s5_racks
+ObjectTemplate.mapMaterial 0 metal 3031
+ObjectTemplate.hasMobilePhysics 0
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType Mesh

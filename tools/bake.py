@@ -5,7 +5,7 @@ import paint, pitpaint, unwrap, cull, model as M
 import pit
 from meshlib import Mesh, Charts
 
-OFF = {1: M.MAIN * [-1, 1, 1], 2: M.MAIN, 3: M.NOSE * [-1, 1, 1], 4: M.NOSE, 5: M.GUN, 6: M.GUN, 7: M.GUN, 8: M.STICK * [-1, 1, 1], 9: M.STICK, 10: np.array(pit.FAN)}
+OFF = {1: M.MAIN * [-1, 1, 1], 2: M.MAIN, 3: M.NOSE * [-1, 1, 1], 4: M.NOSE, 5: M.STICK * [-1, 1, 1], 6: M.STICK, 7: np.array(pit.FAN)}
 EXT, INT, PIT = (2048, 2048), (1024, 1024), (2048, 1024)
 
 

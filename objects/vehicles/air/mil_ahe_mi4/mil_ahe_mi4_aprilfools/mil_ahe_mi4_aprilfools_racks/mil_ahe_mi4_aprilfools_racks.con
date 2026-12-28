@@ -1,0 +1,12 @@
+GeometryTemplate.create BundledMesh mil_ahe_mi4_aprilfools_racks
+CollisionManager.createTemplate mil_ahe_mi4_aprilfools_racks
+
+ObjectTemplate.create SimpleObject mil_ahe_mi4_aprilfools_racks
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.collisionMesh mil_ahe_mi4_aprilfools_racks
+ObjectTemplate.mapMaterial 0 metal 0
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType 3
+ObjectTemplate.geometry mil_ahe_mi4_aprilfools_racks
+
+include mil_ahe_mi4_aprilfools_racks.tweak

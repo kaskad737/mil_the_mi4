@@ -22,7 +22,6 @@ PORT = [(.64, .33), (-.24, .33)]           # left side portholes (z, y); the thi
 PORT_R = [(.64, .33), (-.24, .33), (-1.69, .33)]
 MAIN = A(1.88, -1.54, -1.31); NOSE = A(.765, -1.66, 2.70)
 HUB = A(0, 2.74, 0); TAIL = A(.44, 2.93, -12.92)
-GUN = A(-1.02, .12, -1.68)                 # door gun mount
 TYRE = [(-.07, 0), (-.09, .16), (-.075, .20), (-.11, .28), (-.07, .355), (.07, .355), (.11, .28), (.075, .20), (.09, .16), (.07, 0)]          # main wheel profile: along the axis, radius
 FLOOR, CEIL = -.64, .90
 
@@ -343,7 +342,17 @@ def ears(m, lv):
             tube(m, [(s * 1.09, Y0 - .27, 2.03), (s * 1.09, Y0 + .27, 2.03)], .012, 4, "vane", mat="dark"); lathe(m, [(-.01, .024), (.012, .022), (.036, 0)], 6, "earlamp", (s, 0, 0), (s * (.88 + W0), Y0 + .02, 1.80), mat="beacon")
 
 
+UBT = A(0, -1.02, 2.17)                     # pivot of the gondola machine gun, in the front pane
+
+
+def gunball(m, lv):
+    """Ball mount of the gun. It is round, so it stays still while the stock gun swings through it. Small: the gunner looks over it."""
+    n = (10, 7)[lv]; lathe(m, [(-.060, .012), (-.042, .044), (0, .062), (.036, .050), (.050, .036), (.046, 0)], n, "collar", (0, 0, 1), UBT, crease=80)
+    lathe(m, [(-.010, .125), (.016, .118), (.016, .056), (-.010, .056), (-.010, .125)], n + 4, "collar", (0, -.31, .95), (0, UBT[1], 2.200), crease=30)          # plate on the sloping glass
+
+
 def gondola(m, lv):
+    if lv < 2: gunball(m, lv)
     if lv == 0:
         G = []; st = [(2.24, -.84, .30), (2.20, -1.02, .32), (2.12, -1.20, .335), (2.00, -1.295, .345), (1.80, -1.315, .355), (1.10, -1.30, .365), (.60, -1.25, .36), (.40, -1.10, .345), (.24, -.84, .30)]
         for z, b, w in st:
@@ -472,8 +481,8 @@ def bits(m, lv):
         box(m, (0, .15, -10.75), (.10, .03, .16), "skidp")
         for z, h in ((-5.2, .16), (-7.6, .16), (-9.2, .42)): box(m, (0, 1.24 - .31 * (1 if z > -6 else .78) - h / 2 + .13, z), (.02, h, .05), "ant")
         tube(m, [(0, 1.60, -4.0), (0, 2.0, -4.18)], .014, 4, "mast"); tube(m, [(0, 1.985, -4.17), (0, 2.03, -1.0 + .4)], .005, 3, "wire")
-        for s in (-1, 1):      # tubular step, the same on both sides
-            hp = lambda y, z: (s * (hull_x(y, z) - .01), y, z); q = lambda y, z: (s * .90, y, z); tube(m, [hp(-.70, 2.14), q(-1.33, 1.68)], .013, 6, "stepr", cap=True); tube(m, [q(-1.33, 1.70), q(-1.33, 1.42)], .015, 6, "stepb", cap=True); tube(m, [q(-1.33, 1.43), hp(-.70, 1.44)], .013, 6, "stepr", cap=True)
+        for s in (-1, 1):      # tubular step, the same on both sides; stays behind z 1.70, the nose gear brace ends at z 1.80
+            hp = lambda y, z: (s * (hull_x(y, z) - .01), y, z); q = lambda y, z: (s * .90, y, z); tube(m, [hp(-.70, 1.66), q(-1.33, 1.68)], .013, 6, "stepr", cap=True); tube(m, [q(-1.33, 1.70), q(-1.33, 1.42)], .015, 6, "stepb", cap=True); tube(m, [q(-1.33, 1.43), hp(-.70, 1.44)], .013, 6, "stepr", cap=True)
             tube(m, [q(-1.33, 1.43), q(-1.20, 1.13), q(-1.08, 1.12), q(-1.06, 1.44)], .011, 5, "stepl", cap=True); tube(m, [q(-1.06, 1.435), hp(-.72, 1.36)], .011, 5, "stepl2", cap=True)
         box(m, (-hull_x(.80, -1.68) - .015, .80, -1.68), (.05, .05, 1.10), "drail")
 
@@ -526,7 +535,7 @@ STICK = A(.47, .505, 1.58)                  # stick hinge on the floor; parts 8 
 def sticks(m, lv):
     """Control stick: separate part with its origin at the hinge, so in game it swings from the floor."""
     k = 7 if lv == 0 else 5
-    for s, p in ((-1, 8), (1, 9)):
+    for s, p in ((-1, 5), (1, 6)):
         if lv == 0: lathe(m, [(0, .085), (.02, .075), (.05, .040), (.085, .022), (.09, 0)], 8, "boot", (0, 1, 0), STICK * [s, 1, 1], "int", "leather")
         tube(m, [(0, .0, 0), (0, .30, .005), (0, .48, -.06), (0, .62, -.165)], .015, k, "cyc", "int", "black", part=p); tube(m, [(0, .60, -.150), (0, .67, -.190), (0, .745, -.215)], [.024, .027, .024], k, "cycg", "int", "black", part=p, cap=True)
         box(m, (0, .725, -.185), (.030, .022, .03), "cycb", "int", "metalint", .8, part=p)
@@ -564,19 +573,11 @@ def cockpit(m, lv=0):
     box(m, (0, 2.003, 1.05), (.34, .06, .46), "over", "int", "over", 1.4, faces="xXyzZ")
 
 
-def gunmount(m, lv):
-    """Parts 5 (fixed post), 6 (traverse), 7 (elevation) in their own axes."""
-    box(m, (.05, -.40, 0), (.05, .74, .07), "gpost", part=5); box(m, (.13, -.75, 0), (.20, .03, .20), "gplate", part=5)
-    lathe(m, [(-.05, .0), (-.05, .035), (.0, .035), (.0, 0)], 8 if lv == 0 else 5, "gpiv", (0, 1, 0), (0, 0, 0), part=6)
-    box(m, (0, -.035, .02), (.07, .035, .16), "gcrad", part=7)
-    for s in (-1, 1): box(m, (s * .038, .0, .03), (.008, .07, .10), "gcheek", part=7)
-
-
 # --- LOD --------------------------------------------------------------
 def outside(c, lv):
     m = Mesh(c); far = lv >= 3
     drum(m, lv, door=lv < 2, hood=lv < 2, cut=lv < 2); boom(m, lv); fin(m, lv); hood(m, lv)
-    if lv < 2: ears(m, lv); bits(m, lv); cabin(m, lv); ports(m, lv, wallx); cockpit(m, lv); gunmount(m, lv)
+    if lv < 2: ears(m, lv); bits(m, lv); cabin(m, lv); ports(m, lv, wallx); cockpit(m, lv)
     if lv == 0: sticks(m, 1)
     if lv < 4: gondola(m, lv); gear(m, lv, merged=lv >= 2)
     return m
@@ -586,11 +587,11 @@ def inside(c, lv):
     m = Mesh(c)
     if lv == 0:      # pilots
         drum(m, 0, hood=True, zmin=.42); drum(m, 1, door=True, zmax=.42); boom(m, 2); fin(m, 2)      # the own fuselage is visible through the rear window
-        cabin(m, 0, 1); ports(m, 0, wallx, out=False); gunmount(m, 0)      # everything the pilots cannot see is removed later, see cull.py
+        cabin(m, 0, 1); ports(m, 0, wallx, out=False)      # everything the pilots cannot see is removed later, see cull.py
         hood(m, 0, inner=True); ears(m, 0); shell(m, 0, "pit", "p_k", ("pf", "pq", "pw", "pw")); pit.pilots(m, HB, HR, roof_row)
         n = Mesh(c); gear(n, 1); m.g += n.g; bits(m, 1)
     else:            # passengers
-        drum(m, 1, door=True, hood=True); cabin(m, 0, 1); ports(m, 0, wallx, out=False); gear(m, 1); gunmount(m, 0); hood(m, 2); boom(m, 2)
+        drum(m, 1, door=True, hood=True); cabin(m, 0, 1); ports(m, 0, wallx, out=False); gear(m, 1); hood(m, 2); boom(m, 2)
     return m
 
 

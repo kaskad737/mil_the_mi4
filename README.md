@@ -1,17 +1,18 @@
 # mil_the_mi4: militia Mi-4 for Project Reality
 
-Transport helicopter: 2 pilots, a gunner at the left door (PKM) and 10 passengers. It carries **only the light supply crate** (`helilight` group, like the UH-1). There is no large crate as on the Mi-8.
+Transport helicopter: 2 pilots, a gunner in the belly gondola with a 12.7 mm machine gun, and 10 passengers. The door on the left is open and has no gun. It carries **only the light supply crate** (`helilight` group, like the UH-1). There is no large crate as on the Mi-8.
 
 The crate comes from the shared PR device `supply_drop_helilight_gb`. A militia version, `supply_drop_helilight_mil`, is in `objects/weapons`, but the release archives pack only `vehicles/air/mil_the_mi4`, so the helicopter does not use it yet.
 
 ![Mi-4](preview/1_general.png)
 
-**Status (28 December 2026):** the helicopter loads in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game: new UV cuts, the stock PKM with the cabin moved to geom 0 LOD 0, the co-pilot's spinning fan, handrails and steps on both sides, nose gear and exhaust redone from photos, and a lighter pilots' model. Cargo and wreck are not confirmed in game.
+**Status (28 December 2026):** the helicopter loads in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game: new UV cuts, the pilots' HUD, the gondola machine gun, the step moved clear of the nose gear, no door gun, the CAS versions, the co-pilot's spinning fan, handrails and steps on both sides, nose gear and exhaust redone from photos, and a lighter pilots' model. Cargo and wreck are not confirmed in game.
 
 ## Contents
 | Path | What |
 |---|---|
-| `objects/` | the game files: helicopter and light supply drop |
+| `objects/` | the game files: transport, CAS versions, gondola gun |
+| `menu/` | HUD files, packed by `tools/hud.py` |
 | `.github/workflows/` | release workflow that packs `objects/` into archives |
 | `preview/` | pictures drawn from the finished files, outside the game |
 | `tools/` | model source code, build and checks |
@@ -39,8 +40,8 @@ Leave your working game folder alone: changed mod files may keep you off regular
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
-| Outside, triangles per LOD | 14654 / 4196 / 930 / 546 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
-| Inside view | 12669 (pilots) + 3261 | 1919 + 1937 | 7369 |
+| Outside, triangles per LOD | 14764 / 4267 / 930 / 546 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
+| Inside view | 12669 (pilots) + 3169 | 1919 + 1937 | 7369 |
 | Main texture | 2048×2048 DXT1, normals 512×512 DXT5 | | 2048×1024 |
 
 For reference, PR's Chinook has 11635 / 7629 / 4498 / 2166 / 467, so the Mi-4's first LOD is above it.
@@ -65,8 +66,8 @@ Edit physics in `tools/physics.py`, seats and texts in `tools/conf.py`.
 ## What to test in game
 1. The map loads without errors; the outside, cockpit and cabin views look right.
 2. Take-off, hover, turn and landing: it does not tip over and the wheels do not sink.
-3. Entry and exit on all 13 seats, firing the PKM.
-4. Dropping the light crate on the left by the door, and resupplying it. The gunner sees the cabin, not through the hull, also while aiming.
+3. Entry and exit on all 13 seats. The views on F show the cockpit. The gondola gun turns, fires where the ring sight points, and its gunner is not visible from outside.
+4. Dropping the light crate on the left by the door, and resupplying it.
 5. The wreck after an explosion.
 6. The control stick moves with the mouse or joystick and the pilot's hands stay on the grip. The grip point follows the Merlin and is not verified in game: adjust `ik.position...` in `tools/conf.py`.
 
@@ -82,7 +83,7 @@ From the folder that contains `mil_the_mi4` (1–2 minutes, up to 4 when the UV 
 ```
 bash mil_the_mi4/tools/all.sh
 ```
-This builds the archives and runs the checks: `check` (references, budgets, collision, cargo), `holes` (gaps and back faces), `stick` (parts that poke through or float), `solid` (close-ups looking for holes in parts), `preview` (pictures).
+This builds the archives and runs the checks: `check` (references, budgets, collision, cargo), `holes` (gaps and back faces), `cas_check` and `ubt_check` (see below), `stick` (parts that poke through or float), `solid` (close-ups looking for holes in parts), `preview` (pictures).
 
 Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `check` means "result: clean".
 
@@ -90,15 +91,43 @@ Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `che
 - The pilots' cockpit is `tools/pit.py` (shape) and `tools/pitpaint.py` (instruments, labels, paint), with its own texture `mil_the_mi4_pit_c.dds`, 2048×1024. From outside you see the simpler cockpit from `model.py`. Instrument labels are in Russian, as on the real aircraft.
 - `tools/unwrap.py` cuts the hull like the Lynx: straight sides, belly and tops. Both round ends open like a flower: an uncut disc in the middle and 8 wide petals (`body@N` nose, `body@S` stern around the tail boom joint); the nose tip is a flat nonagon, not a point. The front ends of the sides, belly and bonnet, the tail boom tip and the domes of the air intakes open into petals. Wheels are discs plus a tread strip. Faces stretched more than 1.5 times: 2 % of the outside area (26 % before; PR's Lynx 5 %, Z-9 4 %). All LODs and the wreck share the same pieces, so every LOD must keep the cut lines: section angles -63, -46, 0, 27, 54, 90 and stations 3.69, 3.27, 2.85, 1.64, -2.66, -3.85.
 - UV cuts must not show on the model: texels beside a cut repeat the nearest LOD 0 texel (`beside` in `tools/paint.py`), and rivets that a cut would split are left out.
-- `tools/cull.py` removes triangles that the pilots cannot see from their model, geom 0 LOD 1 (18010 -> 12669). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
+- `tools/cull.py` removes triangles that the pilots cannot see from their model, geom 0 LOD 0 (17918 -> 12669). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
 - `Charts.pack` in `tools/meshlib.py` packs UV charts by their real outline. The layout is stored in `work/mi4uv` and recalculated when the shape changes. Charts are at least 6 px apart (`GAP`); the PR guide on [texture bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html) asks for 3 px or more, and `uvmap.py` prints the smallest gap found in the finished files. UV pictures: `python3 mil_the_mi4/tools/uvmap.py` writes to `preview/uv`.
 
-- The co-pilot's fan spins while somebody is in the helicopter, set up as on `ru_the_mi8amtsh`. Its blades are part 10 (`fan` in `tools/pit.py`, `aRotationFan` in `tools/conf.py`).
+- The co-pilot's fan spins while somebody is in the helicopter, set up as on `ru_the_mi8amtsh`. Its blades are part 7 (`fan` in `tools/pit.py`, `aRotationFan` in `tools/conf.py`).
 
 ## Taken from PR
-Piston engine sounds (A-1H, as on the H-34), boarding animations, the PKM, effects and the H-34 interface icon, since PR has no Mi-4 icon. They are referenced, not included.
+Piston engine sounds (A-1H, as on the H-34), boarding animations, effects and the H-34 interface icon, since PR has no Mi-4 icon. They are referenced, not included.
 
-The gun is the stock `insrglmg_pkm_stationary`, unchanged. In PR the camera inside the weapon decides which model the gunner sees, and in this PKM it shows geom 0 LOD 0. So here **geom 0 LOD 0 is the cabin** (passengers and gunner) and **LOD 1 is the pilots' cockpit**, the reverse of most PR helicopters. The order is set by `CABIN` and `PIT` in `tools/conf.py`.
+## Gondola gun
+Every Mi-4 has it, as the real one had the 12.7 mm A-12.7. The model and sounds are the stock Berezin UBT (`berezin_ubt`), which no PR vehicle used. `mil_the_mi4_ubt` is only a setup for it: the 12.7 mm round of the Mi-24 (`ahe_50cal_g3`), recoil and spread of the Kord, 3 belts of 150.
+- It turns 30° to each side, 4° up and 55° down. `tools/ubt_check.py` checks that it stays inside the walls and never hits the helicopter, and draws the gunner's view to `preview/ubt`.
+- The gunner is hidden, like a tank gunner: a soldier does not fit in the gondola. The stock camera `gpmg_camera_geom1_lod0` shows him the outside model.
+
+## HUD
+The pilot has the small transport HUD (horizon, TRQ, SPD, ALT) in the colour of the Mi-8 and Mi-17 HUDs. Its number is **62604**, and stock PR does not have it: **without the menu files below the pilot sees no HUD at all.** `tools/hud.py` packs them into `mil_the_mi4_menu_server.zip`:
+- our file `menu/hud/hudsetup/vehicles/air/hudelementssoviettrans.con`;
+- our files for the CAS versions, `hudelementssovietcas.con` and `hudelementsmi4malyutka.con`;
+- the stock `hudsetupvehicles.con`, `hudelementsammobackground.con`, `minimapguiindex.tweak` and `fullscreenhudguiindexesair.tweak` with lines added.
+
+For a test, mount the archive in `serverarchives.con` **before** `menu_server.zip`: `fileManager.mountArchive content/mil_the_mi4_menu_server.zip Menu`. To include the helicopter in PR, add the files and the lines to the menu itself. The release archives do not contain the HUD, and their `_server`/`_client` pair holds only `mil_the_mi4`. The CAS versions are in the full release zip or in `objects/`.
+
+## CAS versions (`mil_ahe_mi4`)
+Three armed versions share one folder, `objects/vehicles/air/mil_ahe_mi4`. `tools/cas.py` makes them from the finished transport, which it only reads: hull, collision, rotors, engine and wings are shared by name, as the Ka-29 CAS versions share `ka29t_*`. So **the CAS archives need the transport archives**.
+
+| Template | Weapon | Who fires |
+|---|---|---|
+| `mil_ahe_mi4_s5` | 4 stock `ru_ub32_57mm` pods, 128 `rocket_s5`, 900 rounds per minute | pilot, main fire button |
+| `mil_ahe_mi4_9m14` | 4 Malyutka missiles (`Gazelle_AT3_tv`), guided through the sight under the nose | co-pilot, weapon 2 |
+| `mil_ahe_mi4_aprilfools` (own subfolder) | 40 pods, 20 a side in one row, 2 loads of 640 rockets, 1800 rounds per minute | pilot, main fire button |
+
+- No passengers and no supply crate; the gondola gunner stays.
+- The April Fools wing is 23 m across, wider than the rotor (21 m). The pods hang 1 m above the ground. Crew exits are moved forward, clear of the pods.
+- The racks are the same on all three and follow photos of the Mi-4AV: two beams on pads at the hull, and on each side two thick tubes in a V from one bracket between the portholes, above their rims. No tube ends on a window. The April Fools row has two more pairs of tubes from the same bracket.
+- Only the racks (`*_racks`, one 512 texture) and the sight box are new models.
+- HUD numbers: 59710 rockets, 60502 missile sight. Both are in `mil_the_mi4_menu_server.zip`.
+- 40 barrels on one weapon is more than anything in stock PR (32 at most), so test the April Fools version separately from the others. The magazine is 640 because the largest stock one is 1000.
+- `tools/cas_check.py` measures clearances, checks that no rack touches a porthole, and draws `preview/cas`. `tools/cas_level.py` prepares test_airfield in `test_install/cas`.
 
 ## Claude Code skills
 `.claude/skills/pr-models` covers making vehicles from scratch, `.claude/skills/pr-textures` covers texture formats, UV, paint and rivets. Claude Code picks them up when you open this repository.

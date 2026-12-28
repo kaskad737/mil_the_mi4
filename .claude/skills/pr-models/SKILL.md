@@ -39,17 +39,18 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 | Lynx AH-9A | 9426 / 6123 / 2414 / 607 / 130 | 6875 |
 | Z-9B | 7654 / 5625 / 3109 / 1131 / 172 | 9703 |
 | Z-9WA | 9649 / 6916 / 3456 / 1361 / 172 | 7539 |
-| **Mi-4 example** | 14654 / 4196 / 930 / 546 / 284 | 12669 (pilots) + 3261 |
+| **Mi-4 example** | 14764 / 4267 / 930 / 546 / 284 | 12669 (pilots) + 3169 |
 
 - Best references to compare with: Z-9 (`ch_the_z9b`, `ch_ahe_z9wa`) and Lynx (`gb_the_lynx`, `gb_the_lynx_ah9a`), for shape, UV and LODs.
 - A usual helicopter has 5.5–9 thousand, the top end is 11–12 thousand (MV-22 at 16959 is an exception). Our example is above that by its owner's choice. Spend polygons where the silhouette shows: body curves, glass, gear, rotor hub. Keep distant LODs cheap.
-- The pilots' model is the easiest place to save: drop every triangle that cannot be seen from either pilot seat. Players move the camera, so test many head positions (ours: 72, up to 30 cm sideways, forward and back, 20 cm up, full turn, at least 12 cm from the glass). Keep the nose whole, or a ragged edge shows when leaning. `cull.py`: 18010 -> 12669.
+- The pilots' model is the easiest place to save: drop every triangle that cannot be seen from either pilot seat. Players move the camera, so test many head positions (ours: 72, up to 30 cm sideways, forward and back, 20 cm up, full turn, at least 12 cm from the glass). Keep the nose whole, or a ragged edge shows when leaning. `cull.py`: 17918 -> 12669.
 - The wreck has its own LODs; Chinook has 6910 in the first.
 - Make a feature real geometry when it casts depth at close range (grilles, louvres, hatches with a lip). Rivets and panel lines stay in the texture.
 
 ## `.bundledmesh`
-- geom 0 inside view, geom 1 outside, geom 2 wreck. Each camera picks the inside LOD with `cockpitSubGeom` and `cockpitLod`. Usually lod0 is the pilots' cockpit and lod1 the cabin. If the door gun's camera is `gpmg_camera_geom0_lod0` (every PKM in PR), do the reverse: lod0 cabin, lod1 pilots, as on the Mi-4.
-- Use weapons that already exist in PR, do not make a private copy. If a weapon's camera does not fit, change the LOD order of the vehicle, not the weapon.
+- geom 0 inside view, geom 1 outside, geom 2 wreck. Each camera picks the inside LOD with `cockpitSubGeom` and `cockpitLod`. Keep the PR order: lod0 pilots' cockpit, lod1 cabin. Do not swap them: the shared views on F (`pov_camera_*`) always show lod0.
+- Use weapons that already exist in PR, do not make a private copy, and pick one whose camera is `gpmg_camera_geom0_lod1`: `rummg_pkp_stationary_nofreeview` (Mi-8AMTSh), M240D, M60D, L7A2, C6, MG3. Both PKMs in PR show lod0 and do not suit a helicopter door.
+- Gun in a place where a soldier does not fit (belly gondola, ball turret): use a camera on the outside model, `gpmg_camera_geom1_lod0`, and hide the gunner like a tank gunner (`seatInformation` with zero offsets, no animation). A stock gun model can be used through your own small setup file. Example: `mil_the_mi4_ubt`, the stock `berezin_ubt` with a stock projectile.
 - 48-byte vertex: position, normal, u32 (low byte = part number, `0x10000` mirrored tangent), uv, tangent. Parts use their own coordinates. On distant LODs bake wheels into part 0.
 - Winding: the cross product points outward. Normal-map green: plus goes down along v.
 - A transparent material (alphamode 1) stores 8 sorted index copies, while `inum` holds the size of ONE.
@@ -74,6 +75,15 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 - Cargo depends on the group: `helilight` gives the small crate, otherwise the large one. Small: use the shared device `supply_drop_helilight_<faction>` instead of a private copy. If your faction has none, add one in `objects/weapons/armament/supply/helilight/` and make sure your archives contain it.
 - Blending physics of two vehicles: first convert to independent quantities (mass, response, turn rate, thrust reserve), average those, then compute coefficients back. Never average raw coefficients. Both must use the same scheme (both have `gravityModifier`), otherwise take a relative. Example `physics.py`.
 
+## Armed versions of a finished helicopter
+- Pattern: `ru_ahe_ka29t*`. All versions sit in one folder. Hull, collision, rotors, engine and wings of the base are shared by name; each version has its own root, seats, cameras, wheels, sticks and weapons. The rotor is tied to the engine through `engineName`: rename both or neither.
+- Use stock pods and missiles. A rocket barrel is a separate `Bundle` with `e_muzz_rocketpod` behind the pod. To hide a missile after launch: `useDummyProjectiles 1` and `addBarrelName` with the missile's own model.
+- A gunner's weapon position is counted from the seat, not from the root. Move the exits clear of the pods.
+- Stock PR has at most 32 barrels on one weapon and a magazine of at most 1000. More than that is untested: say so.
+- **Racks are carried by the structure.** Find how the real one is attached on enlarged photos BEFORE modelling: which points of the hull, how many tubes, what they pass in front of. Mi-4AV: two beams on pads and two thick tubes in a V from one bracket between the portholes, above them. Stock Sokol and Mi-8AMTSh also go to brackets above the windows. A tube may pass in front of a window with a gap, but never end on glass, a rim or a door.
+- All versions use the same height, bracket, beams, holders and struts. A joke version follows the same standard and only gets longer.
+- Example `cas.py`; `cas_check.py` measures gaps to hull, gear, ground, rotor and exits, and that racks stay clear of the portholes. On a test map compare the wing span with the distance to neighbouring vehicles.
+
 ## Tools in `mil_the_mi4/tools/`
 | File | Does | For a new model |
 |---|---|---|
@@ -91,7 +101,10 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 | `solid.py` | holes in parts: close-ups from all sides | change `SPOTS` |
 | `uvmap.py` | UV over textures, fill ratio, smallest gap between charts | as is |
 | `preview.py`, `show.py` | pictures from the FINISHED files | change views |
-| `install_test.py` | files for a test on a map | change name and places |
+| `hud.py` | HUD files and the menu archive | change numbers and texts |
+| `cas.py`, `cas_check.py` | armed versions, their clearances and pictures | change racks, weapons, points |
+| `ubt_check.py` | gun stays inside its walls, never hits its own vehicle, gunner's view | change the gun and limits |
+| `install_test.py`, `cas_level.py` | files for a test on a map | change name and places |
 
 From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_editor:mil_the_mi4/tools`. Copy `tools/` into the new model's folder.
 
@@ -109,11 +122,19 @@ From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_edit
 | Portholes opaque | dark disc instead of glass | cut skin and cabin wall, add a reveal, `AlphaEnvMap` glass, separate inward glass for the cabin |
 | Sky instead of roof through cockpit glass | outside model has no inner side | add roof lining to outside LOD0 and LOD1 |
 | Pilot stick does not move | it was part of the body | own `geometryPart`, origin at the hinge |
-| Gunner sees through the body although the seat has the right `cockpitLod` | while aiming, the view comes from the camera inside the weapon; `insrglmg_pkm_stationary` has `gpmg_camera_geom0_lod0` | look up the camera in the weapon's `.tweak`, put the cabin into that LOD of geom 0 and give the pilots' cameras the other one (`CABIN`, `PIT` in `conf.py`) |
+| Gunner sees through the body although the seat has the right `cockpitLod` | while aiming, the view comes from the camera inside the weapon; `insrglmg_pkm_stationary` has `gpmg_camera_geom0_lod0` | take another stock weapon with `gpmg_camera_geom0_lod1`; do not reorder the vehicle's LODs for a weapon |
+| On F (look up, down, aside) the cockpit vanishes and bits of the cabin show | the shared `pov_camera_*` show geom 0 lod 0, and the cabin was there | keep the pilots' cockpit in lod 0; `check.py` compares the `cockpitLod` of every camera |
+| Step tubes run through the nose gear brace | the parts were built separately and never compared | `check.py` measures the distance from the step to the nose gear, under 5 cm is an error |
+| A HUD of another colour or layout is needed | `weaponHud.guiIndex` picks the HUD, the menu files (`menu_server.zip`) draw it | take a free number, add your file in `hud/hudsetup/vehicles/air/` and one line each in `hudsetupvehicles.con`, `hudelementsammobackground.con`, `minimapguiindex.tweak` (`hud.py`). Mount the archive before `menu_server.zip`. Soviet colour `1 0 0 1`, western `0 1 0 1` |
 | Black corner in a frame made of tube, faceted tubes | ends of the closed tube did not meet; hard shading on 5–8 sides | join it into a ring, smooth shading (`crease` 130) |
 | Fan ring cut by a post and glass | placed by eye | measure the clearance of the whole swept circle to frames and glass; keep it out of the forward view and over 33 cm from the face |
 | Handrails and step on one side only | taken from a photo of one side | mirror details unless a photo of the other side proves the difference, or ask |
 | Struts and pipes in the wrong place | placed from memory or one drawing | enlarge the area on photos from two sides, write down the order front to back, compare your picture from the same angle |
+| Rack tubes end on porthole rims | ends placed by eye, no photo of the rack | find photos of the armed version, see "Armed versions" |
+| Gun belt pokes through the glass when turned | checked only looking straight ahead | test all corners of the turn against the real sloping wall (`ubt_check.py`) |
+| See-through spot in a ball mount | lathe profile open at the back | end the profile at radius 0 |
+| Distant LOD of a rack heavier than the hull's | small holders kept on every LOD | drop them on the last LOD |
+| A check runs for many minutes | every point compared with every point | coarse cells first, exact distance only for the closest; run independent checks in parallel |
 | A teammate's fix vanished after a build | it was made in a generated `.con`/`.tweak` | port it to the generator, see below |
 | Rim of a window in curved skin shows its back | long patch triangles cut deeper than the rim | split inner edges along the surface (`relax()`), leave the border |
 | Gaps on LOD1 | two parts built from different section lists | take sections from the same list as that LOD's shell |

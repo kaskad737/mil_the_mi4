@@ -9,8 +9,8 @@ O = "ObjectTemplate."
 WHEEL_DROP = (.11, .07)      # metres, main and nose: springs sag under gravity, so in the .con wheels sit lower than in the model (tuned in game by rpoxo)
 CRATE = "supply_drop_helilight_gb"      # shared PR light supply drop; supply_drop_helilight_mil is in objects/weapons but release archives do not contain it
 
-CABIN, PIT = 0, 1             # LODs of geom 0. The camera inside the stock PKM shows geom 0 lod 0, so the cabin is there and the pilots' cameras are set to lod 1
-GUNNAME = "insrglmg_pkm_stationary"      # stock PR weapon, used as it is
+PIT, CABIN = 0, 1             # LODs of geom 0, the usual PR order: pilots' cockpit, cabin
+HUD = 62604                   # pilot's HUD: small, in the colour of the Soviet helicopters. Defined in menu/ and packed by hud.py, stock PR does not have this number
 
 
 def v(*a): return "/".join(("%.4f" % float(x)).rstrip("0").rstrip(".") if abs(x) > 1e-9 else "0" for x in a)
@@ -34,13 +34,10 @@ def con():
     (a, b), D = WHEEL_DROP, M.A(0, 1, 0); L, R = M.MAIN * [-1, 1, 1] - D * a, M.MAIN - D * a; nl, nr = M.NOSE * [-1, 1, 1] - D * b, M.NOSE - D * b
     mats = "".join(f"{O}mapMaterial {i} {m} 0\n" for i, m in enumerate(("col_heli_normal", "col_heli_engine", "col_heli_flaps", "col_heli_glass", "col_heli_rubber", "col_wreck")))
     t = f"GeometryTemplate.create BundledMesh {N}\nCollisionManager.createTemplate {N}\n\n{O}create PlayerControlObject {N}\n{O}saveInSeparateFile 1\n{O}collisionMesh {N}\n{mats}{O}hasCollisionPhysics 1\n{O}physicsType 3\n{O}hasMobilePhysics 1\n{O}geometry {N}\n"
-    for n, p in (("LMainWheel", L), ("RMainWheel", R), ("LNoseWheel", nl), ("RNoseWheel", nr), ("Gunner", M.GUN), ("aStick_Pilot", M.STICK * [-1, 1, 1]), ("aStick_CoPilot", M.STICK), ("aRotationFan", pit.FAN)): t += f"{O}addTemplate {N}_{n}\n{O}setPosition {v(*p)}\n"
+    for n, p in (("LMainWheel", L), ("RMainWheel", R), ("LNoseWheel", nl), ("RNoseWheel", nr), ("aStick_Pilot", M.STICK * [-1, 1, 1]), ("aStick_CoPilot", M.STICK), ("aRotationFan", pit.FAN)): t += f"{O}addTemplate {N}_{n}\n{O}setPosition {v(*p)}\n"
     for i, n in enumerate(("LMainWheel", "RMainWheel", "LNoseWheel", "RNoseWheel"), 1):
         t += f"\n{O}create Spring {N}_{n}\n{O}collisionPart {i}\n{O}hasCollisionPhysics 1\n{O}physicsType 3\n{O}hasMobilePhysics 1\n{O}geometryPart {i}\n"
-    t += f"\n{O}create PlayerControlObject {N}_Gunner\n{O}hasMobilePhysics 1\n{O}geometryPart 5\n{O}addTemplate {N}_Gunner_Cupola\n"
-    t += f"\n{O}create RotationalBundle {N}_Gunner_Cupola\n{O}hasMobilePhysics 1\n{O}geometryPart 6\n{O}addTemplate {N}_Gunner_Gunmount\n{O}setPosition 0/0.045/0\n{O}setRotation -90/0/0\n"
-    t += f"\n{O}create RotationalBundle {N}_Gunner_Gunmount\n{O}hasMobilePhysics 1\n{O}geometryPart 7\n"
-    for n, i in (("aStick_Pilot", 8), ("aStick_CoPilot", 9), ("aRotationFan", 10)): t += f"\n{O}create RotationalBundle {N}_{n}\n{O}hasMobilePhysics 1\n{O}geometryPart {i}\n"
+    for n, i in (("aStick_Pilot", 5), ("aStick_CoPilot", 6), ("aRotationFan", 7)): t += f"\n{O}create RotationalBundle {N}_{n}\n{O}hasMobilePhysics 1\n{O}geometryPart {i}\n"
     return t + f"\ninclude {N}.tweak\n"
 
 
@@ -60,7 +57,7 @@ def tweak(ref):
     armor = setl(armor, armor__waterLevel="-0.45", armor__deepWaterLevel="-0.25", armor__explosionDamage=v(p["expl"]), armor__hpLostWhileUpSideDown=v(p["upside"])).replace("0/2.28981/1.49678 180/60/180", "0/0.95/2.9 180/60/180").replace("0/1.4122/-1.1622", "0/0.6/-1")
     warn = E["ru_the_mi8"]; warn = re.search(r"rem ---BeginComp:WarningHud.*?EndComp ---\n", warn, re.S)[0]
     hud = re.search(r"rem ---BeginComp:VehicleHud.*?EndComp ---\n", ren(root), re.S)[0]; hud = setl(hud, vehicleHud__vehicleIconPos="58/8")
-    kids = [("mainrotor", M.HUB, None), ("tailrotor", M.TAIL, None), ("HeatObject", (0, .3, 2.9), None), ("Copilot", COP, None), ("passengers", None, None), ("Rotorhead1", (0, -p["arm"], 0), None),
+    kids = [("mainrotor", M.HUB, None), ("tailrotor", M.TAIL, None), ("HeatObject", (0, .3, 2.9), None), ("Copilot", COP, None), ("Gunner", UBT, None), ("passengers", None, None), ("Rotorhead1", (0, -p["arm"], 0), None),
             ("WingL", (-p["wingx"], p["wingy"], 0), (0, 0, -25)), ("WingR", (p["wingx"], p["wingy"], 0), (0, 0, 25)), ("Rudder", (0, 0, p["rudderz"]), (0, 0, -90)), ("BodyWing", None, (0, p["bodyrot"], -90)),
             ("TailEngine", (0, 0, p["tailz"]), (-90, 0, 0)), ("EntryPoint_Door", (-1.2, -.5, -1.68), None), ("EntryPoint_Left", (-1.2, -.7, 1.3), None), ("EntryPoint_Right", (1.2, -.7, 1.3), None)]
     t = f"rem Mi-4 (militia). Physics is a blend of ru_the_mi8 and us_the_h-34, see tools/physics.py\n" + lods(1, (50, 100, 200, 500)) + lods(2, (50, 100, 200))
@@ -87,11 +84,7 @@ def tweak(ref):
     c = setl(c, setPosition="0/0.72/-0.13", WarningHud__secondWarningSound="HUD_SPO15_RWR_Lock_Warning"); add(c)      # Soviet warning tone, same as the pilot
     for k in ("s_us_the_h-34_copilot_ambient", "s_us_the_h-34_copilot_ambientdamaged"): add(ren(H[k]))
     add(ren(H["us_the_h-34_copilot_camera"]).rstrip() + f"\n{O}cockpitSubGeom 0\n{O}cockpitLod {PIT}\n"); add(f"{O}activeSafe Sound S_{N}_CoPilot_Camera_RotationRpm\n")
-    # gunner at the left door: stock PKM on the standard PR mount
-    g = ren8(E["ru_the_mi8_llavett_cupolabase"]).replace("LLavett_CupolaBase", "Gunner"); g = setl(g, vehicleHud__vehicleIconPos="40/4", setSoldierExitLocation="-0.95/-0.6/0 -90/0/0", altSoldierExitPosition="-0.95/-0.6/0.8", seatInformation=f"{N}_Gunner 0.62/0.24/0 -90/0/0"); g = setl(g, cockpitSubGeom="0").replace(f"{O}cockpitSubGeom 0\n", f"{O}cockpitSubGeom 0\n{O}cockpitLod {CABIN}\n"); assert f"cockpitLod {CABIN}" in g; add(g)      # the cabin. While the gunner aims, the view is chosen by the camera inside the weapon: it must be the same LOD
-    for k in ("ambient", "ambientdamaged"): add(ren8(E["s_ru_the_mi8_llavett_cupolabase_" + k]).replace("LLavett_CupolaBase", "Gunner"))
-    add(ren8(E["ru_the_mi8_llavett_cupola"]).replace("LLavett", "Gunner")); add(f"{O}activeSafe Sound S_{N}_Gunner_Cupola_RotationRpm\n")
-    add(setl(ren8(E["ru_the_mi8_llavett_gunmount"]).replace("LLavett", "Gunner").replace("chhmg_kord_nofreeview", GUNNAME), setPosition="0/-0.015/0.08", setMaxRotation="0/45/0")); add(f"{O}activeSafe Sound S_{N}_Gunner_Gunmount_RotationRpm\n")
+    for b in gunner(ref): add(b)
     # cockpit sticks: set up as on the MH-6 and Kiowa (pitch and roll from the same axes, return to centre), pilot's hands on the grip as on the Merlin
     for n in ("aStick_Pilot", "aStick_CoPilot"):
         ik = "" if n != "aStick_Pilot" else f"rem ---BeginComp:Ik ---\n{O}createComponent Ik\n{O}ik.positionLeft -0.048/0.645/-0.28\n{O}ik.rotationLeft -60/0/-80\n{O}ik.positionRight 0.066/0.63/-0.29\n{O}ik.rotationRight -120/0/100\nrem ---EndComp ---\n"
@@ -112,8 +105,36 @@ def tweak(ref):
     for k in ("rotationrpm", "idle", "rpm1", "rpm2", "load"): add(ren(H["s_us_the_h-34_tailengine_" + k]))
     for e, r in (("Door", 1.5), ("Left", 1.2), ("Right", 1.2)): add(f"{O}create EntryPoint {N}_EntryPoint_{e}\n{O}createdInEditor 1\n{O}floaterMod 0\n{O}hasMobilePhysics 0\n{O}setEntryRadius {r}\n")
     add(ren8(E["ru_the_mi8_pilot_cameramount"])); add(f"{O}activeSafe Sound S_{N}_pilot_cameraMount_RotationRpm\n")
-    add(ren8(E["ru_the_mi8_camera_pilot"]).rstrip().split("\nrem ---")[0] + f"\n{O}cockpitSubGeom 0\n{O}cockpitLod {PIT}\n"); add(ren(H["us_the_h-34_supplydrop_ammocounter"]))
+    add(ren8(E["ru_the_mi8_camera_pilot"]).rstrip().split("\nrem ---")[0] + f"\n{O}cockpitSubGeom 0\n{O}cockpitLod {PIT}\n"); add(setl(ren(H["us_the_h-34_supplydrop_ammocounter"]), weaponHud__guiIndex=HUD))
     return "\n".join(re.sub(r"\n{2,}", "\n", x.rstrip()) + "\n" for x in out)
+
+
+GUN, UBT = N + "_ubt", M.UBT; SET = -.08; BORE = (.003, .100)           # stock gun: height and side of the barrel in its own axes; the pivot sits on the barrel line; SET moves the gun back so that the belt stays behind the glass
+RING, BACK = (-.088, .172), -.46                                  # its ring sight, and the eye behind it
+YAW, PITCH = 30, (-4, 55)                                         # limits of the mount
+
+
+def ubt(ref):
+    """Gondola gun of all Mi-4 versions: the stock Berezin UBT model with its sounds, set up for a helicopter gunner (12.7 mm rounds of the Mi-24, recoil and spread of the Kord). The real Mi-4 had the 12.7 mm A-12.7 there."""
+    t = (ref.parents[2] / "ubt/weapons/stationary/berezin_ubt/berezin_ubt.tweak").read_text("latin1").replace("\r", ""); t = re.sub(r"(?m)^(rem \*\*\*|GeometryTemplate|ObjectTemplate\.(?:creator|modifiedByUser|setCollisionMesh|mapMaterial)).*\n", "", t); t = re.sub(r"\bS_berezin_ubt", "S_" + GUN, t).replace("GenericFireArm berezin_ubt", "GenericFireArm " + GUN)
+    def r(a, b): nonlocal t; assert t.count(a) == 1, a; t = t.replace(a, b)
+    r('"BEREZIN UBT"', '"A-12.7"'); r("762_51_r3", "ahe_50cal_g3"); r("velocity 850", "velocity 810"); r('recoil.con "coaxial" "pkt"', 'recoil.con "hmg" "kord"'); r('deviation.con "coaxial" "pkt"', 'deviation.con "hmg" "kord"'); r("fireInCameraDof 1", "fireInCameraDof 0"); r("nrOfMags 5", "nrOfMags 3")
+    r("hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh\n", "hasCollisionPhysics 0\n"); r('"mg" "mmg" "1" "600"', '"mg" "hmg" "1" "900"'); r("delayToUse 10", "delayToUse 5"); r("setPosition 0/0.126563/0.773858", "setPosition 0/0.1/0.53"); r(f"{O}addTemplate e_shellejection_556\n{O}setPosition 0.147246/0.159118/-0.30328\n", ""); t = t.replace("../../common/", "../../../../weapons/common/").replace("../../../weapons/common/overheat", "../../../../weapons/common/overheat").replace("../../../../../", "../../../../")
+    return f"{O}create GenericFireArm {GUN}\n{O}saveInSeparateFile 1\n{O}geometry berezin_ubt\n\ninclude {GUN}.tweak\n", t
+
+
+def gunner(ref):
+    """Gunner inside the gondola: hidden, like a tank gunner, because a sitting soldier does not fit there. Mount as on the door guns of the Mi-8. The stock camera shows the outside model."""
+    E = blocks(ref / "ru_the_mi8/ru_the_mi8.tweak"); g = N + "_Gunner"; out = []; loc = lambda T: v(*(a - b for a, b in zip(T, UBT)))
+    ren = lambda b: re.sub(r"(?m)^ObjectTemplate\.modifiedByUser.*\n", "", b).replace("ru_the_mi8_LLavett_CupolaBase", g).replace("ru_the_mi8_LLavett", g).replace("Mi-8MT Hip-C", "Mi-4 Hound"); q = "ru_the_mi8_llavett_"
+    b = setl(ren(E[q + "cupolabase"]), vehicleHud__vehicleIconPos="66/13", setSoldierExitLocation=loc(EXIT_R) + " 45/0/0", altSoldierExitPosition=loc(EXIT_L), seatInformation=f"{g} 0/0/0 0/0/0"); b = re.sub(r"(?m)^ObjectTemplate\.(seatAnimationSystem|isOpenVehicle|boundingRadiusModifierWhenOccupied).*\n", "", b)
+    kid = lambda b, n, p="0/0/0": b if f"addTemplate {n}\n" in b else b.replace("rem -------------------------------------\n", f"rem -------------------------------------\n{O}addTemplate {n}\n{O}setPosition {p}\n", 1)
+    act = lambda b: b.replace(f"{O}activeSafe", f"{O}create", 1); out.append(kid(act(b), g + "_Cupola"))
+    for k in ("ambient", "ambientdamaged"): out.append(ren(E["s_" + q + "cupolabase_" + k]))
+    c = re.sub(r"hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh", "hasCollisionPhysics 0", ren(E[q + "cupola"])); out.append(kid(act(setl(c, setMinRotation=f"-{YAW}/0/0", setMaxRotation=f"{YAW}/0/0")), g + "_Gunmount")); out.append(f"{O}activeSafe Sound S_{g}_Cupola_RotationRpm\n")
+    c = re.sub(r"hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh", "hasCollisionPhysics 0", ren(E[q + "gunmount"])).replace("chhmg_kord_nofreeview", GUN); eye = v(RING[0] + BORE[0], RING[1] - BORE[1], BACK + SET)
+    c = setl(c, setMinRotation=f"0/{PITCH[0]}/0", setMaxRotation=f"0/{PITCH[1]}/0", setPosition=v(BORE[0], -BORE[1], SET) + f"\n{O}addTemplate gpmg_zoomgun\n{O}addTemplate gpmg_camera_geom1_lod0\n{O}setPosition {eye}\n{O}addTemplate gpmg_camera_geom1_lod0_Zoom\n{O}setPosition {eye}"); out += [act(c), f"{O}activeSafe Sound S_{g}_Gunmount_RotationRpm\n"]
+    return out
 
 
 def passengers(ref):

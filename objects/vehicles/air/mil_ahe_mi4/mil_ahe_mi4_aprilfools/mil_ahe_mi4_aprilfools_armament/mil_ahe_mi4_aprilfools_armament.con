@@ -1,0 +1,3 @@
+ObjectTemplate.create Bundle mil_ahe_mi4_aprilfools_armament
+
+include mil_ahe_mi4_aprilfools_armament.tweak
