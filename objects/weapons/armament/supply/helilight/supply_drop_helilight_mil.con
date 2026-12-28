@@ -1,0 +1,4 @@
+ObjectTemplate.create GenericFireArm supply_drop_helilight_mil
+
+include supply_drop_helilight_mil.tweak
+

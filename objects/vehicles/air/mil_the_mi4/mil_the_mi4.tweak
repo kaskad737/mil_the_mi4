@@ -142,7 +142,7 @@ ObjectTemplate.addTemplate e_exhaust
 ObjectTemplate.setPosition 0.66/-1.06/1.95
 ObjectTemplate.setRotation 150/-10/0
 rem light supply crate only, as on the Huey / Lynx / Sokol class
-ObjectTemplate.addTemplate mil_the_mi4_supplydrop
+ObjectTemplate.addTemplate supply_drop_helilight_gb
 ObjectTemplate.setPosition -3/0/-1.68
 ObjectTemplate.addTemplate mil_the_mi4_supplydrop_ammocounter
 ObjectTemplate.addTemplate mil_the_mi4_pilot_cameraMount
