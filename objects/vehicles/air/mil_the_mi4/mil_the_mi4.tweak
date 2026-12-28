@@ -191,7 +191,6 @@ ObjectTemplate.pan 0.5
 ObjectTemplate.reverbLevel 1
 
 ObjectTemplate.activeSafe Spring mil_the_mi4_LMainWheel
-ObjectTemplate.setNetworkableInfo SpringInfo
 ObjectTemplate.floaterMod 0
 ObjectTemplate.hasMobilePhysics 1
 ObjectTemplate.hasCollisionPhysics 1
@@ -206,7 +205,6 @@ ObjectTemplate.setDamping 5
 ObjectTemplate.activeSafe Sound S_mil_the_mi4_LMainWheel_Rotation
 
 ObjectTemplate.activeSafe Spring mil_the_mi4_RMainWheel
-ObjectTemplate.setNetworkableInfo SpringInfo
 ObjectTemplate.floaterMod 0
 ObjectTemplate.hasMobilePhysics 1
 ObjectTemplate.hasCollisionPhysics 1
@@ -221,7 +219,6 @@ ObjectTemplate.setDamping 5
 ObjectTemplate.activeSafe Sound S_mil_the_mi4_RMainWheel_Rotation
 
 ObjectTemplate.activeSafe Spring mil_the_mi4_LNoseWheel
-ObjectTemplate.setNetworkableInfo SpringInfo
 ObjectTemplate.floaterMod 0
 ObjectTemplate.hasMobilePhysics 1
 ObjectTemplate.hasCollisionPhysics 1
@@ -236,7 +233,6 @@ ObjectTemplate.setDamping 5
 ObjectTemplate.activeSafe Sound S_mil_the_mi4_LNoseWheel_Rotation
 
 ObjectTemplate.activeSafe Spring mil_the_mi4_RNoseWheel
-ObjectTemplate.setNetworkableInfo SpringInfo
 ObjectTemplate.floaterMod 0
 ObjectTemplate.hasMobilePhysics 1
 ObjectTemplate.hasCollisionPhysics 1
