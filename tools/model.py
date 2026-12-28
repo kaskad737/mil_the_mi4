@@ -23,12 +23,13 @@ PORT_R = [(.64, .33), (-.24, .33), (-1.69, .33)]
 MAIN = A(1.88, -1.54, -1.31); NOSE = A(.765, -1.66, 2.70)
 HUB = A(0, 2.74, 0); TAIL = A(.44, 2.93, -12.92)
 GUN = A(-1.02, .12, -1.68)                 # door gun mount
+TYRE = [(-.07, 0), (-.09, .16), (-.075, .20), (-.11, .28), (-.07, .355), (.07, .355), (.11, .28), (.075, .20), (.09, .16), (.07, 0)]          # main wheel profile: along the axis, radius
 FLOOR, CEIL = -.64, .90
 
-ALPHA = {0: [-90, -72, -63, -54, -46, -37, -28, -19, -9, 0, 9, 18.8, 27, 36, 45, 54, 63, 76, 90], 1: [-90, -74, -60, -46, -30, -14, 2, 18.8, 36, 45, 54, 66, 78, 90], 2: [-90, -60, -33, -5, 22, 48, 70, 90],
-         3: [-90, -42, 5, 48, 90], 4: [-90, 0, 90]}
+ALPHA = {0: [-90, -72, -63, -54, -46, -37, -28, -19, -9, 0, 9, 18.8, 27, 36, 45, 54, 63, 76, 90], 1: [-90, -76, -63, -46, -28, -14, 0, 18.8, 27, 36, 45, 54, 66, 78, 90], 2: [-90, -63, -46, -28, 0, 27, 54, 72, 90],
+         3: [-90, -63, -46, -28, 0, 27, 54, 90], 4: [-90, -63, -46, -28, 0, 27, 54, 90]}          # every LOD has -63, -46, -28, 0, 27 and 54: the UV is cut there (unwrap.py)
 STAT = {0: sorted(set(list(Z) + [3.78, 3.61, 3.51, 3.27, 2.99, 2.67, 2.33, 1.9, 1.05, .88, -.02, -.47, -1.47, -1.91, -2.83, -3.15, -3.43, -3.71, -3.97, -4.18]), reverse=True), 1: [3.9, 3.84, 3.78, 3.69, 3.56, 3.41, 3.27, 3.13, 2.85, 2.50, 2.16, 1.64, .88, .42, -.02, -.47, -1.21, -1.47, -1.91, -2.16, -2.66, -3.0, -3.29, -3.57, -3.85, -4.08, -4.27],
-        2: [3.9, 3.69, 3.41, 2.85, 2.16, .42, -2.66, -3.29, -3.85, -4.27], 3: [3.9, 3.41, 2.16, -2.66, -3.7, -4.27], 4: [3.9, 3.1, -2.9, -4.27]}
+        2: [3.9, 3.69, 3.27, 2.85, 1.64, .42, -2.66, -3.29, -3.85, -4.27], 3: [3.9, 3.69, 3.27, 2.85, 1.64, .42, -2.66, -3.85, -4.27], 4: [3.9, 3.69, 3.27, 2.85, 1.64, .42, -2.66, -3.85, -4.27]}          # 3.69, 3.27, 2.85, 1.64, -2.66 and -3.85 are UV cuts too
 
 
 def _pchip():
@@ -149,7 +150,7 @@ def ports(m, lv, wall, out=True):
             else: fan(m, O, O.mean(0) + o * (.01 if out else 0), o if out else -o)
 
 
-def drum(m, lv, door=False, hood=False, zmin=None, zmax=None, cut=False):
+def barrel(m, lv, door=False, hood=False, zmin=None, zmax=None, cut=False):
     m.c.add("body", *BODY, "ext", "skin", 1.); m.c.d["body"]["bend"] = BEND
     al = np.array(ALPHA[lv], float); st = [z for z in STAT[lv] if (zmin is None or z >= zmin - 1e-6) and (zmax is None or z <= zmax + 1e-6)]; k = len(al)
 
@@ -157,6 +158,7 @@ def drum(m, lv, door=False, hood=False, zmin=None, zmax=None, cut=False):
         zc = (st[i] + st[i + 1]) / 2
         left = j < k - 1; a = (al[j] + al[j + 1]) / 2 if left else (al[2 * k - 2 - j] + al[2 * k - 3 - j]) / 2
         if door and left and DOOR[1] < zc < DOOR[0] and -46 < a < 18.8: return True
+        if lv >= 2: return .42 < zc < 1.64 and a > 54          # distant skin under the canopy is never seen
         return hood and HOOD[1] < zc < HOOD[0] and a > CUT
     kw = dict(mat="skin", skip=skip, s=ub(st), t=vb(al), crease=40 if lv < 3 else 70, flip=True); G = np.array([fullring(z, al) for z in st])
     if lv < 3 and st[-1] < -4.2: disc(m, G[-1][:-1], G[-1].mean(0), "tailcap", (.7, .7), mat="skin", dens=.3, flip=False)      # end cap at the tail boom
@@ -170,11 +172,32 @@ def drum(m, lv, door=False, hood=False, zmin=None, zmax=None, cut=False):
         P = m.g[-1][0]; m.g[-1][7] = np.array([hull_n(p) if HOODZ[0] - .01 < p[2] < HOODZ[1] + .01 and .02 < abs(p[0]) and p[1] > ring(p[2], [CUT - 1], 1)[0, 1] else [np.nan] * 3 for p in P])
 
 
+def blunt(m, n0, z1, al):
+    """Nose tip: a flat nonagon instead of a point where all the edges meet."""
+    A9 = np.arange(-90, 271, 40.); q = np.where(A9 <= 90, A9, 180 - A9); zt = 3.875; P9 = np.array([ring(zt, [a], -1 if b <= 90 else 1)[0] for a, b in zip(q, A9)]); t9 = np.interp(q, _al, _sv) / _sv[-1] / 2; t9 = np.where(A9 <= 90, t9, 1 - t9)
+    R = fullring(z1, al); tr = vb(al); k = len(R); P = np.concatenate([R, P9]); ST = np.stack([np.concatenate([np.full(k, ub(z1)), np.full(10, ub(zt))]), np.concatenate([tr, t9])], 1); F = []; i = j = 0
+    while i < k - 1 or j < 9:          # strip between the ring and the nonagon
+        if j == 9 or i < k - 1 and tr[i + 1] - t9[j] < t9[j + 1] - tr[i] + 1e-9: F.append([i, i + 1, k + j]); i += 1
+        else: F.append([i, k + j + 1, k + j]); j += 1
+    F = np.array(F + [[k, k + a, k + a + 1] for a in range(1, 8)]); c = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); F[c[:, 2] < 0] = F[c[:, 2] < 0][:, ::-1]
+    for g in m.g[n0:]:
+        if g[3] != "body": continue
+        g[2] = g[2][g[0][g[2]][..., 2].min(1) < z1 - 1e-3]
+    g = next(g for g in m.g[n0:] if g[3] == "body"); n = len(g[0]); g[0] = np.concatenate([g[0], P]); g[1] = np.concatenate([g[1], ST]); g[2] = np.concatenate([g[2], F + n])
+    if g[7] is not None: g[7] = np.concatenate([g[7], np.full((len(P), 3), np.nan)])
+
+
+def drum(m, lv, **kw):
+    n0 = len(m.g); barrel(m, lv, **kw)
+    if kw.get("zmax") is None: blunt(m, n0, STAT[lv][1], np.array(ALPHA[lv], float))
+
+
+
 BOOM = [(-4.22, 1.235, .390, .398), (-6.4, 1.28, .32, .30), (-8.6, 1.32, .245, .215), (-10.8, 1.36, .17, .14), (-11.5, 1.37, .11, .10), (-11.9, 1.36, .001, .001)]
 
 
 def boom(m, lv):
-    n = {0: 16, 1: 12, 2: 8, 3: 5, 4: 4}[lv]; b = {0: BOOM[:4] + [(-11.2, 1.365, .145, .122), (-11.5, 1.37, .11, .10), (-11.75, 1.365, .07, .065), BOOM[5]], 1: BOOM, 2: [BOOM[0], BOOM[3], BOOM[5]], 3: [BOOM[0], BOOM[3], BOOM[5]], 4: [BOOM[0], BOOM[4]]}[lv]
+    n = {0: 16, 1: 12, 2: 8, 3: 8, 4: 4}[lv]; b = {0: BOOM[:4] + [(-11.2, 1.365, .145, .122), (-11.5, 1.37, .11, .10), (-11.75, 1.365, .07, .065), BOOM[5]], 1: BOOM, 2: [BOOM[0], BOOM[3], BOOM[5]], 3: [BOOM[0], BOOM[3], BOOM[5]], 4: [BOOM[0], BOOM[3], BOOM[4]]}[lv]
     a = np.linspace(0, 2 * np.pi, n + 1) - np.pi / 2
     G = [np.stack([-rx * np.cos(a), y + ry * np.sin(a), np.full(n + 1, z)], 1) for z, y, rx, ry in b]
     grid(m, G, "boom", (7.63, 2.42), dens=.95, s=[(-4.18 - q[0]) / 7.72 for q in b], crease=60 if lv < 3 else 80, flip=True)
@@ -307,9 +330,9 @@ def hood(m, lv, inner=False):
 
 def ears(m, lv):
     """Air intakes: tall D-shaped cut in front, dome at the back (from photos and drawing, not round)."""
-    n = 16 if lv == 0 else 6; zw = 1.76 if lv == 0 else 1.72; Y0, H0, W0 = .46, .315, .37
+    n = 16 if lv == 0 else 8; zw = 1.76; Y0, H0, W0 = .46, .315, .37
     for s in (-1, 1):
-        a = np.linspace(-np.pi / 2, np.pi / 2, n + 1); st = [(2.09, .975), (2.06, 1), (1.76, 1), (1.62, .965), (1.49, .87), (1.38, .72), (1.30, .55), (1.24, .34), (1.215, .12)] if lv == 0 else [(2.09, .975), (1.72, 1), (1.42, .78), (1.22, .15)]
+        a = np.linspace(-np.pi / 2, np.pi / 2, n + 1); st = [(2.09, .975), (2.06, 1), (1.76, 1), (1.62, .965), (1.49, .87), (1.38, .72), (1.30, .55), (1.24, .34), (1.215, .12)] if lv == 0 else [(2.09, .975), (1.76, 1), (1.42, .78), (1.22, .15)]
         f = lambda k, z, d=0.: np.stack([s * (.88 + (W0 * k - d) * np.abs(np.cos(a)) ** .62), Y0 + (H0 * k - d) * np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .80, np.full(n + 1, z)], 1); G = [f(k, z) for z, k in st]
         for P, (z, _) in zip(G, st): P[:, 0] = s * np.maximum(abs(P[:, 0]), .88 + .105 * np.clip((z - zw) / (2.09 - zw), 0, 1))      # the front cut stands off from the side
         grid(m, G, "earL", (.90, 1.0), flip=s < 0, crease=55, s=[(2.09 - z) / .875 for z, _ in st]); O = f(.975, 2.09); O[:, 0] = s * np.maximum(abs(O[:, 0]), .985); C = A(s * 1.115, Y0, 0); c = lambda P: np.concatenate([P, P[:1]])
@@ -326,9 +349,11 @@ def gondola(m, lv):
         for z, b, w in st:
             c = min(.11, (-.72 - b) / 2); e = [(-w - .05, -.72, z)] + [(-w + c - c * np.cos(t), b + c - c * np.sin(t), z) for t in np.radians([0, 30, 60, 90])]; G.append(e + [(-x, y, q) for x, y, q in e[::-1]])
         grid(m, G, "gond", (2.6, 1.9), s=np.linspace(0, 1, len(st)), t=[0, .28, .30, .32, .34, .66, .68, .70, .72, 1], crease=40)
+        at = lambda v, k, q: float(np.interp(v, *np.array(sorted((a[k], a[q]) for a in q_)).T))          # windows follow the wall: a flat pane sank into it and a corner stuck out
         for s in (-1, 1):       # navigator windows
-            poly(m, [(s * .03, -.90, 2.238), (s * .25, -.90, 2.238), (s * .25, -1.16, 2.150), (s * .03, -1.16, 2.150)], "gwin", (0, -.3, 1), mat="glassdark"); x = .352
-            poly(m, [(s * (x + .030), -.80, 1.98), (s * (x + .030), -.80, 1.62), (s * (x + .010), -1.12, 1.62), (s * (x + .002), -1.12, 1.98)], "gwin2", (s, 0, 0), mat="glassdark")
+            q_ = st; low = lambda z: (lambda b: b + min(.11, (-.72 - b) / 2))(at(z, 0, 1)); side = lambda y, z: at(z, 0, 2) + .05 * (y - low(z)) / (-.72 - low(z))
+            grid(m, [[(s * (side(y, z) + .007), y, z) for z in (1.98, 1.80, 1.62)] for y in (-.80, -1.10)], "gwin2", (.30, .36), mat="glassdark", flip=s < 0)
+            q_ = st[:3]; grid(m, [[(s * x, y - .003, at(y, 1, 0) + .008) for x in (.03, .22)] for y in (-.90, -1.02, -1.16)], "gwin", (.27, .19), mat="glassdark", flip=s < 0)
         return
     st = [(2.22, -.86, .30), (2.06, -1.30, .33), (.50, -1.27, .36), (.26, -.86, .30)]; G = []
     for z, b, w in st:
@@ -348,26 +373,25 @@ def gear(m, lv, wheels=True, merged=False):
         else: tube(m, [(s * .94, .98, -.92), ax], .06, 3, "oleo")
         if lv == 0:      # clamps, bracket, torque link, brake hose
             a, b = A(s * (hull_x(.98, -.92) + .02), .98, -.92), A(s * 1.38, -.42, -1.13); d = (b - a) / np.linalg.norm(b - a)
-            for t in (.10, .72, .985): lathe(m, [(-.03, .066), (-.025, .084), (.025, .084), (.03, .066)], 6, "collar", tuple(d), a + (b - a) * t)
+            for t in (.10, .72, .985): lathe(m, [(-.03, .066), (-.025, .084), (.025, .084), (.03, .066)], 10, "collar", tuple(d), a + (b - a) * t)
             box(m, (s * (hull_x(1.0, -.90) + .005), 1.0, -.90), (.12, .15, .20), "brkt", mat="skin")
             for z in (-.42, -2.05): box(m, (s * .57, hull_y(.57, z) - .012, z), (.13, .06, .12), "brkt2")
             tube(m, [b + A(s * .05, .02, -.06), A(s * 1.60, -.92, -1.33), ax + A(-s * .14, .05, -.05)], .011, 5, "hose", mat="black")
-            q = A(NOSE[0] * s, 0, NOSE[2] + .06); tube(m, [q + A(0, -1.08, -.05), q + A(0, -1.22, -.16), q + A(0, -1.38, -.04)], .018, 5, "scis", cap=True)
-            for y in (-.42, -.99, -1.11): lathe(m, [(-.025, .052), (-.02, .070), (.02, .070), (.025, .052)], 6, "collar", (0, 1, 0), q + A(0, y, 0))
-        nx = NOSE * [s, 1, 1]
-        tube(m, [(nx[0], -.34, nx[2] + .06), (nx[0], -1.12 if lv < 3 else -1.6, nx[2] + .06)], .055, sg, "nleg", cap=True)
-        if lv < 3:
-            tube(m, [(nx[0], -1.12, nx[2] + .06), (nx[0], -1.44, nx[2] + .06)], .036, sg, "nleg2", mat="chrome")
+        # nose leg from photos: a vertical tube behind the exhaust pipe, two braces going back and inward, one curved half-fork on the outer side, an air pressure tube in front
+        nx = NOSE * [s, 1, 1]; z = NOSE[2] + .06; low = -1.29 if lv < 3 else -1.62; Q = lambda x, y, dz=0.: A(nx[0] + s * x, y, z + dz)
+        tube(m, [A(s * .70, hull_y(.70, z) + .10, z), Q(0, low)], .055, sg, "nleg", cap=True)
+        if lv == 2: tube(m, [Q(0, -1.26), Q(.13, -1.42), A(nx[0] + s * .13, nx[1], nx[2])], .034, sg, "nleg2")
         if lv < 2:
-            for q in (-.095, .095): tube(m, [(nx[0] + q, -1.42, nx[2] + .05), (nx[0] + q, nx[1], nx[2])], .026, 5, "fork", cap=True)
-            box(m, (nx[0], -1.42, nx[2] + .055), (.24, .05, .08), "forkt")
-            tube(m, [(nx[0], -1.0, nx[2] + .06), (s * .60, hull_y(.60, 1.95) + .08, 1.95)], .024, 4, "nbr"); tube(m, [(nx[0], -1.0, nx[2] + .06), (s * .30, hull_y(.30, 2.9) + .08, 2.9)], .024, 4, "nbr")
+            tube(m, [Q(0, -1.24), Q(.012, -1.315), Q(.055, -1.365), Q(.105, -1.40), Q(.135, -1.47), A(nx[0] + s * .135, nx[1] + .02, nx[2])] if lv == 0 else [Q(0, -1.24), Q(.05, -1.365), Q(.135, -1.46), A(nx[0] + s * .135, nx[1], nx[2])], [.048, .048, .048, .047, .043, .036] if lv == 0 else .044, 8 if lv == 0 else 5, "fork", cap=True)
+            tube(m, [nx + A(s * .175, 0, 0), nx - A(s * .02, 0, 0)], .030, 8 if lv == 0 else 5, "naxle", cap=True)
+            for x, w in ((.68, 1.80), (.30, 2.42)): tube(m, [Q(-.02, -1.17), (s * x, hull_y(x, w) + .06, w)], .024, 8 if lv == 0 else 5, "nbr")
         if lv == 0:
-            tube(m, [(nx[0], -.95, nx[2] + .08), (nx[0], -.95, nx[2] + .72)], .013, 4, "pitot", cap=True)
+            for y, r in ((-.62, .064), (-1.17, .066), (-1.275, .064)): lathe(m, [(-.025, r - .012), (-.02, r), (.02, r), (.025, r - .012)], 8, "ncol", (0, 1, 0), Q(-.065 * (y + 1.29) / .85, y))
+            a = Q(-.02, -1.0, .02); tube(m, [a, a + A(0, -.01, .07), a + A(0, -.01, .30), a + A(0, -.01, .45)], [.03, .024, .019, .017], 6, "pitot", cap=True)
         if not wheels: continue
         for c, r, w, p in ((ax, .36, .11, k + 1), (nx, .24, .065, k + 3)):
             f = r / .36; g = w / .11
-            pr = [(-.07 * g, 0), (-.09 * g, .16 * f), (-.075 * g, .20 * f), (-.11 * g, .28 * f), (-.07 * g, .355 * f), (.07 * g, .355 * f), (.11 * g, .28 * f), (.075 * g, .20 * f), (.09 * g, .16 * f), (.07 * g, 0)]
+            pr = [(x * g, y * f) for x, y in TYRE]
             if lv >= 2: pr = [pr[0], pr[3], pr[4], pr[5], pr[6], pr[9]]
             lathe(m, pr, ws if p < 3 else max(6, ws - 2), "wheel" if lv < 2 else "wheelfar", (1, 0, 0), c if merged else (0, 0, 0), mat="wheel", part=0 if merged else p, dens=1.3)
 
@@ -382,7 +406,7 @@ def handle(m, s, y, z, L=.40):
 NOSEG = ((.040, .108, .178, .248, .318), (.13, .13, .13, .135, .15), (.665, .660, .640, .605, .550))      # nose grille, one half: x of the ribs, bottom, top
 
 
-LID = (2.60, 3.24, -.34, .17)      # cowling side panel: z, z, y, y
+LID = (2.57, 3.21, -.34, .17)      # cowling side panel: z, z, y, y
 
 
 def sidelid(m, s):
@@ -406,10 +430,13 @@ def sidelid(m, s):
     sheet(R + [[pt(Z[-1] - .004, y, .0) for y in Y]], 30, range(1, 12, 2))
 
 
+EXH = [(.42, -.42, 3.16), (.54, -.55, 3.13), (.64, -.655, 3.08), (.74, -.745, 3.01), (.85, -.825, 2.93)]          # exhaust pipe: comes out under the cowling in front of the nose leg and turns outward, down and back
+
+
 def bits(m, lv):
     """Small parts: exhaust, antennas, tail skid, steps, handrails."""
     for s in (-1, 1):
-        tube(m, [(s * .34, -.62, 2.52), (s * .50, -.90, 2.42), (s * .60, -1.02, 2.20), (s * .66, -1.06, 1.98)], [.085, .09, .085, .08], 12 if lv == 0 else 5, "exh", mat="exhaust", mouth="dark")
+        tube(m, [(s * x, y, z) for x, y, z in (EXH if lv == 0 else EXH[::2] + EXH[-1:])], .092, 12 if lv == 0 else 6, "exh", mat="exhaust", mouth="dark")
         tube(m, [(s * .10, 1.24, -10.0), (0, .17, -10.75)], .018, 4 if lv == 0 else 3, "skid"); 
     tube(m, [(0, 1.24, -10.75), (0, .17, -10.75)], .018, 4 if lv == 0 else 3, "skid2")
     if lv == 0:
@@ -430,7 +457,7 @@ def bits(m, lv):
             lathe(m, [(-.02, r * 1.10), (e, r * 1.07), (e + .003, r * .97), (e - .006, r * .93)], k, "lring", tuple(d), o, mat="skin", dens=.8); lathe(m, [(e - .008, r * .95), (e - .006, r * .5), (e - .005, 0)], k, "landl" if i == 0 else "lands", tuple(d), o, mat="landl" if i == 0 else "landl2", dens=3.)
             if i == 0: w = m.g[-1][0][:k]; fan(m, w + d * .004, o + d * (e + .022), d)
         for s in (-1, 1):
-            for y, z in ((.70, .98), (.68, -.10), (.02, 1.30)) if s < 0 else ((.70, -.24),): handle(m, s, y, z)
+            for y, z in ((.70, .98), (.68, -.10), (.02, 1.30)): handle(m, s, y, z)
             L = [(s * (hull_x(.915, z) + .010), .915, z) for z in np.linspace(1.70, .20, 5)]; tube(m, L, .017, 5, "ledge", mat="skin", dens=.7, cap=True); box(m, (s * (hull_x(.90, .19) + .004), .90, .18), (.03, .10, .09), "ledgep", mat="skin")      # rain gutter under the cockpit door
             V = vent(s); O = np.array([on_hull(s)(*p)[0] for p in V]); B = O * A(1, 1, 1) - A(s * .20, 0, 0); c_ = lambda P: np.concatenate([P, P[:1]])          # vent opening: frame, duct, flap
             rm = np.array([[p[0] + s * .012, *(p[1:] + norm(p[1:] - O[:, 1:].mean(0)) * .022)] for p in O]); grid(m, [c_(rm - A(s * .02, 0, 0)), c_(rm), c_(O + A(s * .006, 0, 0))], "ventr", (.05, 1.4), mat="skin", dens=.7, flip=s > 0, crease=40)
@@ -445,9 +472,9 @@ def bits(m, lv):
         box(m, (0, .15, -10.75), (.10, .03, .16), "skidp")
         for z, h in ((-5.2, .16), (-7.6, .16), (-9.2, .42)): box(m, (0, 1.24 - .31 * (1 if z > -6 else .78) - h / 2 + .13, z), (.02, h, .05), "ant")
         tube(m, [(0, 1.60, -4.0), (0, 2.0, -4.18)], .014, 4, "mast"); tube(m, [(0, 1.985, -4.17), (0, 2.03, -1.0 + .4)], .005, 3, "wire")
-        # tubular step, left side only, as in the photo
-        hp = lambda y, z, d=0.: (-hull_x(y, z) + .01 - d, y, z); tube(m, [hp(-.70, 2.14), (-.90, -1.33, 1.68)], .013, 6, "stepr", cap=True); tube(m, [(-.90, -1.33, 1.70), (-.90, -1.33, 1.42)], .015, 6, "stepb", cap=True); tube(m, [(-.90, -1.33, 1.43), hp(-.70, 1.44)], .013, 6, "stepr", cap=True)
-        tube(m, [(-.90, -1.33, 1.43), (-.90, -1.20, 1.13), (-.90, -1.08, 1.12), (-.90, -1.06, 1.44)], .011, 5, "stepl", cap=True); tube(m, [(-.90, -1.06, 1.435), hp(-.72, 1.36)], .011, 5, "stepl2", cap=True)
+        for s in (-1, 1):      # tubular step, the same on both sides
+            hp = lambda y, z: (s * (hull_x(y, z) - .01), y, z); q = lambda y, z: (s * .90, y, z); tube(m, [hp(-.70, 2.14), q(-1.33, 1.68)], .013, 6, "stepr", cap=True); tube(m, [q(-1.33, 1.70), q(-1.33, 1.42)], .015, 6, "stepb", cap=True); tube(m, [q(-1.33, 1.43), hp(-.70, 1.44)], .013, 6, "stepr", cap=True)
+            tube(m, [q(-1.33, 1.43), q(-1.20, 1.13), q(-1.08, 1.12), q(-1.06, 1.44)], .011, 5, "stepl", cap=True); tube(m, [q(-1.06, 1.435), hp(-.72, 1.36)], .011, 5, "stepl2", cap=True)
         box(m, (-hull_x(.80, -1.68) - .015, .80, -1.68), (.05, .05, 1.10), "drail")
 
 
@@ -559,11 +586,11 @@ def inside(c, lv):
     m = Mesh(c)
     if lv == 0:      # pilots
         drum(m, 0, hood=True, zmin=.42); drum(m, 1, door=True, zmax=.42); boom(m, 2); fin(m, 2)      # the own fuselage is visible through the rear window
-        cabin(m, 0, 1); ports(m, 0, wallx, out=False); gunmount(m, 0)      # pilots do not see the cabin; it is here in case the game shows this model to the gunner
+        cabin(m, 0, 1); ports(m, 0, wallx, out=False); gunmount(m, 0)      # everything the pilots cannot see is removed later, see cull.py
         hood(m, 0, inner=True); ears(m, 0); shell(m, 0, "pit", "p_k", ("pf", "pq", "pw", "pw")); pit.pilots(m, HB, HR, roof_row)
         n = Mesh(c); gear(n, 1); m.g += n.g; bits(m, 1)
     else:            # passengers
-        drum(m, 1, door=True, hood=False); cabin(m, 0, 1); ports(m, 0, wallx, out=False); gear(m, 1); gunmount(m, 0); hood(m, 2); boom(m, 2)
+        drum(m, 1, door=True, hood=True); cabin(m, 0, 1); ports(m, 0, wallx, out=False); gear(m, 1); gunmount(m, 0); hood(m, 2); boom(m, 2)
     return m
 
 

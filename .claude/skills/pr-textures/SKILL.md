@@ -26,13 +26,28 @@ description: Textures for Project Reality (BF2) vehicles to PR team guidelines -
 - Details: https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/transparency.html and https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/texture-formats.html
 
 ## UV layout
-- Study a good PR sheet first (we used the Z-9).
+- Study good PR sheets first. Draw the UV of LOD 0 over the texture straight from the archive. The best examples are the Lynx and the Z-9:
+  - `gb_the_lynx`: straight sides, separate belly and top, little stretch;
+  - `ch_the_z9b`: about 90 % of the sheet is used and little is stretched (4 % of the area);
+  - `ru_the_mi8amtsh`: both sides are large silhouettes with their own paint, small parts fill the space between; same formats as recommended above;
+  - `mec_the_mi17`: one side on the sheet, which saves space but repeats side markings.
+- Cut a hull into straight sides, belly and top. Never run one chart to a pointed end: it collapses into needles. Open every round or tapering end like a flower: an uncut disc and about 8 wide petals, the very tip a polygon.
+- Keep the cut lines in every LOD and the wreck, since all of them use the same charts.
+- Measure stretch. Aim for under 5 % of the area stretched more than 1.5 times: Lynx 5 %, Z-9 4 %, our example 26 % before recutting and 2 % after (`unwrap.py`).
 - Make each row of a chart as wide as it is on the machine, so nose and tail taper and the texture does not stretch (`bend` in `meshlib.py`).
-- Pack by real outline, putting small parts into window cut-outs. Aim for 85 % fill or more; our example has 90 %.
+- Leave at least 3 px between charts on the finished texture, better more, because the game shrinks textures: https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html . We use 6 px at 2048 (`GAP`), and `uvmap.py` measures the smallest gap.
+- Continue the paint past chart edges (`dilate`). Weld charts of the same material; do not weld different ones, such as glass and metal.
+- Pack by real outline, putting small parts into window cut-outs. Our example fills 81 % with 6 px gaps and petals; tighter packing is possible, but costs gap or adds stretch.
 - Mirrored parts may share a chart, but then both sides get the same paint. Keep hull sides unique if camouflage is asymmetric.
 - Parts seen only on distant LODs get low density.
 - An added raised part can reuse the UV of the skin below: paint lines up and costs no space. Its steep walls and end faces collapse to a line there and show wood-like streaks: give them their own small chart with plain dark paint.
-- Example density outside: 195 px per metre. Check with `uvmap.py`.
+- Example density outside: 187 px per metre. Check with `uvmap.py`.
+
+## Hiding the cuts
+- Dashed lines along cuts came from texels of distant LODs lying inside the hull next to the edge: texture filtering mixed them in. Beside a cut, repeat the nearest LOD 0 texel (`beside` in `paint.py`).
+- Shade the gaps between petals with the nearest LOD's lighting, or dark lines appear.
+- Leave out rivets that a cut would split.
+- Compare the colour on both sides of each cut.
 
 ## Colour scheme
 Collect photos of several real machines before painting. A photo of one airframe can mislead; the system shared by many is what looks right.
@@ -48,7 +63,7 @@ Collect photos of several real machines before painting. A photo of one airframe
 - Rows only along panel joints, frames, hatches, windows and the door, about 60 mm apart. Extra rows between joints looked overdone.
 - `rivets.py`: a row is the zero line of a field on the skin; dots are spaced evenly in metres, never fall into openings and do not clump.
 - At 512×512, seams and rivets nearly vanish from `_b`. Bake fine relief into colour too: lighter top edges, darker lower ones.
-- Vary panel tone by a few percent, then add seams, streaks, mud below, soot behind the exhaust, and a few chips. Keep chips and mud small.
+- Vary panel tone by a few percent, then add seams, streaks, mud below, soot behind the exhaust, and a few chips. Keep chips and mud small. In the cockpit do not chip walls, frames or padding down to yellow primer: at close range it looks like dirt.
 - Do not calculate hull shadow on parts with their own coordinates (rotors): the hub turns black.
 
 ## Check

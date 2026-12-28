@@ -28,6 +28,8 @@ ObjectTemplate.addTemplate mil_the_mi4_aStick_Pilot
 ObjectTemplate.setPosition -0.47/0.505/1.58
 ObjectTemplate.addTemplate mil_the_mi4_aStick_CoPilot
 ObjectTemplate.setPosition 0.47/0.505/1.58
+ObjectTemplate.addTemplate mil_the_mi4_aRotationFan
+ObjectTemplate.setPosition 0.27/1.81/1.4
 
 ObjectTemplate.create Spring mil_the_mi4_LMainWheel
 ObjectTemplate.collisionPart 1
@@ -80,5 +82,9 @@ ObjectTemplate.geometryPart 8
 ObjectTemplate.create RotationalBundle mil_the_mi4_aStick_CoPilot
 ObjectTemplate.hasMobilePhysics 1
 ObjectTemplate.geometryPart 9
+
+ObjectTemplate.create RotationalBundle mil_the_mi4_aRotationFan
+ObjectTemplate.hasMobilePhysics 1
+ObjectTemplate.geometryPart 10
 
 include mil_the_mi4.tweak

@@ -71,5 +71,5 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(6) as ex: R = list(ex.map(job, J, chunksize=8))
     for g in ("салон наружу, LOD0", "салон наружу, LOD1", "обшивка внутрь, пилот", "обшивка внутрь, второй", "обшивка внутрь, пассажир Л", "обшивка внутрь, пассажир П"):
         k = [x for x in R if x[0].startswith(g)]; print(g, "точек:", sum(x[1] for x in k), sorted(k, key=lambda x: -x[1])[:3])
-    for n, s in (("снаружи LOD0", V.soup(b, 1, 0, OFF)), ("снаружи LOD1", V.soup(b, 1, 1, OFF)), ("кабина", V.soup(b, 0, 0, OFF)), ("салон", V.soup(b, 0, 1, OFF)), ("несущий винт", V.soup(r, 0, 0)), ("хвостовой винт", V.soup(t, 0, 0))):
+    for n, s in (("снаружи LOD0", V.soup(b, 1, 0, OFF)), ("снаружи LOD1", V.soup(b, 1, 1, OFF)), ("салон", V.soup(b, 0, conf.CABIN, OFF)), ("несущий винт", V.soup(r, 0, 0)), ("хвостовой винт", V.soup(t, 0, 0))):
         print("висит в воздухе,", n, floating(*parts(s)) or "нет")

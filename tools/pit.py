@@ -1,4 +1,4 @@
-"""Close-up cockpit: seen only by the pilots (geom 0, lod 0), own texture _pit_c. From photos of real Mi-4s (two instrument panels, overhead panel, seats with belts)."""
+"""Close-up cockpit: seen only by the pilots (geom 0, lod 1), own texture _pit_c. From photos of real Mi-4s (two instrument panels, overhead panel, seats with belts)."""
 import numpy as np
 from meshlib import A, norm
 from prims import grid, tube, lathe, box, poly, disc, rot
@@ -15,6 +15,7 @@ DL = [(-.300, .222, .060, "hor"), (-.440, .222, .043, "spd"), (-.545, .205, .036
       (-.548, .085, .036, "tri"), (-.440, .085, .043, "rpm"), (-.325, .085, .043, "alt"), (-.210, .085, .043, "man"), (-.080, .085, .040, "tri")]
 DR = [(.300, .222, .060, "hor"), (.150, .222, .045, "spd"), (.440, .222, .043, "tri"), (.545, .205, .036, "cyl"), (.060, .348, .038, "gyr"), (.175, .348, .043, "red"), (.300, .348, .043, "red"), (.415, .345, .038, "vsi"),
       (.050, .100, .034, "knb"), (.170, .085, .040, "amp"), (.275, .085, .040, "vol"), (.390, .085, .043, "man"), (.520, .085, .043, "cyl")]
+FAN = (.27, 1.81, 1.40)                    # centre of the fan blades
 LAMPS = (-.180, .348, .046, .042)              # warning light panel: centre and half-sizes
 SWX = [-.150 + .0428 * i for i in range(8)]; SWV = (.150, .245, .340)       # overhead panel switches
 
@@ -145,9 +146,18 @@ def frame(m, HB, HR, roof_row, sl):
         tube(m, [A(s * .76, .56, 1.20), A(s * .765, .56, 1.60), A(s * .62, .60, 1.98), A(s * .60, .90, 2.03)], .022, 8, "p_duct", S, "pk", .7)
         e = [A(*sl[i]) * [-s, 1, 1] + A(0, .034, 0) + o for i, o in ((1, A(-s * .05, .01, -.01)), (2, A(-s * .035, 0, -.035)), (3, A(-s * .02, 0, -.05)), (4, A(0, 0, -.055)))]; tube(m, e, .019, 7, "p_hose", S, "pk", .8)       # windshield heating
         for i in (1, 2): lathe(m, [(-.012, .024), (.012, .024)], 8, "p_clmp", e[i] - e[i - 1], (e[i] + e[i - 1]) / 2, S, "pm", 1.)
-    lathe(m, [(-.035, 0), (-.033, .022), (.02, .024), (.03, .012), (.045, 0)], 9, "p_fanm", (0, -.2, -1), (.60, 1.80, 1.36), S, "pbx", 1.); [tube(m, [np.array((.60, 1.80, 1.325)) + .075 * A(np.cos(a), np.sin(a), 0) for a in np.linspace(q, q + np.pi, 9)], .004, 4, "p_fanr", S, "pm", .8) for q in (0, np.pi)]
-    for i in range(4): a = i * np.pi / 2 + .4; d, t = A(np.cos(a), np.sin(a), 0), A(-np.sin(a), np.cos(a), 0); q = A(.60, 1.80, 1.322); poly(m, [q + d * .012 - t * .008, q + d * .066 - t * .022, q + d * .066 + t * .022 + A(0, 0, .010), q + d * .012 + t * .008], "p_fanb", (0, 0, -1), S, "pk", 1., two=True); tube(m, [q + d * .010, q + d * .075], .0025, 3, "p_fans", S, "pm", .6)
-    tube(m, [(.60, 1.80, 1.39), (.645, 1.87, 1.33)], .008, 5, "p_fant", S, "pm")
+    fan(m)
+
+
+def fan(m):
+    """Co-pilot's fan under the windshield header. Motor, bracket and guard stand still; the blades are part 10 and spin around their own z (conf.py: aRotationFan, as on ru_the_mi8amtsh)."""
+    c = A(*FAN); ring = [c + .075 * A(np.cos(a), np.sin(a), 0) for a in np.arange(17) * 2 * np.pi / 16]
+    lathe(m, [(-.075, 0), (-.072, .016), (-.055, .023), (-.018, .024), (-.012, .014), (-.012, 0)], 10, "p_fanm", (0, 0, -1), c, S, "pbx", 1.); tube(m, ring, .004, 5, "p_fanr", S, "pm", .8)
+    lathe(m, [(.018, .010), (.022, .009), (.024, 0)], 8, "p_fanc", (0, 0, -1), c, S, "pm", 1.)
+    for a in np.arange(4) * np.pi / 2 + .4: d = A(np.cos(a), np.sin(a), 0); tube(m, [c + d * .075, c + d * .066 - A(0, 0, .014), c - A(0, 0, .020)], .0025, 4, "p_fans", S, "pm", .6); tube(m, [c + d * .075, c + d * .066 + A(0, 0, .014), c + d * .018 + A(0, 0, .040)], .0025, 4, "p_fans2", S, "pm", .6)
+    tube(m, [c + A(0, .018, .050), c + A(0, .075, .090), A(c[0], 1.955, 1.537)], .008, 6, "p_fant", S, "pm")
+    lathe(m, [(-.012, .011), (.010, .011), (.014, .007), (.015, 0)], 8, "p_fanh", (0, 0, -1), (0, 0, 0), S, "pk", 1., part=10)
+    for a in np.arange(4) * np.pi / 2: d, t = A(np.cos(a), np.sin(a), 0), A(-np.sin(a), np.cos(a), 0); poly(m, [d * .008 - t * .007 - A(0, 0, .003), d * .064 - t * .021 - A(0, 0, .005), d * .064 + t * .021 + A(0, 0, .005), d * .008 + t * .007 + A(0, 0, .003)], "p_fanb", (0, 0, -1), S, "pk", 1., part=10, two=True)
 
 
 def rear(m):

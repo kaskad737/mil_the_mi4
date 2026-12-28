@@ -8,7 +8,6 @@ from meshlib import Mesh
 
 ROOT = Path(__file__).parents[2]; REF = ROOT / "work/reference/heli/vehicles/air"
 OUT = ROOT / "mil_the_mi4/objects/vehicles/air" / conf.N; PRE = f"objects/vehicles/air/{conf.N}/textures/"
-WEAP = "/mnt/d/Games/Project Reality/mods/pr/content/objects_weapons_server.zip"
 tex = lambda n: (PRE + conf.N + n + ".dds").encode()
 GLASS = tex("_glass_c"); WR = b"objects/vehicles/common/textures/prwreck_w.dds"
 MATS = dict(ext=(0, b"", [tex("_c"), tex("_b"), L.LUT]), int=(0, b"ColormapGlossNoHemiLight", [tex("_cockpit_c"), L.LUT]), pit=(0, b"ColormapGlossNoHemiLight", [tex("_pit_c"), L.LUT]), glass=(1, b"AlphaEnvMap", [GLASS, L.LUT]), disk=(1, b"Alpha", [tex("_rotor_c"), L.LUT]),
@@ -43,7 +42,7 @@ def collision(c, d):
     for r, w in ((.36, .11), (.36, .11), (.24, .065), (.24, .065)):
         k = Mesh(c); f = r / .36; g = w / .11; M.lathe(k, [(-.08 * g, 0), (-.11 * g, .29 * f), (-.07 * g, .355 * f), (.07 * g, .355 * f), (.11 * g, .29 * f), (.08 * g, 0)], 10, "wheelfar", (1, 0, 0), (0, 0, 0))
         y = -.92 * r; geoms.append([[], [mk(0, tris(k, lambda n: 4)), mk(1, (np.array([[-.1, y, -.1], [.1, y, -.1], [0, y, .1]]), np.array([[0, 1, 2]]), np.array([4])))], []])
-    geoms += [[[], [], []] for _ in range(5)]
+    geoms += [[[], [], []] for _ in range(6)]      # gun mount 5-7, sticks 8 and 9, fan 10
     return C.ColMesh((0, 10), geoms)
 
 
@@ -53,7 +52,7 @@ def rotcol(static, hub):
 
 def main():
     c, d, T = K.bake(); N = conf.N; me = lambda sub, n: OUT / sub / "meshes" / n
-    L.write_bundled(me("", N + ".bundledmesh"), [d["ins"], d["out"], d["wreck"]], pick("ext", "int", "pit", "glass", "wreck", "wreckint"))
+    L.write_bundled(me("", N + ".bundledmesh"), [[m for _, m in sorted(zip((conf.PIT, conf.CABIN), d["ins"]), key=lambda q: q[0])], d["out"], d["wreck"]], pick("ext", "int", "pit", "glass", "wreck", "wreckint"))
     for w, a, b in (("mainrotor", "main", "mainb"), ("tailrotor", "tail", "tailb")): L.write_bundled(me(f"{N}_{w}", f"{N}_{w}.bundledmesh"), [d[a], d[b]], pick("ext", "disk"))
     me("", N + ".collisionmesh").write_bytes(C.dump(collision(c, d)))
     s, h = Mesh(c), Mesh(c); b = Mesh(c); M.blade(b, 2, .42); s.g += M.turned(b, 4, "y").g; M.lathe(h, [(-.42, 0), (-.40, .2), (.1, .22), (.3, 0)], 6, "hub", (0, 1, 0), (0, 0, 0)); s.g += h.g
@@ -64,7 +63,6 @@ def main():
     wtex(X / f"{N}_cockpit_c.dds", T["i"], True); wtex(X / f"{N}_pit_c.dds", T["p"], True); wtex(X / f"{N}_rotor_c.dds", T["r"], True); wtex(X / f"{N}_glass_c.dds", T["g"], True)
     def put(rel, t): p = OUT / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(t.replace("\r", "").replace("\n", "\r\n").encode("ascii"))
     put(N + ".con", conf.con()); put(N + ".tweak", conf.tweak(REF))
-    z = zipfile.ZipFile(WEAP); a, b = conf.supply(lambda n: z.read(n).decode("latin1").replace("\r", "")); put(N + "_supplydrop.con", a); put(N + "_supplydrop.tweak", b)
     for n, (a, b) in ((N + "_passengers", conf.passengers(REF)), (N + "_mainrotor", conf.rotor("mainrotor")), (N + "_tailrotor", conf.rotor("tailrotor"))): put(f"{n}/{n}.con", a); put(f"{n}/{n}.tweak", b)
     for side, ext in (("server", (".con", ".tweak", ".collisionmesh")), ("client", (".bundledmesh", ".dds"))):     # layout as in the PR archives
         with zipfile.ZipFile(ROOT / f"mil_the_mi4/{N}_{side}.zip", "w", zipfile.ZIP_DEFLATED) as z:

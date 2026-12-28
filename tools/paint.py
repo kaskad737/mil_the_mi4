@@ -3,7 +3,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from meshlib import raster, norm, A, corner, impose
-import model as M, rivets
+import model as M, rivets, unwrap
 
 GREEN, BROWN, AQUA = A(80, 88, 63), A(112, 73, 52), A(120, 142, 144)      # side and patches from photos of No. 569, underside pale grey-blue as on the Hungarian and Albanian machines
 PALE, TOPB = A(166, 170, 166), A(54, 56, 54)      # mechanical parts light grey (struts, hub, blade undersides), blade tops dark
@@ -88,6 +88,20 @@ def soften(v, m, k, r=5):
     return X[m]
 
 
+def beside(charts, meshes, W, H, P3, N3, K, n=8):
+    """Texels right beside a UV edge are blended into the edge by the texture filter. Far LODs put points from inside the hull there, and the cut shows as a dotted line.
+    Such texels repeat the point and the normal of the nearest LOD0 texel, so both sides of a cut get the same paint. Returns where rivets would be cut in half."""
+    k0 = texels(charts, meshes[:1], "ext", W, H)[3]; whole = M.Mesh(charts); M.barrel(whole, 0); charts.d.pop("body", None); unwrap.split(whole); hole = texels(charts, [(whole, {})], "ext", W, H)[3] >= 0          # windows and doors that far LODs only paint must stay as they are
+    near = (k0 >= 0) & (k0 == K); X, got = dilate(np.concatenate([P3, N3, K[..., None]], 2) * near[..., None], near, n); f = got & ~near & ~hole & ((X[..., 6] == K) | (K < 0)); P3[f] = X[f, :3]; N3[f] = X[f, 3:6]; K[f] = X[f, 6].astype(int)
+    off = ~near; return dilate(off[..., None], off, 3)[1] & np.isin(K, np.unique(k0[k0 >= 0]))
+
+
+def slitlight(v, charts, meshes, W, H, m, K, P, n=40):
+    """Far LODs fill the slits between UV petals with faces that run inside the hull and come out dark. Give those texels the shading of the nearest LOD0 texel, so no dark line follows the cuts."""
+    near = texels(charts, meshes[:1], "ext", W, H)[3] == K; body = np.isin(K, [i for i, q in enumerate(q for q, c in charts.d.items() if c["sheet"] == "ext") if q.startswith(("body@", "boom@", "earL@"))])
+    z = np.zeros(m.shape); z[m] = P[:, 2]; far = m & body & ~near & ((z < unwrap.ZK + .02) | (z > 1.2)); X = np.zeros((*m.shape, 1)); X[m, 0] = v; ok = near & m; Y, got = dilate(X, ok, n); X[far & got] = Y[far & got]; return X[m, 0]
+
+
 line = lambda x, c, w: np.exp(-((x - c) / w) ** 2)
 box2 = lambda a, a0, a1, b, b0, b1, e=.006: sm(a0 - e, a0 + e, a) * (1 - sm(a1 - e, a1 + e, a)) * sm(b0 - e, b0 + e, b) * (1 - sm(b1 - e, b1 + e, b))
 
@@ -104,14 +118,15 @@ def rim(a, a0, a1, b, b0, b1, w=.008):
     return box2(a, a0 - w, a1 + w, b, b0 - w, b1 + w) - box2(a, a0 + w, a1 - w, b, b0 + w, b1 - w)
 
 
-MAINLEG = ("oleo", "varm", "axle", "brkt", "brkt2"); NOSELEG = ("nleg", "nbr", "fork", "forkt", "scis", "pitot"); GEAR = MAINLEG + NOSELEG + ("collar",)
+MAINLEG = ("oleo", "varm", "axle", "brkt", "brkt2"); NOSELEG = ("nleg", "nleg2", "nbr", "fork", "naxle", "ncol", "nleg_cap", "nbr_cap", "fork_cap", "naxle_cap", "pitot", "pitot_cap"); GEAR = MAINLEG + NOSELEG + ("collar",)
 
 HATCH = ((-1, 1.30, 1.70, -.10, .10), (-1, -.75, -.42, -.10, .22), (-1, 1.02, 1.36, .52, .80), (1, 1.05, 1.45, -.30, .02), (1, -.98, -.62, -.36, -.05), (1, -2.62, -2.34, .12, .40), (-1, -2.60, -2.34, .10, .36))      # hatches: side, z, z, y, y
 
 
 def exterior(charts, meshes, tris, W, H):
-    names, P3, N3, K = texels(charts, meshes, "ext", W, H); m = K >= 0; P, N, k = P3[m], N3[m], K[m]; x, y, z = P.T; ax = np.abs(x)
-    n1, n2, n3 = Noise(4), Noise(9), Noise(21); mat = np.array([charts.d[n]["mat"] for n in names])[k]; nm = np.array(names)[k]
+    names, P3, N3, K = texels(charts, meshes, "ext", W, H); edge_ = beside(charts, meshes, W, H, P3, N3, K); m = K >= 0; P, N, k = P3[m], N3[m], K[m]; x, y, z = P.T; ax = np.abs(x)
+    full = names; names = [n.split("@")[0] for n in full]          # pieces of the barrel are painted as one
+    n1, n2, n3 = Noise(4), Noise(9), Noise(21); mat = np.array([charts.d[n]["mat"] for n in full])[k]; nm = np.array(names)[k]
     big = n1.fbm(P * [1, 1, .8], .9, 3); fine = n2.fbm(P, 6, 4); grain = np.random.default_rng(1).normal(0, 1, len(P))
     col = np.zeros((len(P), 3)); gl = np.full(len(P), 40.); h = np.zeros(len(P))
     # --- paint from photos: green sides, wide brown bands, pale grey-blue underside
@@ -191,6 +206,7 @@ def exterior(charts, meshes, tris, W, H):
     rows += [(z - q, nm == "gond", RP) for q in (.75, 1.75)] + [(z - 1.72, nm == "earL", RP)]
     cut = np.clip(slot + vents + gr + port + dr, 0, 1) > .05; bad = np.zeros((H, W), bool); bad[m] = cut
     for _ in range(2): bad = bad | np.roll(bad, 1, 0) | np.roll(bad, -1, 0) | np.roll(bad, 1, 1) | np.roll(bad, -1, 1)
+    bad |= edge_
     RC = rivets.place(rows, P3, K, m, bad, px); print("заклёпок на развёртке:", len(RC)); dome, rhi, rlo, rid = (q[m] for q in rivets.draw(RC, P3, K, px))
     h += -.0035 * np.clip(seams, 0, 1) + .0026 * dome - .012 * (slot + vents * (np.cos(y * 2 * np.pi / .03) > 0)) - .010 * gr + .006 * np.clip(grr, 0, 1) + .008 * prim
     h += .0016 * (n1.fbm(P, 2.2, 2) - .5) * hull * 6          # dented skin
@@ -200,7 +216,7 @@ def exterior(charts, meshes, tris, W, H):
     c *= (1 + .16 * np.clip(N[:, 1], -.3, 1) + .05 * (fine - .5) * 4 + grain * .012)[:, None]
     st = n3.fbm(P * [3.2, .55, 3.2], 3.2, 3); drip = sm(.55, .74, st) * (N[:, 1] < .6) * skin; c *= (1 - .22 * drip)[:, None]
     low = sm(.15, -.95, y) * (hull | (nm == "gond")); mud = np.clip(low * (.20 + .8 * (fine - .4)), 0, 1)[:, None]; c = c * (1 - .55 * mud) + A(86, 74, 55) * .55 * mud
-    soot = np.clip(sm(2.5, 1.9, z) * sm(-3.6, 1.2, z) * sm(-.05, -.75, y) * (.5 + n1.fbm(P * [1, 1, .25], 3, 3)) * (ax > .25), 0, 1) * (body | (nm == "gond")); c *= (1 - .45 * soot)[:, None]
+    soot = np.clip(sm(3.0, 2.4, z) * sm(-3.6, 1.2, z) * sm(-.05, -.75, y) * (.5 + n1.fbm(P * [1, 1, .25], 3, 3)) * (ax > .25), 0, 1) * (body | (nm == "gond")); c *= (1 - .45 * soot)[:, None]
     oil = sm(.52, .75, n2.fbm(P * [4, 4, .35], 2.6, 3)) * body * (z > 1.6) * (z < 2.95); c *= (1 - .34 * oil)[:, None]
     chip = (n3.fbm(P, 22, 2) > .80) * (np.clip(seams * 1.0, 0, 1) > .12) * skin; chip |= (n3.fbm(P, 24, 2) > .90) & skin; c[chip] = c[chip] * .35 + A(128, 126, 118) * .65; gl[chip] = 95
     c *= (1 - .40 * rlo)[:, None]; c = c + (A(196, 200, 184) - c) * (.32 * rhi)[:, None]
@@ -220,7 +236,7 @@ def exterior(charts, meshes, tris, W, H):
     def put(name, v, g, var=.25):
         q = mat == name; col[q] = np.asarray(v) * (1 + (fine[q, None] - .5) * var * 2 + grain[q, None] * .015); gl[q] = g
     q = mat == "metal"; col[q] = c[q] * .85 + A(92, 92, 80) * .15 * (1 + (fine[q, None] - .5) * .5); gl[q] = 60
-    rot = {g[3] for g_, off in meshes if not off for g in g_.g}; q &= np.array([n in rot and n not in ("ttip", "bladeroot") for n in names])[k]; col[q] = A(158, 162, 160) * (1 + (fine[q, None] - .5) * .5) * (1 - .35 * sm(.5, .72, st[q]))[:, None]; gl[q] = 70          # grey hub
+    rot = {g[3].split("@")[0] for g_, off in meshes if not off for g in g_.g}; q &= np.array([n in rot and n not in ("ttip", "bladeroot") for n in names])[k]; col[q] = A(158, 162, 160) * (1 + (fine[q, None] - .5) * .5) * (1 - .35 * sm(.5, .72, st[q]))[:, None]; gl[q] = 70          # grey hub
     q = nm == "ttip"; col[q] = A(150, 36, 30)
     put("chrome", (150, 152, 150), 210, .15); put("exhaust", (36, 34, 32), 25, .7); put("dark", (14, 14, 13), 5); put("black", (26, 26, 25), 30); put("glassdark", (34, 40, 43), 200, .1); put("glassfar", (46, 50, 47), 150, .1)
     put("pglass", (40, 48, 50), 220, .1); put("hubcap", (134, 40, 28), 90, .35); put("beacon", (128, 24, 18), 150, .1); put("lamp", (176, 178, 172), 230, .05); put("navL", (150, 26, 20), 150, .1); put("navR", (26, 120, 60), 150, .1); put("earlip", BROWN * .85, 45); put("lidw", (50, 45, 35), 25, .12)
@@ -238,9 +254,9 @@ def exterior(charts, meshes, tris, W, H):
     S3 = np.full((H, W), 0.)
     for g_, off in meshes:
         for g in g_.g:
-            if g[3] not in ("wheel", "wheelfar"): continue
+            if g[3].split("@")[0] not in ("wheel", "wheelfar"): continue
             uv = charts.uv(g[3], g[1]) * [W, H]; i, b, _ = raster(np.concatenate([uv, np.zeros((len(uv), 1))], 1)[g[2]], W, H); mm = i >= 0
-            ctr = np.asarray(off.get(g[5], (0, 0, 0))) if g[5] else g[0].mean(0); pp = g[0] - (0 if g[5] else ctr); r = np.hypot(pp[:, 1], pp[:, 2]); S3[mm] = np.einsum("ij,ij->i", b[mm], (r / r.max())[g[2]][i[mm]])
+            ctr = np.asarray(off.get(g[5], (0, 0, 0))) if g[5] else g[0].mean(0); pp = g[0] - (0 if g[5] else ctr); r = np.hypot(pp[:, 1], pp[:, 2]); S3[mm] = np.einsum("ij,ij->i", b[mm], (r / (.355 if r.max() > .26 else .2367))[g[2]][i[mm]])          # a disc piece ends before the tread, so the full radius is told by size
     rr = S3[m]; an = np.arctan2(1, 1)
     q = mat == "wheel"; tyre = A(44, 41, 37) * (1 + (fine[:, None] - .5) * .6) + A(26, 20, 12) * sm(.86, .97, rr)[:, None] * fine[:, None]; hub = A(62, 118, 58) * (1 - .5 * line(rr, .28, .03)[:, None]) * (1 - .55 * line(rr, .53, .035)[:, None])
     w = sm(.54, .57, rr)[:, None]; col[q] = (hub * (1 - w) + tyre * w)[q]; gl[q] = (45 * (1 - w[:, 0]) + 10 * w[:, 0])[q]; h += q * .004 * line(rr, .80, .02)
@@ -253,18 +269,18 @@ def exterior(charts, meshes, tris, W, H):
         cc = PALE * 1.04 * (1 + (fine[:, None] - .5) * .35); r = np.abs(y)
         for a0, a1, v in ((1.36, 1.46, (150, 36, 30)), (1.62, 1.9, (150, 36, 30))): t = (r > a0) & (r <= a1); cc[t] = A(*v) * (.85 + .3 * fine[t, None])
         col[q] = cc[q]; gl[q] = 50
-    occ = np.where(np.isin(mat, ["blade", "bladetip", "tblade", "landl"]) | np.isin(nm, ["wheel", "wheelfar", *rot]), 1, soften(ao(P, N, tris), m, k)); col *= (.40 + .60 * np.clip(occ * 1.08, 0, 1) ** .9)[:, None]; gl *= .5 + .5 * occ
+    occ = np.where(np.isin(mat, ["blade", "bladetip", "tblade", "landl"]) | np.isin(nm, ["wheel", "wheelfar", *rot]), 1, soften(slitlight(ao(P, N, tris), charts, meshes, W, H, m, K, P), m, k)); col *= (.40 + .60 * np.clip(occ * 1.08, 0, 1) ** .9)[:, None]; gl *= .5 + .5 * occ
     C = np.zeros((H, W, 4)); C[..., :3] = GREEN * .8; C[..., 3] = 30; C[m, :3] = np.clip(col, 0, 255); C[m, 3] = np.clip(gl, 0, 255); Hh = np.zeros((H, W)); Hh[m] = h
-    C, _ = dilate(C, m); Hh, _ = dilate(Hh[..., None], m, 3); Hh = Hh[..., 0]
+    C, _ = dilate(C, m, 16); Hh, _ = dilate(Hh[..., None], m, 3); Hh = Hh[..., 0]
     # normals: relief slope in UV pixels
     dens = np.ones((H, W)) * 90
-    for i, n in enumerate(names): q = charts.d[n]; r = q["rect"]; dens[K == i] = max(r[2], r[3]) / max(q["w"], q["h"])
+    for i, n in enumerate(full): q = charts.d[n]; r = q["rect"]; dens[K == i] = max(r[2], r[3]) / max(q["w"], q["h"])
     gx = (np.roll(Hh, -1, 1) - np.roll(Hh, 1, 1)) / 2 * dens; gy = (np.roll(Hh, -1, 0) - np.roll(Hh, 1, 0)) / 2 * dens; e_ = m & np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1)
     same = e_ & (np.roll(K, 1, 1) == K) & (np.roll(K, -1, 1) == K) & (np.roll(K, 1, 0) == K) & (np.roll(K, -1, 0) == K); gx *= same; gy *= same
     # fine relief baked into colour (light from above): the PR-standard normal map is only 512, seams and rivets nearly vanish in it
     yy = P3[..., 1]; ux, uy = (np.roll(yy, -1, 1) - np.roll(yy, 1, 1)) * same, (np.roll(yy, -1, 0) - np.roll(yy, 1, 0)) * same; ul = np.maximum(np.hypot(ux, uy), 1e-6); C[..., :3] = np.clip(C[..., :3] * (1 + np.clip(-(gx * ux + gy * uy) / ul * .8, -.26, .26))[..., None], 0, 255)
     v = norm(np.stack([-np.clip(gx, -.8, .8), -np.clip(gy, -.8, .8), np.ones_like(gx)], -1)); w = m.astype(float); f = H // 512; sh = lambda a: a.reshape(512, f, 512, f, -1).sum((1, 3)); n_ = sh(w[..., None]); v = norm(sh(v * [1.25, 1.25, 1] * w[..., None]) + (n_ == 0) * A(0, 0, 1)); g_ = sh(C[..., 3:] * w[..., None]) / np.maximum(n_, 1) + (n_ == 0) * 30
-    B = np.concatenate([np.round(v * 127 + 128), g_], -1); B, _ = dilate(B, n_[..., 0] > 0, 2); C[..., 3] = 255
+    B = np.concatenate([np.round(v * 127 + 128), g_], -1); B, _ = dilate(B, n_[..., 0] > 0, 5); C[..., 3] = 255
     return C.astype(np.float32), np.clip(B, 0, 255).astype(np.float32), m
 
 
@@ -309,7 +325,7 @@ def interior(charts, meshes, tris, W, H):
     sw = np.isin(mat, ["console", "over"]); gx, gy = ((x + 50) % .055) - .0275, (((z if False else np.where(mat == "over", z, y)) + 50) % .06) - .03; s_ = sw & (np.hypot(gx, gy) < .011); c[s_] = np.where((n3(P, 40)[s_] > .78)[:, None], A(150, 50, 36), A(150, 152, 142)); s_ = sw & (np.abs(gy) > .026); c[s_] *= .75
     occ = ao(P, N, tris, n=70, res=700, reach=.55, down=1.)
     lit = np.where(np.isin(nm, ["cabin", "cfloor", "cfront", "crear", "benchL", "benchR", "backL", "backR", "bleg"]), .70 + .20 * np.exp(-((z + 1.68) / .9) ** 2), .86); c *= (lit * (.42 + .58 * occ))[:, None]
-    C = np.zeros((H, W, 4)); C[..., :3] = 50; C[..., 3] = 15; C[m, :3] = np.clip(c, 0, 255); C[m, 3] = np.clip(g, 0, 255); C, _ = dilate(C, m); return C.astype(np.float32), m
+    C = np.zeros((H, W, 4)); C[..., :3] = 50; C[..., 3] = 15; C[m, :3] = np.clip(c, 0, 255); C[m, 3] = np.clip(g, 0, 255); C, _ = dilate(C, m, 12); return C.astype(np.float32), m
 
 
 def glass(S=128):
