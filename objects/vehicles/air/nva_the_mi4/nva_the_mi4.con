@@ -1,0 +1,72 @@
+GeometryTemplate.create BundledMesh nva_the_mi4
+CollisionManager.createTemplate nva_the_mi4
+
+ObjectTemplate.create PlayerControlObject nva_the_mi4
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.collisionMesh nva_the_mi4
+ObjectTemplate.mapMaterial 0 col_heli_normal 0
+ObjectTemplate.mapMaterial 1 col_heli_engine 0
+ObjectTemplate.mapMaterial 2 col_heli_flaps 0
+ObjectTemplate.mapMaterial 3 col_heli_glass 0
+ObjectTemplate.mapMaterial 4 col_heli_rubber 0
+ObjectTemplate.mapMaterial 5 col_wreck 0
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType 3
+ObjectTemplate.hasMobilePhysics 1
+ObjectTemplate.geometry nva_the_mi4
+ObjectTemplate.addTemplate nva_the_mi4_LMainWheel
+ObjectTemplate.setPosition -1.88/-1.68/-1.31
+ObjectTemplate.addTemplate nva_the_mi4_RMainWheel
+ObjectTemplate.setPosition 1.88/-1.68/-1.31
+ObjectTemplate.addTemplate nva_the_mi4_LNoseWheel
+ObjectTemplate.setPosition -0.765/-1.73/2.7
+ObjectTemplate.addTemplate nva_the_mi4_RNoseWheel
+ObjectTemplate.setPosition 0.765/-1.73/2.7
+ObjectTemplate.addTemplate nva_the_mi4_aStick_Pilot
+ObjectTemplate.setPosition -0.47/0.505/1.58
+ObjectTemplate.addTemplate nva_the_mi4_aStick_CoPilot
+ObjectTemplate.setPosition 0.47/0.505/1.58
+ObjectTemplate.addTemplate nva_the_mi4_aRotationFan
+ObjectTemplate.setPosition 0.27/1.81/1.4
+
+ObjectTemplate.create Spring nva_the_mi4_LMainWheel
+ObjectTemplate.collisionPart 1
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType 3
+ObjectTemplate.hasMobilePhysics 1
+ObjectTemplate.geometryPart 1
+
+ObjectTemplate.create Spring nva_the_mi4_RMainWheel
+ObjectTemplate.collisionPart 2
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType 3
+ObjectTemplate.hasMobilePhysics 1
+ObjectTemplate.geometryPart 2
+
+ObjectTemplate.create Spring nva_the_mi4_LNoseWheel
+ObjectTemplate.collisionPart 3
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType 3
+ObjectTemplate.hasMobilePhysics 1
+ObjectTemplate.geometryPart 3
+
+ObjectTemplate.create Spring nva_the_mi4_RNoseWheel
+ObjectTemplate.collisionPart 4
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType 3
+ObjectTemplate.hasMobilePhysics 1
+ObjectTemplate.geometryPart 4
+
+ObjectTemplate.create RotationalBundle nva_the_mi4_aStick_Pilot
+ObjectTemplate.hasMobilePhysics 1
+ObjectTemplate.geometryPart 5
+
+ObjectTemplate.create RotationalBundle nva_the_mi4_aStick_CoPilot
+ObjectTemplate.hasMobilePhysics 1
+ObjectTemplate.geometryPart 6
+
+ObjectTemplate.create RotationalBundle nva_the_mi4_aRotationFan
+ObjectTemplate.hasMobilePhysics 1
+ObjectTemplate.geometryPart 7
+
+include nva_the_mi4.tweak

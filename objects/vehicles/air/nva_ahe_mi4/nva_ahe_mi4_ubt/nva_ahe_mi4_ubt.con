@@ -1,0 +1,5 @@
+ObjectTemplate.create GenericFireArm nva_ahe_mi4_ubt
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.geometry nva_the_mi4_ubt
+
+include nva_ahe_mi4_ubt.tweak

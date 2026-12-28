@@ -1,0 +1,157 @@
+ObjectTemplate.activeSafe GenericFireArm nva_ahe_mi4_ubt
+ObjectTemplate.saveInSeparateFile 1
+rem ---BeginComp:WeaponHud ---
+ObjectTemplate.createComponent WeaponHud
+ObjectTemplate.weaponHud.hudName "PKT"
+ObjectTemplate.weaponHud.guiIndex 3820
+ObjectTemplate.weaponHud.altGuiIndex 3821
+ObjectTemplate.weaponHud.addShowOnCamMode 2
+ObjectTemplate.weaponHud.deviationFactor 1
+ObjectTemplate.weaponHud.hasFireRate 0
+ObjectTemplate.weaponHud.showClips 1
+ObjectTemplate.weaponHud.displaySelectOnActivation 0
+ObjectTemplate.weaponHud.overheatSound S_Weapon_Handheld_Overheat
+rem ---EndComp ---
+rem ---BeginComp:SingleFireComp ---
+ObjectTemplate.createComponent SingleFireComp
+ObjectTemplate.fire.roundsPerMinute 900
+ObjectTemplate.fire.addFireRate 2
+ObjectTemplate.fire.fireInCameraDof 0
+ObjectTemplate.fire.projectileStartPosition 0.003/0.1/0.53
+rem ---EndComp ---
+rem ---BeginComp:DefaultAmmoComp ---
+ObjectTemplate.createComponent DefaultAmmoComp
+ObjectTemplate.ammo.ammoType 1
+ObjectTemplate.ammo.nrOfMags 6
+ObjectTemplate.ammo.magSize 250
+ObjectTemplate.ammo.reloadTime 5
+ObjectTemplate.ammo.autoReload 1
+ObjectTemplate.ammo.reloadWithoutPlayer 1
+rem ---EndComp ---
+rem ---BeginComp:WeaponBasedRecoilComp ---
+include ../../../../weapons/common/recoil.con "coaxial" "pkt"
+rem ---EndComp ---
+rem ---BeginComp:SimpleDeviationComp ---
+include ../../../../weapons/common/deviation.con "coaxial" "pkt"
+rem ---EndComp ---
+rem ---BeginComp:DefaultSoundComp ---
+ObjectTemplate.createComponent DefaultSoundComp
+rem ---EndComp ---
+rem ---BeginComp:DefaultAnimationComp ---
+ObjectTemplate.createComponent DefaultAnimationComp
+rem ---EndComp ---
+rem ---BeginComp:DefaultZoomComp ---
+ObjectTemplate.createComponent DefaultZoomComp
+ObjectTemplate.zoom.addZoomFactor 0
+rem ---EndComp ---
+ObjectTemplate.geometry nva_the_mi4_ubt
+ObjectTemplate.floaterMod 0
+ObjectTemplate.hasMobilePhysics 0
+ObjectTemplate.hasCollisionPhysics 0
+ObjectTemplate.aiTemplate hmg_vehicle_900rpm_ai
+rem -------------------------------------
+ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_Fire1P
+ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_Fire1P_Outdoor
+ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_Fire3P
+ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_BoltClick
+ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_TriggerClick
+ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_SwitchFireRate
+ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_Reload1P
+ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_Reload3P
+ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_Deploy1P
+ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_Deploy3P
+ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_Zoom
+ObjectTemplate.addTemplate e_muzz_pkm
+ObjectTemplate.setPosition 0/0.1/0.53
+rem -------------------------------------
+ObjectTemplate.projectileTemplate 762_54_g3
+ObjectTemplate.keepProjectiles 5
+ObjectTemplate.velocity 855
+ObjectTemplate.itemIndex 1
+ObjectTemplate.delayToUse 5
+include ../../../../weapons/common/overheat.con "mg" "mmg" "1" "900"
+
+ObjectTemplate.activeSafe Sound S_nva_ahe_mi4_ubt_Fire1P
+ObjectTemplate.lowSamples 2147483647
+ObjectTemplate.soundFilename "objects/weapons/armament/coaxial_mgs/sounds/pkt_coax_1p_fire.wav"
+ObjectTemplate.loopCount 0
+ObjectTemplate.is3dSound 0
+ObjectTemplate.stopType 1
+ObjectTemplate.volume 1
+ObjectTemplate.pitch 1
+ObjectTemplate.pan 0.5
+ObjectTemplate.reverbLevel 1
+ObjectTemplate.pitchEnvelope 0/1/0.9/1.1/1/1/0/0.985/1.03/
+ObjectTemplate.volumeEnvelope 0/1/0/1/1/1/0/0.93/1/
+
+ObjectTemplate.activeSafe Sound S_nva_ahe_mi4_ubt_Fire1P_Outdoor
+
+ObjectTemplate.activeSafe Sound S_nva_ahe_mi4_ubt_Fire3P
+ObjectTemplate.soundFilename "objects/weapons/armament/coaxial_mgs/sounds/pkt_coax_3p_fire.wav"
+ObjectTemplate.loopCount 0
+ObjectTemplate.is3dSound 1
+ObjectTemplate.stopType 1
+ObjectTemplate.volume 1
+ObjectTemplate.pitch 1
+ObjectTemplate.reverbLevel 1
+ObjectTemplate.pitchEnvelope 0/1/0.9/1.1/1/1/0/0.97/1.03/
+ObjectTemplate.volumeEnvelope 0/1/0/1/1/1/0/0.93/1/
+ObjectTemplate.position -0.001/0.03/1.053
+ObjectTemplate.minDistance 3
+ObjectTemplate.halfVolumeDistance 10
+ObjectTemplate.soundRadius 1.5
+
+ObjectTemplate.activeSafe Sound S_nva_ahe_mi4_ubt_BoltClick
+ObjectTemplate.soundFilename "objects/weapons/handheld/usrif_m4/sounds/mono/m4_boltclick.wav"
+ObjectTemplate.loopCount 1
+ObjectTemplate.is3dSound 0
+ObjectTemplate.stopType 1
+ObjectTemplate.volume 0.58
+ObjectTemplate.pitch 0.9
+ObjectTemplate.pan 0.5
+ObjectTemplate.reverbLevel 1
+
+ObjectTemplate.activeSafe Sound S_nva_ahe_mi4_ubt_TriggerClick
+ObjectTemplate.lowSamples 2147483647
+ObjectTemplate.mediumSamples 2147483647
+ObjectTemplate.soundFilename "objects/weapons/stationary/50cal_m2hb/sounds/50cal_trigger.ogg"
+ObjectTemplate.loopCount 1
+ObjectTemplate.is3dSound 0
+ObjectTemplate.stopType 1
+ObjectTemplate.volume 0.4
+ObjectTemplate.pitch 1
+ObjectTemplate.pan 0.5
+ObjectTemplate.reverbLevel 1
+
+ObjectTemplate.activeSafe Sound S_nva_ahe_mi4_ubt_SwitchFireRate
+
+ObjectTemplate.activeSafe Sound S_nva_ahe_mi4_ubt_Reload1P
+ObjectTemplate.soundFilename "objects/weapons/armament/coaxial_mgs/sounds/coax_reload.ogg"
+ObjectTemplate.loopCount 1
+ObjectTemplate.is3dSound 0
+ObjectTemplate.stopType 1
+ObjectTemplate.volume 0.8
+ObjectTemplate.pitch 1
+ObjectTemplate.pan 0.5
+ObjectTemplate.reverbLevel 1
+
+ObjectTemplate.activeSafe Sound S_nva_ahe_mi4_ubt_Reload3P
+ObjectTemplate.soundFilename "objects/weapons/armament/coaxial_mgs/sounds/coax_reload_3p.ogg"
+ObjectTemplate.loopCount 1
+ObjectTemplate.is3dSound 1
+ObjectTemplate.stopType 1
+ObjectTemplate.volume 0.6
+ObjectTemplate.pitch 1
+ObjectTemplate.reverbLevel 1
+ObjectTemplate.position 0/0.07/-0.19
+ObjectTemplate.minDistance 2
+ObjectTemplate.halfVolumeDistance 4
+
+ObjectTemplate.activeSafe Sound S_nva_ahe_mi4_ubt_Deploy1P
+
+ObjectTemplate.activeSafe Sound S_nva_ahe_mi4_ubt_Deploy3P
+
+ObjectTemplate.activeSafe Sound S_nva_ahe_mi4_ubt_Zoom
+
+ObjectTemplate.activeSafe Sound S_nva_ahe_mi4_ubt_projectile_Looping
+

@@ -706,9 +706,9 @@ ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_Deploy1P
 ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_Deploy3P
 ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_Zoom
 ObjectTemplate.addTemplate Gazelle_AT3_dummy
-ObjectTemplate.setPosition -2.52/-1.019/-0.73
+ObjectTemplate.setPosition -2.55/-1.019/-0.73
 ObjectTemplate.addTemplate Gazelle_AT3_dummy
-ObjectTemplate.setPosition 1.58/-1.019/-0.73
+ObjectTemplate.setPosition 1.61/-1.019/-0.73
 rem -------------------------------------
 ObjectTemplate.projectileTemplate hot2_missile_tv
 ObjectTemplate.keepProjectiles 5

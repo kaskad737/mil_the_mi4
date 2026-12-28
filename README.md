@@ -1,4 +1,4 @@
-# mil_the_mi4: militia Mi-4 for Project Reality
+# mil_the_mi4: militia and Vietnamese Mi-4 for Project Reality
 
 Transport helicopter: 2 pilots, a gunner in the belly gondola with a 7.62 mm PKT machine gun, and 10 passengers. The door on the left is open and has no gun. It carries **only the light supply crate** (`helilight` group, like the UH-1). There is no large crate as on the Mi-8.
 
@@ -16,12 +16,21 @@ The crate comes from the shared PR device `supply_drop_helilight_gb`. A militia 
 
 Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types/mil_ahe_mi4_s5_side.jpg), [9M14](preview/types/mil_ahe_mi4_9m14_side.jpg), [mixed](preview/types/mil_ahe_mi4_mixed_side.jpg). `tools/gallery.py` draws these pictures from the finished files. They are not game screenshots: lighting and shaders in PR look different.
 
-**Status (28 December 2026):** the helicopter loads in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game: the gondola rebuilt from photos with its gun on a tripod in an open port under the glass and the ring sight moved to its top, the gun's sight, turning limits and ammunition, the landing gear with working shock absorbers, hull paint without streaks, the rounded doorway, the shut door and the fourth CAS version, new UV cuts, the pilots' HUD, the step moved clear of the nose gear, no door gun, the CAS versions, the co-pilot's spinning fan, handrails and the step placed from photos (three rails and the step on the left, two rails on the right),  and a lighter pilots' model. Cargo and wreck are not confirmed in game.
+**Vietnamese Mi-4** (`nva_` prefix), the same helicopters in the paint of the Vietnam People's Air Force:
+
+| | |
+|---|---|
+| ![Transport](preview/nva/transport.jpg) | ![S-5](preview/nva/s5.jpg) |
+| **`nva_the_mi4`**: transport | **`nva_ahe_mi4_s5`**: 4 rocket pods |
+| ![9M14](preview/nva/9m14.jpg) | ![Mixed](preview/nva/mixed.jpg) |
+| **`nva_ahe_mi4_9m14`**: 4 Malyutka missiles | **`nva_ahe_mi4_mixed`**: 2 rocket pods and 2 Malyutkas |
+
+**Status (28 December 2026):** the militia helicopters load in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game. New in it: one rack for the CAS versions with hinged fittings, the detailed missile sight in the cockpit, portholes without rifle shutters, the gondola gun's zeroed sight, and all Vietnamese versions. Missile guidance, the April Fools version, landing on the new shock absorbers, cargo and wreck are not confirmed in game either.
 
 ## Contents
 | Path | What |
 |---|---|
-| `objects/` | the game files: transport, CAS versions, gondola gun |
+| `objects/` | the game files: transport, CAS versions, gondola gun; `mil_` is the militia, `nva_` Vietnam |
 | `menu/` | HUD files, packed by `tools/hud.py` |
 | `.github/workflows/` | release workflow that packs `objects/` into archives |
 | `preview/` | pictures drawn from the finished files, outside the game |
@@ -47,6 +56,8 @@ Leave your working game folder alone: changed mod files may keep you off regular
    The existing last line may have no line break. Press Enter first, otherwise the two commands merge.
 5. Use the template `mil_the_mi4` in a vehicle spawner on the map.
 
+The build also makes separate archives for each folder: `mil_the_mi4`, `mil_ahe_mi4`, `nva_the_mi4` and `nva_ahe_mi4`, each `_server` and `_client`. Mount them in this order: the CAS archives need the transport, and **the Vietnamese archives need the militia ones**.
+
 ## Model summary
 Triangles, counted in the finished files.
 
@@ -54,31 +65,31 @@ Triangles, counted in the finished files.
 
 | Version | Armament | LOD0 | LOD1 |
 |---|---|---|---|
-| Transport `mil_the_mi4` | gondola gun | 19682 | 5424 |
-| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 22408 | 7056 |
-| `mil_ahe_mi4_9m14` | 4 missiles | 21368 | 6536 |
-| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 21980 | 6856 |
-| `mil_ahe_mi4_aprilfools` | 40 pods | 38808 | 18152 |
+| Transport `mil_the_mi4` | gondola gun | 19562 | 5424 |
+| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 23932 | 7556 |
+| `mil_ahe_mi4_9m14` | 4 missiles | 23732 | 6968 |
+| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 24344 | 7288 |
+| `mil_ahe_mi4_aprilfools` | 40 pods | 40716 | 18620 |
 
-All five carry the gondola gun.
+All five carry the gondola gun. The Vietnamese versions have the same counts.
 
 **By part:**
 
 | Part | LOD0 | LOD1 | LOD2 | LOD3 | LOD4 |
 |---|---|---|---|---|---|
-| Hull, outside | 15865 | 4247 | 972 | 552 | 284 |
+| Hull, outside | 15745 | 4247 | 972 | 552 | 284 |
 | Main rotor, standing | 2562 | 566 | 123 | 16 | |
 | Tail rotor, standing | 272 | 160 | 24 | | |
 | Gondola gun | 983 | 451 | 239 | | |
-| Wreck | 7903 | 2977 | 508 | 324 | |
-| Racks and shut door, S-5 | 1038 | 528 | 206 | | |
-| Racks and shut door, 9M14 | 1222 | 648 | 158 | | |
-| Racks and shut door, mixed | 1222 | 648 | 182 | | |
-| Racks and shut door, April Fools | 2246 | 1688 | 278 | | |
+| Wreck | 7783 | 2977 | 508 | 324 | |
+| Racks and shut door, S-5 | 2682 | 1028 | 354 | | |
+| Racks and shut door, 9M14, with the sight | 3706 | 1080 | 354 | | |
+| Racks and shut door, mixed, with the sight | 3706 | 1080 | 354 | | |
+| Racks and shut door, April Fools | 4274 | 2156 | 378 | | |
 | Pilots' cockpit | 12669 | | | | |
 | Cabin | 3286 | | | | |
 
-**Textures**, about 7.2 MB, and 0.5 MB more for the CAS versions:
+**Textures**, about 7.2 MB, 0.5 MB more for the CAS versions and 2.8 MB more for the Vietnamese paint:
 
 | Texture | Size | Format |
 |---|---|---|
@@ -89,16 +100,18 @@ All five carry the gondola gun.
 | Rotors | 512×256 | DXT5 |
 | Glass | 128×128 | DXT5 |
 | CAS racks, colour and normals | 512×512 each | DXT1, DXT5 |
+| Vietnamese hull, colour | 2048×2048 | DXT1 |
+| Vietnamese racks, colour | 512×512 | DXT1 |
 
 - UV charts fill 76–83 % of the three main sheets and are at least 6 px apart.
-- The hull is 17.0 m long, the main rotor 21.2 m across. The racks are 3.9–4.5 m wide, 23.7 m on the April Fools version.
+- The hull is 17.0 m long, the main rotor 21.2 m across. The racks are 4.5 m wide, 23.7 m on the April Fools version.
 - The hull uses 3 materials on LOD0 and LOD1, and 1 from LOD2 on.
 - Seats: 13 on the transport (2 pilots, gunner, 10 passengers), 3 on the CAS versions.
 
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
-| Outside, triangles per LOD | 15865 / 4247 / 972 / 552 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
+| Outside, triangles per LOD | 15745 / 4247 / 972 / 552 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
 | Inside view | 12669 (pilots) + 3286 | 1919 + 1937 | 7369 |
 | Main texture | 2048×2048 DXT1, normals 512×512 DXT5 | | 2048×1024 |
 
@@ -174,7 +187,7 @@ The pilot has the small transport HUD (horizon, TRQ, SPD, ALT) in the colour of 
 - our files for the CAS versions, `hudelementssovietcas.con` and `hudelementsmi4malyutka.con`;
 - the stock `hudsetupvehicles.con`, `hudelementsammobackground.con`, `minimapguiindex.tweak` and `fullscreenhudguiindexesair.tweak` with lines added.
 
-For a test, mount the archive in `serverarchives.con` **before** `menu_server.zip`: `fileManager.mountArchive content/mil_the_mi4_menu_server.zip Menu`. To include the helicopter in PR, add the files and the lines to the menu itself. The release archives do not contain the HUD, and their `_server`/`_client` pair holds only `mil_the_mi4`. The CAS versions are in the full release zip or in `objects/`.
+For a test, mount the archive in `serverarchives.con` **before** `menu_server.zip`: `fileManager.mountArchive content/mil_the_mi4_menu_server.zip Menu`. To include the helicopter in PR, add the files and the lines to the menu itself. The release archives do not contain the HUD, and their `_server`/`_client` pair holds only `mil_the_mi4`. The CAS and Vietnamese versions are in the full release zip or in `objects/`.
 
 ## CAS versions (`mil_ahe_mi4`)
 Four armed versions share one folder, `objects/vehicles/air/mil_ahe_mi4`. `tools/cas.py` makes them from the finished transport, which it only reads: hull, collision, rotors, engine and wings are shared by name, as the Ka-29 CAS versions share `ka29t_*`. So **the CAS archives need the transport archives**.
@@ -189,11 +202,21 @@ Four armed versions share one folder, `objects/vehicles/air/mil_ahe_mi4`. `tools
 - No passengers and no supply crate; the gondola gunner stays. **The cabin door is shut on all four**; only the transport flies with it open. The door is part of the `*_racks` mesh.
 - **Missile:** launcher, projectile (`hot2_missile_tv`), speed and guidance are those of the MEC Gazelle (`mec_ahe_sa341h`). On the rails you see the stock Malyutka model `Gazelle_AT3_dummy`. The co-pilot looks out from behind the windshield, 60° to each side, 10° up and 20° down, and the visor stands on a bracket of his instrument panel. The real Mi-4AV carried the 9M17 Falanga, aimed by the navigator through a visor inside the cockpit; the Malyutka is our choice for the militia.
 - The April Fools wing is 23 m across, wider than the rotor (21 m). The pods hang 1 m above the ground. Crew exits are moved forward, clear of the pods.
-- The racks are the same on all four and follow photos of the Mi-4AV: two beams on pads at the hull, and on each side two thick tubes in a V from one bracket between the portholes, above their rims. No tube ends on a window. The April Fools row has two more pairs of tubes from the same bracket.
+- **One rack for S-5, 9M14 and mixed.** Everything on it stays in place whatever hangs there: two missile rails a side on top of the frame, two pod holders a side under it. So a side carries 2 Malyutkas, 2 pods, or one of each. The frame follows photos of the Mi-4AV: two beams, and on each side two thick tubes in a V from one bracket between the portholes. No tube ends on a window.
+- Bolted plates follow the curve of the hull, and the tubes meet them at an angle in hinge joints: two cheeks, a pin and a sleeve.
+- The April Fools version has its own long row with 20 pods a side and two more pairs of tubes from the same bracket.
+- The co-pilot's missile sight (`visor` in `tools/cas.py`) has a body with a prism head, an eyepiece with a lens, a hood, aiming drums, a hinged post and a cable.
 - Only the racks (`*_racks`, one 512 texture) with the door and the visor are new models.
 - HUD numbers: 59710 rockets, 60502 missile sight. Both are in `mil_the_mi4_menu_server.zip`.
 - 40 barrels on one weapon is more than anything in stock PR (32 at most), so test the April Fools version separately from the others. The magazine is 640 because the largest stock one is 1000.
 - `tools/cas_check.py` measures clearances, checks that no rack touches a porthole, and draws `preview/cas`. `tools/cas_level.py` prepares test_airfield in `test_install/cas`.
+
+## Vietnamese versions (`nva_the_mi4`, `nva_ahe_mi4`)
+Transport, S-5, 9M14 and mixed, in folders of their own beside the `mil_` ones. There is no Vietnamese April Fools version. They fly and shoot exactly like the militia ones; only the paint differs.
+
+- The paint follows photos of No. 151D in the Vietnam People's Air Force museum ([museum walkaround](https://www.madaxeman.com/main/Vietnamese_Air_Force_Museum_2018_3.php), [helicopter photos](https://www.richard-seaman.com/Aircraft/Museums/VietnameseAirForce/Helicopters/index.html)): dark green top, light blue sides and belly, a white line between them with a step at the tail boom, black nose, national flag, red number. That is a museum machine, so its paint may differ from wartime.
+- `tools/nva.py` makes the folders from the finished `mil_` files: it renames the templates and points the meshes to the new paint. All other textures (cockpit, cabin, rotors, glass, normals) stay in the `mil_` archives, the way `nva_the_mi17` is done in PR. **Do not edit the `nva_` files by hand: the next build overwrites them.**
+- Both hull paints are baked in one run from one UV layout (`bake` in `tools/bake.py`). Baked apart, the layout may differ and the paint lands in the wrong places.
 
 ## Claude Code skills
 `.claude/skills/pr-models` covers making vehicles from scratch, `.claude/skills/pr-textures` covers texture formats, UV, paint and rivets. Claude Code picks them up when you open this repository.

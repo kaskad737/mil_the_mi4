@@ -1,0 +1,12 @@
+GeometryTemplate.create BundledMesh nva_ahe_mi4_mixed_racks
+CollisionManager.createTemplate nva_ahe_mi4_mixed_racks
+
+ObjectTemplate.create SimpleObject nva_ahe_mi4_mixed_racks
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.collisionMesh nva_ahe_mi4_mixed_racks
+ObjectTemplate.mapMaterial 0 metal 0
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType 3
+ObjectTemplate.geometry nva_ahe_mi4_mixed_racks
+
+include nva_ahe_mi4_mixed_racks.tweak

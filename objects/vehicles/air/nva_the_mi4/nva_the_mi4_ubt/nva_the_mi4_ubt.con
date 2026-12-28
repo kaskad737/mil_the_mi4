@@ -1,0 +1,7 @@
+GeometryTemplate.create BundledMesh nva_the_mi4_ubt
+
+ObjectTemplate.create GenericFireArm nva_the_mi4_ubt
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.geometry nva_the_mi4_ubt
+
+include nva_the_mi4_ubt.tweak

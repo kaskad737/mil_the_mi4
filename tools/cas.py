@@ -6,7 +6,7 @@ import numpy as np
 from bf2map import colmesh as C
 import build as B, conf, meshlib as L, model as M, paint
 from meshlib import Mesh, Charts
-from prims import box, tube, lathe, grid, earcut, relax
+from prims import box, tube, lathe, grid, earcut, relax, solid, cast, norm
 
 A3 = lambda *q: np.array(q, float)
 GUN = "mil_ahe_mi4_ubt"
@@ -17,8 +17,9 @@ HUD_S5, HUD_AT = 59710, 60502                                       # packed by 
 ZP, YP = .35, -.62; BEAM = -.24; ZB = (-.10, .80)                   # pods: centre along the machine and height; beam height; the two frames
 COL = [1.50 + .53 * i for i in range(20)]       # April Fools: 20 pods a side in one line, a wing wider than the rotor
 APEX = (.80, .20)                                       # y, z of the bracket: a frame between the two portholes (z .64 and -.24), above their rims
-PODS = {S5: [(x, YP, ZP) for x in (2.10, 1.50)], AF: [(x, YP, ZP) for x in COL[::-1]], MX: [(1.50, YP, ZP)]}
-MISS = {AT: [(x, -.425, .45) for x in (1.80, 1.35)], MX: [(2.05, BEAM + .191, .45)]}          # both together as on the Mi-4AV: rockets under the frame, missile on top of it, outside the V tubes
+XP, XM, XV = (2.10, 1.50), (2.08, 1.36), 1.78          # one frame for all three (asked by the user): places of the pods under it, of the missiles on top of it (as on the Mi-4AV) and of the V tubes. Empty places stay empty
+PODS = {S5: [(x, YP, ZP) for x in XP], AF: [(x, YP, ZP) for x in COL[::-1]], MX: [(XP[1], YP, ZP)]}
+MISS = {AT: [(x, BEAM + .191, .45) for x in XM], MX: [(XM[0], BEAM + .191, .45)]}
 VISOR = A3(.60, 1.445, 1.50); EYE = (.47, 1.68, 1.84); SEAT = np.array([.47, .97, 1.18])
 v = conf.v
 
@@ -42,9 +43,47 @@ def door(m, lv):
 
 
 def visor(m, lv):
-    """Sight of the missile operator, inside the cockpit as on the Mi-4AV: a periscope visor on a bracket of the instrument panel, to the right of his eyes. The sight camera looks out of the windshield in front of him."""
-    n = (10, 6)[lv]; p = VISOR; box(m, p, (.095, .095, .16), "visor", dens=1); tube(m, [p + A3(0, -.03, .02), A3(.585, 1.372, 1.62)], .013, n, "vpost"); box(m, (.585, 1.380, 1.61), (.09, .018, .10), "vfoot", dens=1)
-    lathe(m, [(0, .024), (.04, .024), (.044, .032), (.066, .035), (.066, .026), (.050, 0)], n, "vcup", (-.35, .25, -.90), p + A3(-.012, .012, -.070), mat="rubber"); lathe(m, [(0, .036), (.03, .036), (.03, .028), (.020, 0)], n, "vlens", (0, 0, 1), p + A3(0, .010, .075), mat="lens")
+    """Sight of the missile operator, inside the cockpit as on the Mi-4AV: a periscope on a bracket of the instrument panel, to the right of his eyes. Built of blocks like the gunner's sight of the PR Mi-24. The sight camera looks out of the windshield in front of him."""
+    p = VISOR; b = lambda *q: p + A3(*q); foot = A3(.600, 1.272, 1.745); N_ = norm(A3(.70, .71, 0)); RF = np.stack([norm(np.cross(N_, (0, 0, 1))), A3(0, 0, 1), N_], 1); RF[:, 0] *= np.sign(np.linalg.det(RF)); ax = norm(A3(-.30, .30, -.90)); e = b(-.004, .004, -.070)          # the panel slopes at 45 degrees there
+    if lv:
+        box(m, p, (.080, .090, .15), "vbody1", dens=1); lathe(m, [(0, .026), (.050, .026), (.075, .035), (.066, 0)], 6, "vcup1", ax, e, mat="rubber"); tube(m, [b(0, -.04, .05), foot], .013, 5, "vpost"); return
+    n = 12; D = 2.2
+    cast(m, p, (.080, .078, .150), "vbody", ch=.16, bevel=.007, dens=D); cast(m, b(0, .050, .022), (.058, .040, .092), "vhead", ch=.18, bevel=.006, dens=D); cast(m, b(0, -.046, .018), (.050, .022, .080), "vbase", ch=.15, bevel=.004, dens=D)          # body, prism housing on top, mounting block
+    lathe(m, [(0, .034), (.010, .034), (.010, .026), (.022, .026), (.022, .030), (.036, .030), (.036, .025), (.048, .025)], n, "vtube", ax, e, dens=D, crease=30)          # flange, tube, focusing ring
+    lathe(m, [(.044, .027), (.050, .031), (.066, .037), (.074, .0385), (.076, .035), (.066, .030), (.052, .023)], n, "vcup", ax, e, mat="rubber", dens=D, crease=60); lathe(m, [(.052, .0235), (.055, .014), (.056, 0)], n, "veye", ax, e, mat="lens", dens=D, crease=80)          # hollow eyecup, the lens at its bottom
+    lathe(m, [(0, .029), (.030, .029), (.033, .026), (.024, .023), (.010, .022)], n, "vhood", (0, 0, 1), b(0, .004, .072), dens=D, crease=30); lathe(m, [(0, .0225), (.003, 0)], n, "vlens", (0, 0, 1), b(0, .004, .083), mat="lens", dens=D)
+    for s in (-1, 1): lathe(m, [(0, .019), (.006, .019), (.006, .016), (.020, .016), (.022, 0)], 9, "vknob", (s, 0, 0), b(s * .039, -.002, .020), dens=D, crease=30)          # aiming drums on both sides
+    lathe(m, [(0, .010), (.012, .010), (.014, 0)], 8, "vcap", (0, 1, 0), b(.012, .069, .040), dens=D, crease=30)
+    cast(m, foot + N_ * .004, (.085, .080, .014), "vfoot", R=RF, ch=.18, bevel=.003, back=False, dens=D)
+    for i in (-1, 1):
+        for j in (-1, 1): lathe(m, [(0, .0065), (.005, .0065), (.005, 0)], 6, "vbolt", N_, foot + N_ * .010 + RF[:, 0] * .030 * i + RF[:, 1] * .028 * j, dens=D, crease=30)
+    k = b(0, -.075, .070); tube(m, [foot + N_ * .006, foot + N_ * .030 + A3(0, .012, -.030), k], .014, 9, "vpost", dens=D); lathe(m, [(-.026, 0), (-.026, .018), (.026, .018), (.026, 0)], 9, "vpivot", (1, 0, 0), k, dens=D, crease=30)          # post with a hinge under the mounting block
+    for s in (-1, 1): solid(m, [[b(s * x, *q) for q in ((-.050, -.005), (-.050, .055), (-.084, .080), (-.084, .060))] for x in (.027, .033)] + [[b(s * x, *q) for x, q in ((.027, u), (.033, u), (.033, w), (.027, w))] for u, w in (((-.050, -.005), (-.084, .060)), ((-.084, .060), (-.084, .080)), ((-.084, .080), (-.050, .055)))], "vcheek", dens=D)          # two cheeks of the hinge
+    tube(m, [b(.030, -.036, .040), b(.046, -.085, .075), b(.040, -.130, .150), foot + A3(.040, -.040, .015)], .0055, 6, "vcable", mat="rubber", dens=D)
+
+
+def frame(s, y, z):
+    """Point of the skin and axes of a plate lying on it: across (up the side), along the machine, outwards."""
+    x = float(M.hull_x(y, z)); d = (float(M.hull_x(y + .05, z)) - float(M.hull_x(y - .05, z))) / .10; u = norm(A3(s * d, 1, 0)); n = norm(A3(s, -d, 0)); w = np.cross(n, u); return A3(s * x, y, z), np.stack([u, w, n], 1)
+
+
+def plate(m, s, y, z, size, ch, lv, bolts=True):
+    """Fixing plate on the skin: follows its slope, cut corners, bolts."""
+    o, R = frame(s, y, z); h = .016
+    if lv: cast(m, o - R[:, 2] * .006, (*size, .044), ch, R=R, ch=.22, back=False); return o + R[:, 2] * h, R
+    cast(m, o - R[:, 2] * .004, (*size, .040), ch, R=R, ch=.22, bevel=.005, back=False)
+    for i in (-1, 1) if bolts else ():
+        for j in (-1, 1): lathe(m, [(0, .013), (.009, .012), (.009, 0)], 5, "bolt", R[:, 2], o + R[:, 2] * (h - .001) + R[:, 0] * i * (size[0] / 2 - .030) + R[:, 1] * j * (size[1] / 2 - .030), crease=30)
+    return o + R[:, 2] * h, R
+
+
+def joint(m, p, d, n, h, ch, lv, r=.036, w=.030):
+    """Hinge at p: a pin between two cheeks that stand on a base h below (n - normal of the base), and a sleeve on the tube leaving along d."""
+    d, n = norm(d), norm(n); a = norm(np.cross(d, n)); n = np.cross(a, d) if abs(n @ a) > .99 else norm(n - a * (n @ a)); t = np.cross(n, a); lathe(m, [(0, r), (.13, r), (.13, .026)], 7 if lv == 0 else 5, ch + "s", d, p, dens=1, crease=40)
+    if lv: return
+    lathe(m, [(-w - .016, 0), (-w - .016, r * .62), (w + .016, r * .62), (w + .016, 0)], 6, ch + "p", a, p, dens=1, crease=30)
+    for s in (-1, 1):
+        q = lambda x: [p - n * (h + .006) - t * r * 2.0 + a * x, p - n * (h + .006) + t * r * 2.0 + a * x, p + (t * .75 + n * .75) * r + a * x, p + (-t * .75 + n * .75) * r + a * x]; A_, B_ = q(s * w), q(s * (w + .010)); solid(m, [A_, B_] + [[A_[i], A_[(i + 1) % 4], B_[(i + 1) % 4], B_[i]] for i in (1, 2, 3)], ch + "c")
 
 
 def racks(c, k, lv):
@@ -52,24 +91,27 @@ def racks(c, k, lv):
     m = Mesh(c); n = (8, 5, 3)[lv]
     for q, w in (("beam", .95), ("beam40", .95), ("post40", .95), ("rail", .9), ("stay40", .7), ("strut", .5), ("stay", .7)): c.add(q, w, .16 if q[:2] in ("st", "po") else .1, "ext", "metal", 1)          # plain paint: long bars may be squeezed on the UV
     for s in (-1, 1):
+        ap, RA = plate(m, s, *APEX, (.17, .27), "apex", lv)          # the bracket of the V
         for z in ZB:
             hx = lambda y: float(M.hull_x(y, z)) - .04
             bar = lambda y, x1, ch, h=.07: box(m, (s * (hx(y) + x1) / 2, y, z), (x1 - hx(y), h, .07), ch, dens=1)
-            xs = [q[0] for q in PODS.get(k, []) or MISS[k]]; end = max([q[0] for q in PODS.get(k, []) + MISS.get(k, [])]); st = "stay40" if k == AF else "stay"; bar(BEAM, end + .14, "beam40" if k == AF else "beam")          # one standard for all three: same height, bracket, V, strut, pads and pod holders
-            top = A3(s * (float(M.hull_x(*APEX)) + .03), *APEX)
-            for x in ((COL[1], COL[10], COL[19]) if k == AF else (max(xs),)):          # photos of the Mi-4AV: two thick tubes in a V from ONE bracket between the portholes, above them. The long row needs two more
-                out = A3(s * x, BEAM + .035, z); d = (out - top) / np.linalg.norm(out - top); tube(m, [out, top + d * .04], .030, n, st)
-                if lv < 2: box(m, (out[0], BEAM + .05, z), (.10, .05, .12), "lug", dens=1)
-            if lv < 2: tube(m, [(s * 1.16, BEAM - .02, z), (s * .66, -.74, z)], .026, n, "strut"); box(m, (s * (hx(BEAM) + .05), BEAM, z), (.05, .20, .20), "pad", dens=1)
-            if k in (S5, MX) or (k == AF and lv < 2):
+            xs = COL if k == AF else XP; end = max(xs); st = "stay40" if k == AF else "stay"; bar(BEAM, end + .14, "beam40" if k == AF else "beam")          
+            for x in ((COL[1], COL[10], COL[19]) if k == AF else (XV,)):          # photos of the Mi-4AV: two thick tubes in a V from ONE bracket between the portholes, above them. The long row needs two more
+                sz = 1 if z > APEX[1] else -1; top = ap + RA[:, 2] * .050 + RA[:, 1] * (.062 * sz * np.sign(RA[2, 1])); out = A3(s * x, BEAM + .085, z); d = norm(out - top); tube(m, [out, top + d * .05], .030, n, st)
+                if x == (COL[1] if k == AF else XV): joint(m, top, d, RA[:, 2], .050, "apexj", lv)
+                if lv < 2: joint(m, out, -d, A3(0, 1, 0), .050, "lug", lv)
+            if lv < 2:
+                o, R = plate(m, s, BEAM, z, (.24, .17), "pad", lv)
+                for u in (-1, 1):          # corner plates above and below the bar carry it at an angle
+                    q = lambda c_: [A3(o[0] - s * .012, BEAM + u * .034, z + c_), A3(s * (abs(o[0]) + .15), BEAM + u * .034, z + c_), A3(s * (abs(o[0]) + .15), BEAM + u * .046, z + c_), A3(o[0] - s * .012, BEAM + u * .105, z + c_)]; A_, B_ = q(-.007), q(.007); solid(m, [A_, B_, [A_[1], A_[2], B_[2], B_[1]], [A_[2], A_[3], B_[3], B_[2]]], "gusset")
+                f, R = plate(m, s, -.690, z, (.15, .13), "sole", lv, bolts=False); f = f + R[:, 2] * .042; d = norm(A3(s * 1.17, BEAM - .02, z) - f); tube(m, [A3(s * 1.17, BEAM - .02, z), f + d * .05], .026, n, "strut"); joint(m, f, d, R[:, 2], .042, "footj", lv, r=.031, w=.026)
+            if k != AF or lv < 2:
                 for x in xs: box(m, (s * x, (BEAM + YP + .24) / 2 - .015, z), (.09, .12, .16), "pylon", dens=1)
-        box(m, (s * (float(M.hull_x(*APEX)) + .015), *APEX), (.09, .17, .17), "apex", dens=1)          # the bracket of the V
         if k == AF:
             for i in range(3, 20, 4): box(m, (s * (COL[i] + .265), BEAM, sum(ZB) / 2), (.05, .07, ZB[1] - ZB[0]), "post40", dens=1)          # ribs between the two spars
-        for x, y, z in MISS.get(k, []):
-            u = 1 if y > BEAM else -1          # rails lie on the frame or hang under it
-            box(m, (s * x, BEAM + u * .065, z), (.05, .07, 1.05), "rail", dens=1)
-            if lv < 2: box(m, (s * x, BEAM + u * .115, z - .1), (.03, .05, .10), "shoe", dens=1)
+        for x in XM if k != AF else ():          # missile rails on top of the frame
+            box(m, (s * x, BEAM + .065, .45), (.05, .07, 1.05), "rail", dens=1)
+            if lv < 2: box(m, (s * x, BEAM + .115, .35), (.03, .05, .10), "shoe", dens=1)
     door(m, lv)
     if k in MISSILES and lv < 2: visor(m, lv)
     return m
@@ -78,9 +120,17 @@ def racks(c, k, lv):
 def texture(c, ms, W=512):
     lv = [(m, i) for q in ms.values() for i, m in enumerate(q)]; s = c.pack("ext", W, W, lv, ROOT / "work/mi4uv/cas"); print("стойки: пикселей на метр %.0f, занято %.0f %%" % (s, 100 * c.used["ext"]))
     names, P3, N3, K = paint.texels(c, [(m, {}) for m, _ in lv], "ext", W, W); m = K >= 0; P, N, k = P3[m], N3[m], K[m]; nm = np.array(names)[k]
-    f = paint.Noise(5); g = f.fbm(P, 3., 4)[:, None]; fine = f.fbm(P + 7, 16., 3)[:, None]; col = paint.GREEN * .88 * (1 + (g - .5) * .30 + (fine - .5) * .16); gl = np.full(len(P), 45.)
-    bare = np.clip((fine[:, 0] - .60) * 9, 0, 1) * .55; bare[np.isin(nm, ["rail", "shoe", "lug"])] = .75; col = col * (1 - bare[:, None]) + np.array([98, 98, 94]) * (.8 + .4 * fine) * bare[:, None]; gl += 60 * bare
-    q = np.isin(nm, ["vcup"]); col[q] = (26, 26, 25); gl[q] = 20; q = np.isin(nm, ["visor", "vlens"]); col[q] = A3(52, 56, 50) * (.8 + .4 * fine[q]); q = (nm == "vlens") & (np.hypot(P[:, 0] - VISOR[0], P[:, 1] - VISOR[1] - .010) < .028); col[q] = (24, 34, 44); gl[q] = 230
+    f = paint.Noise(5); g = f.fbm(P, 3., 4)[:, None]; fine = f.fbm(P + 7, 16., 3)[:, None]; col = (paint.GREEN * .88 if paint.SCHEME == "mil" else paint.VBLUE * .92) * (1 + (g - .5) * .30 + (fine - .5) * .16); gl = np.full(len(P), 45.)
+    bare = np.clip((fine[:, 0] - .60) * 9, 0, 1) * .55; bare[np.isin(nm, ["rail", "shoe"])] = .75; col = col * (1 - bare[:, None]) + np.array([98, 98, 94]) * (.8 + .4 * fine) * bare[:, None]; gl += 60 * bare
+    vis = np.char.startswith(nm.astype(str), "v"); w_ = (f.fbm(P + 3, 60., 3)[:, None] - .5); col[vis] = (A3(50, 56, 50) * (1 + w_ * .30))[vis]; gl[vis] = 55; is_ = lambda *a: np.isin(nm, a)
+    q = is_("vhead", "vhood", "vtube", "vknob", "vcap"); col[q] = (A3(34, 35, 34) * (1 + w_ * .35))[q]; q = is_("vcup", "vcup1", "vcable"); col[q] = (A3(22, 22, 21) * (1 + w_ * .3))[q]; gl[q] = 16; q = is_("vpivot", "vbolt", "vpost"); col[q] = (A3(92, 94, 90) * (1 + w_ * .4))[q]; gl[q] = 95
+    d = P - VISOR; r_ = lambda v, c0, w: np.abs(v - c0) < w          # screws, a data plate and marks on the aiming drums, as on the instruments of the cockpit
+    for y, z in ((.027, .058), (.027, -.058), (-.027, .058), (-.027, -.058)): h = np.hypot(d[:, 1] - y, d[:, 2] - z); q = is_("vbody") & (h < .0050); col[q] = (118, 120, 114); q = is_("vbody") & (h >= .0050) & (h < .0068); col[q] = (24, 26, 24)
+    q = is_("vbody") & (N[:, 0] < -.8) & r_(d[:, 1], .012, .010) & r_(d[:, 2], -.030, .019); col[q] = (150, 148, 132); q &= (np.abs(((d[:, 1] - .012) / .0065) % 1 - .5) < .22) & r_(d[:, 2], -.030, .015); col[q] = (40, 40, 38)
+    q = is_("vknob") & (np.abs(N[:, 0]) < .5) & (np.sin(np.arctan2(d[:, 1] + .002, d[:, 2] - .020) * 20) > .55); col[q] = (120, 121, 114)
+    E = d - A3(-.004, .004, -.070); q = is_("vtube") & (np.abs(E @ norm(A3(-.30, .30, -.90)) - .029) < .0062); col[q] = (A3(20, 20, 20) * 1.0); q &= np.sin(np.arctan2(E[:, 1], E[:, 0]) * 24) > .2; col[q] = (66, 67, 64)
+    q = is_("veye", "vlens"); rr = np.where(nm == "vlens", np.hypot(d[:, 0], d[:, 1] - .004), np.linalg.norm(E - np.outer(E @ norm(A3(-.30, .30, -.90)), norm(A3(-.30, .30, -.90))), axis=1)); col[q] = (A3(16, 24, 34) + A3(22, 30, 34) * np.exp(-((rr[:, None] - .012) / .005) ** 2))[q]; gl[q] = 235
+    q = is_("bolt", "apexjp", "lugp", "footjp"); col[q] = (A3(104, 105, 99) * (.85 + .3 * fine))[q]; gl[q] = 110
     q = np.isin(nm, ["door", "dedge", "dhole", "dhandle", "dhandle2", "dhin", "dring"]); col[q] = paint.leftside(P[q], N[q]); y, z = P[:, 1], P[:, 2]; ln = lambda v, w: np.exp(-(v / w) ** 2)          # the door goes on with the camouflage of the hull
     dd = paint.rounded([(M.DOOR[0], M.DOORY[0]), (M.DOOR[0], M.DOORY[1]), (M.DOOR[1], M.DOORY[1]), (M.DOOR[1], M.DOORY[0])], z, y, M.DOORR); wr = np.hypot(z - M.PORT_R[2][0], y - M.PORT_R[2][1]); q = nm == "door"; e = np.clip(ln(dd + .070, .006) * .6 + ln(dd, .012) + ln(y + .42, .006) * .6 * (dd < -.07) + ln(wr - .215, .012) * .4, 0, 1); col[q] *= (1 - .42 * e[q])[:, None]
     per = np.where(np.abs(z - sum(M.DOOR) / 2) * 1.5 > np.abs(y), y, z); hd = ln(dd + .045, .011) * ln((per / .062 - np.round(per / .062)) * .062, .011) * q; an = np.arctan2(y - M.PORT_R[2][1], z - M.PORT_R[2][0]) * .245 / .062; hd = np.maximum(hd, ln(wr - .245, .011) * ln((an - np.round(an)) * .062, .011) * q); col *= (1 + .22 * hd)[:, None]          # rivets
@@ -174,6 +224,7 @@ def rack_con(n):
 
 def main():
     c = Charts(); ms = {k: [racks(c, k, i) for i in range(3)] for k in ALL}; X, b = texture(c, ms); tx = f"objects/vehicles/air/{A}/textures/{A}_racks"
+    paint.SCHEME = "nva"; V, _ = texture(c, ms); paint.SCHEME = "mil"; B.wtex(AIR / "nva_ahe_mi4/textures/nva_ahe_mi4_racks_c.dds", V, False)
     B.wtex(OUT / f"textures/{A}_racks_c.dds", X, False); B.wtex(OUT / f"textures/{A}_racks_b.dds", b, True); mats = dict(ext=(0, b"", [(tx + "_c.dds").encode(), (tx + "_b.dds").encode(), L.LUT]), glass=B.MATS["glass"])
     def put(rel, t): p = OUT / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(t.replace("\n", "\r\n").encode("ascii"))
     a, t = ubt(); put(f"{GUN}/{GUN}.con", a); put(f"{GUN}/{GUN}.tweak", t)

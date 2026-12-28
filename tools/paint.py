@@ -20,6 +20,10 @@ SPOTS = {-1: [(-.35, .35, .30, .42, .7, 1), (.75, -2.55, .24, .38, -.9, -1), (.9
          1: [(-.45, -.05, .26, .34, -.8, 1), (-.25, -1.65, .28, .30, .9, -1), (1.15, -2.55, .22, .45, .8, -1), (.45, -3.55, .26, .28, -.6, 1), (1.30, -9.4, .4, .50, -.8, 1), (1.3, -5.15, .3, .30, .7, 1), (.45, 3.75, .22, .26, -.6, 1)]}
 
 
+SCHEME = "mil"          # "nva" - Vietnamese machine, see vietnam()
+VGREEN, VBLUE, VWHITE, VRED, VYEL = A(66, 72, 56), A(58, 126, 158), A(188, 189, 180), A(158, 38, 30), A(214, 172, 44)
+
+
 class Noise:
     def __init__(self, seed): self.t = np.random.default_rng(seed).random((32, 32, 32)).astype(np.float32)
     def __call__(self, P, f):
@@ -124,8 +128,26 @@ GOND = ("gond", "gtub", "gbot", "grim", "gpost", "gpost2", "gsill", "gsill2", "g
 HATCH = ((-1, 1.36, 1.60, -.63, -.46), (-1, -.44, -.08, -.34, -.08), (-1, 1.14, 1.34, .24, .43), (1, 1.05, 1.45, -.30, .02), (1, -.98, -.62, -.36, -.05), (1, -2.58, -2.36, .12, .40), (-1, -2.58, -2.36, .10, .36))      # hatches: side, z, z, y, y
 
 
+def letters(txt, u, v, h):
+    """Share of paint of a line of block letters h metres high, centred at u = v = 0 (u to the right, v up)."""
+    f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 96); a, b, c, d = f.getbbox(txt); im = Image.new("L", (c - a + 8, d - b + 8)); ImageDraw.Draw(im).text((4 - a, 4 - b), txt, 255, font=f); I = np.asarray(im) / 255.; k = (d - b) / h
+    x, y = np.round(u * k + I.shape[1] / 2).astype(int), np.round(I.shape[0] / 2 - v * k).astype(int); ok = (x >= 0) & (y >= 0) & (x < I.shape[1]) & (y < I.shape[0]); o = np.zeros(len(u)); o[ok] = I[y[ok], x[ok]]; return o
+
+
+def vietnam(P, N, hull, boom):
+    """Vietnamese Mi-4 No. 151D from photos in the Hanoi museum (work/reference/mi4_vietnam): dark green top, sky blue sides and belly, white line between them, black nose, flag before the tail boom, red number on it."""
+    x, y, z = P.T; f = Noise(6); big, fine = f.fbm(P, .8, 3), f.fbm(P, 7, 3); u = z * np.sign(x)          # u - to the right for a viewer standing at that side
+    d1 = np.interp(z, (1.5, 2.2, 2.9, 3.5), (.915, .895, .80, .62)) - y; d2 = np.minimum(np.interp(z, (-11.5, -4.2), (1.22, 1.30)) - y, (-3.86 - .24 * (1.30 - y) / .385 - z) * .85); d = np.maximum(d1, d2)          # over the line of the body, or behind the slanted step and under the line of the boom
+    b = sm(-.004, .004, d)[:, None]; c = VGREEN * (1 - b) + VBLUE * b; c = c * (1 + (big[:, None] - .5) * .20 + (fine[:, None] - .5) * .10); c = c + (A(150, 176, 182) - c) * (np.clip((f.fbm(P * [1, .45, 1] + 9, 3.4, 4) - .45) * .6, 0, .10)[:, None] * b)          # sun-bleached blue
+    def on(q, v): nonlocal c; q = np.clip(q, 0, 1)[:, None]; c = c * (1 - q) + v * (.92 + .16 * fine[:, None]) * q
+    on((1 - sm(.026, .032, np.abs(d))) * hull * (z < 3.5), VWHITE); on(sm(3.497, 3.503, z) * hull, A(24, 25, 26)); side = hull * (np.abs(x) > .12)
+    on(box2(z, -3.10, -2.38, y, .985, 1.43, .003) * side, VRED); a, v = (z + 2.74), (y - 1.205); an = np.arctan2(a, v) / (2 * np.pi / 5); an = np.abs(an - np.round(an)) * 2 * np.pi / 5; rr = np.hypot(a, v); R, q = .155, .155 * .382; n_ = A(q * np.sin(np.pi / 5), q * np.cos(np.pi / 5) - R); s_ = rr * np.sin(an) * -n_[1] + (rr * np.cos(an) - R) * n_[0]; on((1 - sm(-.003, .003, s_ / np.hypot(*n_))) * (rr < .2) * side, VYEL)          # flag with a five-pointed star
+    on(letters("151D", u + 5.02 * np.sign(x), y - 1.085, .22) * boom * (np.abs(x) > .05), VRED); on(letters("\u041c\u0438-4", u - 2.55 * np.sign(x), y - .775, .085) * side, A(28, 30, 32)); return c
+
+
 def leftside(P, N):
     """The camouflage of exterior() for loose points of the left side: the closed door of the CAS versions."""
+    if SCHEME == "nva": return vietnam(P * [1, 1, 1], N, np.ones(len(P), bool), np.zeros(len(P), bool)) * (1 + .16 * np.clip(N[:, 1], -.3, 1))[:, None]
     n1, n2, n3 = Noise(4), Noise(9), Noise(21); x, y, z = P.T; big = n1.fbm(P * [1, 1, .8], .9, 3); fine = n2.fbm(P, 6, 4); fold = lambda v: 1 - np.abs(2 * v - 1) * 2
     broken = lambda Q: (n1.fbm(Q + 5.3, .85, 2) - .5) * 1.5 + fold(n2(Q + 1.7, 1.9)) * .20 + fold(n3(Q * [1, 1.2, 1] + 3.1, 4.3)) * .085 + (n2.fbm(Q, 6, 3) - .5) * .10
     Q = P * [0, 1, 1] - np.stack([np.abs(x), 0 * x, 0 * x], 1); d = np.max([np.minimum(np.interp(y, *np.array(b).T[[0, 1]]) - z, z - np.interp(y, *np.array(b).T[[0, 2]])) for b in BANDS[-1]], 0)
@@ -160,6 +182,8 @@ def exterior(charts, meshes, tris, W, H):
     kt = np.where(nm == "boom", sm(.40, .54, -N[:, 1] + wob * .34), sm(-.045, .045, lowy - y + wob * .42 * wz) * (mat == "skin") * (nm != "fin"))
     kt = np.where(np.isin(nm, ["stabL"]), sm(.1, -.1, N[:, 1]), kt); kt = np.where(np.isin(nm, GOND), 1, kt); kt = np.where(np.array([n in MAINLEG + NOSELEG for n in names])[k], 1, kt)[:, None]
     c = c * (1 - kt) + AQUA * kt * (1 + (big[:, None] - .5) * .16)
+    if SCHEME == "nva":
+        own = np.isin(nm, GOND) | np.array([n in GEAR for n in names])[k]; c = vietnam(P, N, np.isin(nm, ["body", "boom"]), nm == "boom"); c[nm == "fin"] = (VGREEN * (1 + (big[:, None] - .5) * .22))[nm == "fin"]; q = nm == "stabL"; c[q] = (VGREEN * (1 - kt) + VBLUE * kt)[q]; c[own] = (VBLUE * (1 + (big[:, None] - .5) * .2))[own]
     pid = np.digitize(z, [-11, -10.2, -9.4, -8.6, -7.8, -6.9, -6.1, -5.4, -4.05, -3.3, -2.66, -2.3, -1.1, -.55, .2, .98, 1.64, 2.6, 3.5]) + 30 * np.digitize(y, [-.42, .36, .98, 1.24]) + 200 * (x > 0)
     tone = np.random.default_rng(8).uniform(-1, 1, (400, 3)) * [.030, .022, .030] + np.random.default_rng(9).uniform(-.045, .045, (400, 1)); c = c * (1 + tone[pid] * np.isin(nm, ["body", "boom"])[:, None])          # panels of slightly different tone
     skin = np.isin(mat, ["skin"]); body = nm == "body"; bm = nm == "boom"; hull = body | bm
@@ -249,7 +273,7 @@ def exterior(charts, meshes, tris, W, H):
     rot = {g[3].split("@")[0] for g_, off in meshes if not off for g in g_.g}; q &= np.array([n in rot and n not in ("ttip", "bladeroot") for n in names])[k]; col[q] = A(158, 162, 160) * (1 + (fine[q, None] - .5) * .5) * (1 - .35 * sm(.5, .72, st[q]))[:, None]; gl[q] = 70          # grey hub
     q = nm == "ttip"; col[q] = A(150, 36, 30)
     put("chrome", (150, 152, 150), 210, .15); put("exhaust", (122, 119, 112), 70, .35); put("dark", (14, 14, 13), 5); put("black", (26, 26, 25), 30); put("glassdark", (34, 40, 43), 200, .1); put("glassfar", (46, 50, 47), 150, .1)
-    put("pglass", (40, 48, 50), 220, .1); put("hubcap", (134, 40, 28), 90, .35); put("beacon", (128, 24, 18), 150, .1); put("lamp", (176, 178, 172), 230, .05); put("navL", (150, 26, 20), 150, .1); put("navR", (26, 120, 60), 150, .1); put("earlip", BROWN * .85, 45); put("lidw", (50, 45, 35), 25, .12)
+    put("pglass", (40, 48, 50), 220, .1); put("hubcap", (134, 40, 28), 90, .35); put("beacon", (128, 24, 18), 150, .1); put("lamp", (176, 178, 172), 230, .05); put("navL", (150, 26, 20), 150, .1); put("navR", (26, 120, 60), 150, .1); put("earlip", BROWN * .85 if SCHEME == "mil" else VBLUE * .9, 45); put("lidw", (50, 45, 35), 25, .12)
     q = mat == "grate"; w1, w2 = [np.abs(v / .034 - np.round(v / .034)) for v in (ax, z)]; hole = (1 - sm(.24, .32, np.hypot(w1, w2)))[:, None]; col[q] = (c * (1 - .72 * hole))[q]; gl[q] = 30
     # mesh in the hood windows: wire diamonds, engine behind
     q = mat == "net"; w1, w2 = (x * 1.3 + z) / .036, (x * 1.3 - z) / .036; f1, f2 = np.abs(w1 - np.round(w1)), np.abs(w2 - np.round(w2)); wire = np.maximum(1 - sm(.09, .17, f1), 1 - sm(.09, .17, f2)); fins = .5 + .5 * np.cos(z * 2 * np.pi / .022); blob = sm(.42, .70, n2.fbm(P * [1, .3, 1], 3.2, 2))
@@ -269,7 +293,7 @@ def exterior(charts, meshes, tris, W, H):
             uv = charts.uv(g[3], g[1]) * [W, H]; i, b, _ = raster(np.concatenate([uv, np.zeros((len(uv), 1))], 1)[g[2]], W, H); mm = i >= 0
             ctr = np.asarray(off.get(g[5], (0, 0, 0))) if g[5] else g[0].mean(0); pp = g[0] - (0 if g[5] else ctr); r = np.hypot(pp[:, 1], pp[:, 2]); S3[mm] = np.einsum("ij,ij->i", b[mm], (r / (.355 if r.max() > .26 else .2367))[g[2]][i[mm]])          # a disc piece ends before the tread, so the full radius is told by size
     rr = S3[m]; an = np.arctan2(1, 1)
-    q = mat == "wheel"; tyre = A(44, 41, 37) * (1 + (fine[:, None] - .5) * .6) + A(26, 20, 12) * sm(.86, .97, rr)[:, None] * fine[:, None]; hub = A(62, 118, 58) * (1 - .5 * line(rr, .28, .03)[:, None]) * (1 - .55 * line(rr, .53, .035)[:, None])
+    q = mat == "wheel"; tyre = A(44, 41, 37) * (1 + (fine[:, None] - .5) * .6) + A(26, 20, 12) * sm(.86, .97, rr)[:, None] * fine[:, None]; hub = (A(62, 118, 58) if SCHEME == "mil" else A(150, 154, 148)) * (1 - .5 * line(rr, .28, .03)[:, None]) * (1 - .55 * line(rr, .53, .035)[:, None])
     w = sm(.54, .57, rr)[:, None]; col[q] = (hub * (1 - w) + tyre * w)[q]; gl[q] = (45 * (1 - w[:, 0]) + 10 * w[:, 0])[q]; h += q * .004 * line(rr, .80, .02)
     q = mat == "blade"; b = np.abs(z)
     if q.any():

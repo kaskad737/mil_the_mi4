@@ -5,7 +5,7 @@ import numpy as np
 import cas
 
 G = Path("/mnt/d/Games/Project Reality/mods/pr"); W = Path(__file__).parents[1] / "test_install/cas"; ORIG = W / "original"; SRC = ORIG / "server.zip"          # the files as they were before the CAS versions were added; the game may already hold ours
-STEP = {"red": -28, "blue": 27}; KS = cas.ALL          # metres between spots; the rotor is 21 m across
+STEP = {"red": -28, "blue": 27}; NVA = ('nva_the_mi4', *('nva' + k[3:] for k in cas.ALL if k != cas.AF)); KS = (*cas.ALL, *NVA)          # metres between spots; the rotor is 21 m across
 
 
 def add(t):
@@ -14,7 +14,8 @@ def add(t):
         full = re.search(rf"Object\.create (\S*{side}_main_mil_mi4)\n", t)[1]
         a = re.search(rf"rem \[ObjectSpawnerTemplate: {full}\]\n(?:.+\n)+", t)[0]; b = re.search(rf" *rem \[ObjectSpawner: {full}\]\n(?:.+\n)+", t)[0]; x, y, z = map(float, re.search(r"absolutePosition (\S+)", b)[1].split("/")); A = B = ""
         for i, k in enumerate(KS, 1):
-            n = full + k[len(cas.A):]; assert n not in t, "already added: " + n; q = z + STEP[side] * i; pos.append((n, x, y, q))
+            n = full.replace('_mil_', f'_{k[:3]}_') + k[len(cas.A):]; assert n not in t, "already added: " + n; q = z + STEP[side] * (len(cas.ALL) - 1 - i if side == 'red' and k in NVA else i);          # at the red base the Vietnamese ones stand on the other side of the transport: supplies and jets are in the way
+            pos.append((n, x, y, q))
             A += "\n" + re.sub(rf"(setObjectTemplate \d) mil_the_mi4\b", rf"\1 {k}", a.replace(full, n)); B += "\n" + re.sub(r"absolutePosition \S+", f"absolutePosition {x:.3f}/{y:.3f}/{q:.3f}", b.replace(full, n))
         t = t.replace(a, a + A).replace(b, b + B)
     return t, pos
@@ -35,6 +36,6 @@ with zipfile.ZipFile(W / "modified/server.zip", "w", zipfile.ZIP_DEFLATED) as o:
         o.writestr(e, d, compress_type=e.compress_type)
 assert done == 2
 for s in ("server", "client"):
-    f = f"{s}archives.con"; b = (ORIG / f).read_bytes(); assert b"mil_ahe_mi4" not in b; t = b.rstrip() + f"\r\nfileManager.mountArchive content/mil_ahe_mi4_{s}.zip Objects\r\n".encode()
+    f = f"{s}archives.con"; b = (ORIG / f).read_bytes(); assert b"mil_ahe_mi4" not in b; t = b.rstrip() + f"\r\nfileManager.mountArchive content/mil_ahe_mi4_{s}.zip Objects\r\n".encode() + b"".join(f"fileManager.mountArchive content/{n}_{s}.zip Objects\r\n".encode() for n in ("nva_the_mi4", "nva_ahe_mi4"))
     if s == "server": k = t.lower().index(b"filemanager.mountarchive content/menu_server.zip"); t = t[:k] + b"fileManager.mountArchive content/mil_the_mi4_menu_server.zip Menu\r\n" + t[k:]
     (W / "modified" / f).write_bytes(t)

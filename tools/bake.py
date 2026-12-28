@@ -1,4 +1,6 @@
 """UV layout + textures -> .npz cache read by build.py"""
+from concurrent.futures import ProcessPoolExecutor
+from multiprocessing import get_context
 from pathlib import Path
 import numpy as np
 import paint, pitpaint, unwrap, cull, model as M
@@ -20,13 +22,22 @@ def meshes():
     return c, d, sc
 
 
+def job(k):
+    """One texture sheet; runs in a forked process and finds the meshes in JOB."""
+    c, lst, tr = JOB; paint.SCHEME = "nva" if k == "nva" else "mil"
+    if k == "int": return paint.interior(c, lst, tr["int"], *INT)
+    if k == "pit": return pitpaint.pit(c, lst, tr["pit"], *PIT)
+    return paint.exterior(c, lst, tr["ext"], *EXT)
+
+
 def bake():
+    """All sheets at once. The Vietnamese paint must be made here, in the same run: another run may lay out the UV differently."""
+    global JOB
     c, d, sc = meshes(); print("пикселей на метр: снаружи %.0f, внутри %.0f, кабина пилотов %.0f" % sc)
     ident = {}; one = M.Mesh(c); M.blade(one, 0); tb = M.tailrotor(c, 0)
     lst = [(m, OFF) for m in d["out"] + d["ins"]] + [(one, ident)] + [(m, ident) for m in d["main"] + [tb] + d["tail"]]
     tri = lambda m, dr: np.concatenate([p for k, p, *_ in m.soup(OFF, dr)])
-    C, B, m1 = paint.exterior(c, lst, tri(d["out"][0], ("ext",)), *EXT)
-    I, m2 = paint.interior(c, lst, np.concatenate([tri(d["pits"], ("ext", "int")), tri(d["ins"][1], ("ext", "int"))]), *INT)
-    J, m3 = pitpaint.pit(c, lst, tri(d["pits"], ("ext", "int", "pit")), *PIT); print("кабина пилотов занято %.0f %%" % (100 * m3.mean()))
-    print("занято развёрткой: снаружи %.0f %%, внутри %.0f %%" % (100 * m1.mean(), 100 * m2.mean()))
-    return c, d, dict(c=C, b=B, i=I, p=J, r=paint.rotor_disc(), g=paint.glass())
+    JOB = c, lst, dict(ext=tri(d["out"][0], ("ext",)), int=np.concatenate([tri(d["pits"], ("ext", "int")), tri(d["ins"][1], ("ext", "int"))]), pit=tri(d["pits"], ("ext", "int", "pit")))
+    with ProcessPoolExecutor(4, mp_context=get_context("fork")) as ex: (C, B, m1), (V, _, _), (I, m2), (J, m3) = ex.map(job, ("ext", "nva", "int", "pit"))
+    print("занято развёрткой: снаружи %.0f %%, внутри %.0f %%, кабина пилотов %.0f %%" % (100 * m1.mean(), 100 * m2.mean(), 100 * m3.mean()))
+    return c, d, dict(c=C, b=B, nva=V, i=I, p=J, r=paint.rotor_disc(), g=paint.glass())

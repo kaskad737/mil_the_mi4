@@ -1,0 +1,12 @@
+GeometryTemplate.create BundledMesh nva_the_mi4_mainrotor
+CollisionManager.createTemplate nva_the_mi4_mainrotor
+
+ObjectTemplate.create Rotor nva_the_mi4_mainrotor
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.collisionMesh nva_the_mi4_mainrotor
+ObjectTemplate.mapMaterial 0 col_heli_engine 0
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType 3
+ObjectTemplate.geometry nva_the_mi4_mainrotor
+
+include nva_the_mi4_mainrotor.tweak

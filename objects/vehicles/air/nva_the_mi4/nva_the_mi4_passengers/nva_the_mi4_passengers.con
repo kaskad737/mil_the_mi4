@@ -1,0 +1,4 @@
+ObjectTemplate.create Bundle nva_the_mi4_passengers
+ObjectTemplate.saveInSeparateFile 1
+
+include nva_the_mi4_passengers.tweak

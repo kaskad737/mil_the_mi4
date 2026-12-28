@@ -60,7 +60,7 @@ def main():
     me(f"{N}_mainrotor", f"{N}_mainrotor.collisionmesh").write_bytes(C.dump(rotcol(s, h)))
     s = M.tailrotor(c, 2); h = Mesh(c); M.lathe(h, [(-.1, 0), (-.08, .12), (.08, .12), (.12, 0)], 5, "thub", (1, 0, 0), (0, 0, 0)); s.g += h.g
     me(f"{N}_tailrotor", f"{N}_tailrotor.collisionmesh").write_bytes(C.dump(rotcol(s, h)))
-    X = OUT / "textures"; wtex(X / f"{N}_c.dds", T["c"], False); wtex(X / f"{N}_b.dds", T["b"], True)          # PR standard: colour DXT1 2048, normals + specular in alpha DXT5 512, empty technique
+    X = OUT / "textures"; wtex(X / f"{N}_c.dds", T["c"], False); wtex(X / f"{N}_b.dds", T["b"], True); wtex(OUT.parent / "nva_the_mi4/textures/nva_the_mi4_c.dds", T["nva"], False)          # PR standard: colour DXT1 2048, normals + specular in alpha DXT5 512, empty technique
     wtex(X / f"{N}_cockpit_c.dds", T["i"], True); wtex(X / f"{N}_pit_c.dds", T["p"], True); wtex(X / f"{N}_rotor_c.dds", T["r"], True); wtex(X / f"{N}_glass_c.dds", T["g"], True)
     texts()
 

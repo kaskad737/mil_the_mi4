@@ -167,7 +167,7 @@ def ports(m, lv, wall, out=True):
             if out and lv == 0:
                 lathe(m, [(-.02, .215), (.020, .205), (.006, .176)], n, "pring", (s, 0, 0), (O[:, 0].mean(), y, z), mat="metal"); C = A(O[:, 0].mean(), y, z); d = [C + o * a + (O * A(0, 1, 1) + A(C[0], 0, 0) - C) * k for a, k in ((.012, 1), (.052, .66))]
                 a = np.arange(n + 1) / n * 2 * np.pi; e = lambda k: np.stack([.5 + .48 * k * np.cos(a), .5 + .48 * k * np.sin(a)], 1); P = np.concatenate([c(x) for x in d]); F = [[i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1] for i in (0,) for j in range(n)] + [[i * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1] for i in (0,) for j in range(n)]
-                F = np.array(F); v = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])[:, 0].sum() * s < 0; m.add(P, np.concatenate([e(1), e(.66)]), F, "_glass", "glass", 0, 80, v); fan(m, d[1], C + o * .072, o); lathe(m, [(-.004, .046), (.012, .044), (.014, 0)], 8, "pgun", (s, 0, 0), C + o * .062, mat="metal")          # round shutter for a rifle
+                F = np.array(F); v = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])[:, 0].sum() * s < 0; m.add(P, np.concatenate([e(1), e(.66)]), F, "_glass", "glass", 0, 80, v); fan(m, d[1], C + o * .072, o)
             else: fan(m, O, O.mean(0) + o * (.01 if out else 0), o if out else -o)
 
 

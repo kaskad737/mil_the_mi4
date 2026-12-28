@@ -79,6 +79,31 @@ def box(m, c, size, chart, sheet="ext", mat="metal", dens=.6, part=0, R=None, fa
     m.add(P, ST, F, chart, sheet, part, 30)
 
 
+def solid(m, faces, chart, sheet="ext", mat="metal", dens=1., part=0):
+    """Convex body from flat faces (lists of points), turned outwards; the faces lie in rows on the UV, tall ones first."""
+    faces = [np.asarray(f, float) for f in faces]; mid = np.concatenate(faces).mean(0); Q = []
+    for f in faces:
+        n = np.cross(f, np.roll(f, -1, 0)).sum(0); f = f[::-1] if n @ (f.mean(0) - mid) < 0 else f; e = np.roll(f, -1, 0) - f; u = norm(e[np.linalg.norm(e, axis=1).argmax()]); n = norm(np.cross(f - f.mean(0), np.roll(f, -1, 0) - f.mean(0)).sum(0)); q = np.stack([f @ u, f @ np.cross(n, u)], 1); q -= q.min(0); Q.append((f, q))
+    Q.sort(key=lambda a: -a[1][:, 1].max().round(5)); L = max(max(q[:, 0].max() for _, q in Q), 1.3 * np.sqrt(sum(np.prod(q.max(0)) for _, q in Q))); x = y = h = X = 0.; O = []
+    for f, q in Q:
+        w, k = q.max(0)
+        if x and x + w > L + 1e-6: y += h; x = h = 0.
+        O.append((f, q + [x, y])); x += w; h = max(h, k); X = max(X, x)
+    Q, x, H = O, X, y + h
+    m.c.add(chart, x, H, sheet, mat, dens); P, S, F = [], [], []
+    for f, q in Q: b = sum(map(len, P)); P.append(f); S.append(q / [x, H]); F += [[b, b + i, b + i + 1] for i in range(1, len(f) - 1)]
+    m.add(np.concatenate(P), np.concatenate(S), F, chart, sheet, part, 30)
+
+
+def cast(m, c, size, chart, R=None, ch=.2, bevel=0., back=True, **kw):
+    """Machined block: rectangle with cut corners (ch - share of the shorter side) pulled along the third axis, bevelled at both ends. back=False - the end at -w is hidden and left out."""
+    a, b, l = np.asarray(size, float) / 2; k = 2 * ch * min(a, b); R = np.eye(3) if R is None else np.asarray(R, float)
+    def ring(w, d): x, y = a - d, b - d; return [np.asarray(c) + R @ np.array([p, q, w]) for p, q in ((-x + k, -y), (x - k, -y), (x, -y + k), (x, y - k), (x - k, y), (-x + k, y), (-x, y - k), (-x, -y + k))]
+    r = [ring(-l + bevel, 0), ring(l - bevel, 0)] if bevel else [ring(-l, 0), ring(l, 0)]
+    if bevel: r = ([ring(-l, bevel)] if back else []) + r + [ring(l, bevel)]
+    solid(m, [[p[i], p[(i + 1) % 8], q[(i + 1) % 8], q[i]] for p, q in zip(r, r[1:]) for i in range(8)] + [r[-1]] + ([r[0]] if back else []), chart, **kw)
+
+
 def poly(m, pts, chart, out, sheet="ext", mat="skin", dens=1., part=0, two=False, draw=None):
     """Convex polygon; out - where the normal points."""
     P = np.asarray(pts, float); n = np.cross(P[1] - P[0], P[2] - P[0]) if np.linalg.norm(np.cross(P[1] - P[0], P[2] - P[0])) > 1e-9 else np.cross(P[2] - P[0], P[3] - P[0])

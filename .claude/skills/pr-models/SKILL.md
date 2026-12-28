@@ -147,6 +147,9 @@ From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_edit
 | Parts of the own machine vanish when the gun is turned to its limit | the gunner's eye sits behind the pivot and swings in an arc: down it goes through the belly, sideways through a wall, and the game does not draw back faces | limit the angles (`YAW`, `PITCH` in `conf.py`); `through` in `ubt_check.py` counts back faces on a wide screen with the near plane at 5 and 10 cm |
 | Gun belt pokes through the glass when turned | checked only looking straight ahead | test all corners of the turn against the real sloping wall (`ubt_check.py`) |
 | Bullets land under the reticle | the game starts the bullet at the zero point of the gun, not at the muzzle, and a sight above the barrel is not zeroed by itself; parallel bore and sight never meet | `ObjectTemplate.fire.projectileStartPosition x/y/z` = the muzzle in the axes of the gun; raise the gun in the mount with `setRotation 0/-angle/0`, angle = (sight height + bullet drop) / distance (`ZERO`, `drop`, `TILT` in `conf.py`, 200 m); keep the eye level with the reticle; `ubt_check.py` prints the miss at 10-300 m |
+| A second paint lands in patches, bits of the flag all over | it was baked in a separate run and the UV layout came out different from the mesh | bake all paints in one run from one layout (`bake` in `bake.py`), then look at a render with the new paint |
+| Racks differ between versions with different weapons | the frame was built for each weapon | one static rack: every holder is always there, only the load changes |
+| Tube fitting on the hull looks like a cube | the tube ends in a straight box | a bolted plate that follows the hull and a hinge at the angle of the tube: two cheeks, pin, sleeve (`plate`, `joint` in `cas.py`) |
 | See-through spot in a ball mount | lathe profile open at the back | end the profile at radius 0 |
 | Distant LOD of a rack heavier than the hull's | small holders kept on every LOD | drop them on the last LOD |
 | A check runs for many minutes | every point compared with every point | coarse cells first, exact distance only for the closest; run independent checks in parallel |
@@ -156,6 +159,11 @@ From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_edit
 | Bench vanished, gap at the door sill | open strip, plate facing down | build thin parts as closed boxes, add them to `SPOTS` |
 | Half the wreck missing | an edit cut off a line | after a build compare triangle counts and length of every LOD |
 | Wreck in the ground | height without landing gear not considered | match the wreck's bottom with the ground |
+
+## The same vehicle for another faction
+- Example in PR: `nva_the_mi17`. A folder with the faction prefix, its own template names and paint; the other textures stay in the archive of the original, which is therefore required.
+- Generate it by script from the finished files (`mil_the_mi4/tools/nva.py`) and never edit it by hand: the build overwrites it. Check for leftover names and paint references.
+- Take the paint from photos of that country's real machine, not from another PR model. Note whether it is a museum or a service machine.
 
 ## Working with others
 - `git fetch` before copying a build into the repository, and read what changed in `objects/`. Never overwrite it blindly.
