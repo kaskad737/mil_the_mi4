@@ -13,7 +13,7 @@ Y0, Y1, P0, P1 = *conf.YAW, *conf.PITCH; U = np.array(M.UBT); OFF = np.array([co
 
 def setup():
     global GUN, TX
-    CC.setup(); W = CC.W; m = S.parse(W.read(L + "meshes/berezin_ubt.bundledmesh"), bundled=True); GUN = [PV.soup(m, 1, l) for l in range(3)]; d = cas.ROOT / "work/castex"; T = []
+    CC.setup(); W = CC.W; m = PV.load(PV.D / f"{conf.GUN}/meshes/{conf.GUN}.bundledmesh"); GUN = [PV.soup(m, 1, l) for l in range(3)]; d = cas.ROOT / "work/castex"; T = []
     for n in ("berezin_c.dds", "berezin_b.dds"): f = d / n; f.write_bytes(W.read(L + "textures/" + n)) if not f.exists() else None; T.append(dds.read(f).astype(float))
     TX = dict(CC.TX); TX["ubt"] = tuple(T)
 
@@ -70,8 +70,16 @@ def through(a):
     y, p, zn = a; r = R(y, p); e = U + r @ EYE; holes.near = lambda P, N, UV, eye, f: show.near(P, N, UV, eye, f, zn); return y, p, zn, int((holes.look(PV.soup(CC.SC[0], 1, 0, CC.OFF), tuple(e), tuple(e + r @ [0, 0, 1]), W=516, H=216, fov=63) == 2).sum())
 
 
+def posed(dy=0., l=0):
+    """Outside model with the wheels moved by dy metres, vertex by vertex: the legs stretch."""
+    b = CC.SC[0]; V = b.vertices.reshape(-1, b.stride // 4); p = V[:, 6].copy().view(np.uint32) & 255; X, N_ = V[:, :3].astype(float).copy(), V[:, 3:6].astype(float).copy(); I = np.asarray(b.indices); o = []
+    for k, c in CC.OFF.items(): q = p == k; X[q] += np.asarray(c) + [0, dy * (k < 5), 0]
+    for a in b.geoms[1][l].materials: i = (I[a.istart:a.istart + a.inum].astype(int) + a.vstart).reshape(-1, 3); o.append((PV.kind(a), X[i], N_[i], V[i][..., 7:9]))
+    return o
+
+
 def shot(a):
-    n, k, y, p, eye, at, w, h, kw = a; s = ([q for q in CC.whole(k) if q[0] != "ubt"] if k else PV.soup(CC.SC[0], 1, 0, CC.OFF) + PV.soup(CC.SC[1], 0, 0, at=M.HUB)) + gun(y, p)
+    n, k, y, p, eye, at, w, h, kw = a; s = ([q for q in CC.whole(k) if q[0] != "ubt"] if k else posed() + PV.soup(CC.SC[1], 0, 0, at=M.HUB)) + gun(y, p)
     if eye is None: r = R(y, p); eye = U + r @ EYE; at = eye + r @ [0, 0, 1]
     return n, view(s, tuple(eye), tuple(at), w, h, tex=TX, **kw)
 

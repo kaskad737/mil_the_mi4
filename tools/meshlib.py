@@ -128,6 +128,14 @@ def place(a):
     return out, used / W / H
 
 
+SKIN = {}          # marker of a group (100 and up) -> (part, its origin, function of the vertices: which of them belong to the part). The rest stay on the hull, so triangles between them stretch, as on the legs of the stock Lynx
+
+
+def skin(V, marker):
+    """Gives vertices written in vehicle coordinates to a moving part."""
+    part, at, own = SKIN[marker]; k = own(V[:, :3].astype(float)); u = V[:, 6].copy().view("<u4"); u[k] += np.uint32(part); V[:, 6] = u.view("<f4"); V[k, :3] -= np.asarray(at, np.float32)
+
+
 class Mesh:
     def __init__(self, charts):
         self.c, self.g = charts, []           # groups: P, ST, F, chart, draw, part, crease
@@ -159,7 +167,8 @@ class Mesh:
             for P, ST, F, chart, draw, part, crease, sm in self.g:
                 if draw != d: continue
                 uv = self.c.uv(chart, ST) if chart in self.c.d and "rect" in self.c.d[chart] else ST
-                V, I = corner(P, uv, F, part, crease); impose(V, P, sm)
+                V, I = corner(P, uv, F, 0 if part in SKIN else part, crease); impose(V, P, sm)
+                if part in SKIN: skin(V, part)
                 Vs.append(V); Is.append(I + n0); n0 += len(V)
             if Vs: out[d] = (np.concatenate(Vs), np.concatenate(Is))
         return out

@@ -3,7 +3,7 @@ import sys, zipfile
 from pathlib import Path
 import numpy as np
 from bf2map import dds, colmesh as C
-import bake as K, model as M, conf, meshlib as L
+import bake as K, model as M, conf, meshlib as L, preview, ubt
 from meshlib import Mesh
 
 ROOT = Path(__file__).parents[2]; REF = ROOT / "work/reference/heli/vehicles/air"
@@ -54,6 +54,7 @@ def main():
     c, d, T = K.bake(); N = conf.N; me = lambda sub, n: OUT / sub / "meshes" / n
     L.write_bundled(me("", N + ".bundledmesh"), [d["ins"], d["out"], d["wreck"]], pick("ext", "int", "pit", "glass", "wreck", "wreckint"))
     for w, a, b in (("mainrotor", "main", "mainb"), ("tailrotor", "tail", "tailb")): L.write_bundled(me(f"{N}_{w}", f"{N}_{w}.bundledmesh"), [d[a], d[b]], pick("ext", "disk"))
+    print("пулемёт гондолы, треугольников", ubt.build(me(conf.GUN, conf.GUN + ".bundledmesh"), preview.CZ + "objects_weapons_client.zip"))
     me("", N + ".collisionmesh").write_bytes(C.dump(collision(c, d)))
     s, h = Mesh(c), Mesh(c); b = Mesh(c); M.blade(b, 2, .42); s.g += M.turned(b, 4, "y").g; M.lathe(h, [(-.42, 0), (-.40, .2), (.1, .22), (.3, 0)], 6, "hub", (0, 1, 0), (0, 0, 0)); s.g += h.g
     me(f"{N}_mainrotor", f"{N}_mainrotor.collisionmesh").write_bytes(C.dump(rotcol(s, h)))

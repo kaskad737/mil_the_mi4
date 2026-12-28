@@ -164,7 +164,7 @@ def variant(k):
 
 def ubt():
     """The gondola gun of the CAS versions: that of the transport with more ammunition."""
-    d = AIR / T / conf.GUN; a, t = ((d / (conf.GUN + e)).read_text().replace("\r", "").replace(conf.GUN, GUN) for e in (".con", ".tweak")); return a, one(rf"nrOfMags {conf.MAGS}\n", 1, f"nrOfMags {MAGS}\n", t)
+    d = AIR / T / conf.GUN; a, t = (re.sub(r"(?m)^GeometryTemplate\..*\n+", "", (d / (conf.GUN + e)).read_text().replace("\r", "")).replace(conf.GUN, GUN).replace(f"{O}geometry {GUN}\n", f"{O}geometry {conf.GUN}\n") for e in (".con", ".tweak")); return a, one(rf"nrOfMags {conf.MAGS}\n", 1, f"nrOfMags {MAGS}\n", t)
 
 
 def rack_con(n):

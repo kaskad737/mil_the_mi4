@@ -2,7 +2,7 @@
 Outline taken from the Mi-4 side silhouette (length with tail rotor 16.8 m, disc 21 m)."""
 import math
 import numpy as np
-from meshlib import A, Mesh, Charts, norm
+from meshlib import A, Mesh, Charts, norm, SKIN
 from prims import *
 import pit
 
@@ -365,9 +365,10 @@ def ears(m, lv):
 
 
 # Gondola, from photos of the Mi-4A at Vantaa and of the Mi-4AV: glass only in front (a wide flat pane and two narrow ones swept back), a riveted tub below it,
-# the gun looks out of a recess in the tub, under the glass. Sides are solid. Scale from the front photos: distance between the nose legs
-GW, GB, GF, GS, GX, SILL, EMB = .395, -1.465, 2.235, 2.02, .24, -1.205, .165          # half width, bottom, front, start of the corner panes, half width of the middle pane, lower edge of the glass, half width of the recess
-UBT = A(0, -1.205, 2.23)                    # pivot of the gondola machine gun: the barrel lies at the sill, so that the sight, only 6 cm above it, looks over the sill
+# the gun looks out through an open port in the middle of the tub, under the glass. Sides are solid. Scale from the front photos: distance between the nose legs
+GW, GB, GF, GS, GX, SILL, EMB = .395, -1.585, 2.235, 2.02, .24, -1.25, .208          # half width, bottom, front, start of the corner panes, half width of the middle pane, lower edge of the glass, half width of the gun opening
+OPEN = (-1.455, SILL - .014); LEDGE = OPEN[0] + .001      # bottom and top of the gun port; the ledge inside, on which the stand of the gun is bolted
+UBT = A(0, -1.345, 2.17)                    # pivot of the gondola machine gun: above the tripod in the middle of the port. The stock gun has boxes 21 cm below the barrel, they need the depth of the tub
 
 
 def away(m, c):
@@ -376,51 +377,79 @@ def away(m, c):
     if np.einsum("ij,ij->", n, T_.mean(1) - A(*c)) < 0: g[2] = g[2][:, ::-1]
 
 
+def facing(m, d):
+    """Turn the last added part so that its first triangle looks along d."""
+    g = m.g[-1]; a, b, c = g[0][g[2][0]]
+    if np.cross(b - a, c - a) @ np.asarray(d, float) < 0: g[2] = g[2][:, ::-1]
+
+
+def gunstand(m):
+    """Stand of the gun: a tripod bolted to the ledge, the barrel lies on its small head. The stand does not move, the gun turns above it."""
+    u = UBT; k = dict(mat="black", dens=1.); foot = A(u[0], LEDGE, u[2] - .012); lathe(m, [(0, .050), (.007, .050), (.007, 0)], 14, "hdisc", (0, 1, 0), foot, **k)
+    lathe(m, [(-.050, .012), (-.046, .017), (-.027, .017), (-.024, .012), (-.024, 0)], 10, "hhead", (0, 1, 0), u, **k)
+    for q in np.radians((90, 210, 330)): d = A(np.sin(q), 0, np.cos(q)); tube(m, [foot + d * .040 + A(0, .004, 0), u - A(0, .040, 0) + d * .008], .0065, 6, "hleg", **k)
+
+
+def gframe(m):
+    """Frame of the glass. All rails are cut on the same mitre lines, so no end sticks out at the corners."""
+    pr, d, T0, T1, B0, B1 = .006, .020, -.905, -.80, SILL - .014, SILL + .014; q = A(.811, 0, .585); c, s_ = GX, GF; side = lambda x, k: A(x, 0, GS + (GW - x) * (GF - GS) / (GW - GX) + k / q[2])          # line of the corner pane moved out by k
+    def corner_(k): return A(GX + (GF + k - side(GX, k)[2]) * (GW - GX) / (GS - GF), 0, GF + k)          # where the moved planes of both panes meet
+    end = lambda k: A(GW + max(k, 0), 0, side(GW + max(k, 0), k)[2]); O, I = [end(pr), corner_(pr)], [end(-d), corner_(-d)]; mir = lambda p: p * [-1, 1, 1]; kw = dict(mat="skin", crease=30); up = lambda p, y: A(p[0], y, p[2])
+    def rail(o, i, y0, y1, chart, yi=None):
+        prof = lambda a, b: [up(b, y1), up(a, y1), up(a, y0), up(b, y0 if yi is None else yi), up(b, y1)]; g = [prof(a, b) for a, b in zip(o, i)]; L = np.linalg.norm(np.subtract(o[0], o[1])); grid(m, g, chart, (L, abs(y1 - y0) + 2 * (d + pr)), **kw); f = m.g[-1]; T_ = f[0][f[2]]; n_ = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]); mid_ = np.mean([up(p, (y0 + y1) / 2) for p in (*o, *i)], 0)
+        if np.einsum("ij,ij->", n_, T_.mean(1) - mid_) < 0: f[2] = f[2][:, ::-1]
+    for y0, y1, ch in ((T0, T1, "gsill"), (B0, B1, "gsill2")):
+        for s in (-1, 1): w = (lambda p: p) if s > 0 else mir; rail([w(p) for p in O], [w(p) for p in I], y0, y1, ch, SILL - .001 if ch == "gsill2" else None)          # inside the side rails end flush with the shelf
+        rail([mir(O[1]), O[1]], [mir(I[1]), I[1]], y0, y1, ch + "m")
+    a = A(-1, 0, 0); b = (O[0] - O[1]) / np.linalg.norm(O[0] - O[1]); bi = (I[0] - I[1]) / np.linalg.norm(I[0] - I[1]); h = .024
+    for s in (-1, 1):
+        w = (lambda p: p) if s > 0 else mir
+        for ring, ch, W_ in (([O[1] + a * h, O[1], O[1] + b * h, I[1] + bi * h * .6, I[1], I[1] + a * h * .6], "gpost", .15), ([O[0] - b * h * .8, O[0], I[0], I[0] - bi * h * .8], "gpost2", .10)):
+            R = [w(p) for p in ring]; R.append(R[0]); ctr = np.mean(R[:-1], 0); grid(m, [[up(p, y) for p in R] for y in (T0, B1)], ch, (T0 - B1, W_), **kw); away(m, up(ctr, (T0 + B1) / 2))
+
+
 def gondola(m, lv):
     ref = (0, -1.1, 1.3); q3 = lambda s: [A(s * GX, 0, GF), A(s * GW, 0, GS)]; up = lambda p, y: A(p[0], y, p[2])
     if lv == 0:
-        G = []; c = .10; an = np.radians([0, 30, 60, 90]); st = [(GS, GB, GW), (1.55, GB, GW), (.95, GB + .008, GW), (.62, -1.42, .385), (.42, -1.27, .365), (.28, -1.04, .335), (.22, -.84, .31)]
+        G = []; c = .10; an = np.radians([0, 30, 60, 90]); st = [(GS, GB, GW), (1.55, GB, GW), (.95, GB + .008, GW), (.62, -1.52, .385), (.42, -1.36, .365), (.28, -1.08, .335), (.22, -.84, .31)]
         for z, b, w in st: k = min(c, (-.72 - b) / 2); e = [(-w, -.72, z)] + [(-w + k - k * np.cos(q), b + k - k * np.sin(q), z) for q in an]; G.append(e + [(-x, y, q) for x, y, q in e[::-1]])
-        grid(m, G, "gond", (2.3, 2.1), s=np.linspace(0, 1, len(st)), t=[0, .28, .30, .32, .34, .66, .68, .70, .72, 1], crease=40); away(m, ref)
+        grid(m, G, "gond", (2.3, 2.3), s=np.linspace(0, 1, len(st)), t=[0, .28, .30, .32, .34, .66, .68, .70, .72, 1], crease=40); away(m, ref)
         # tub under the glass: rows go down and curl under, columns go round the front
-        plan = [(-GW, GS, 1, 0), (-.325, 2.140, .811, -.585), (-GX, GF, .512, -1), (-EMB, GF, 0, -1)]; plan += [(-x, z, -a, b) for x, z, a, b in plan[::-1]]; row = [(SILL, 0.)] + [(GB + c - c * np.sin(q), c - c * np.cos(q)) for q in an]
-        P = [[(x + a * i, y, z + b * i) for x, z, a, b in plan] for y, i in row]; tt = np.cumsum([0] + [np.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(plan, plan[1:])]); grid(m, P, "gtub", (.31, tt[-1]), s=[0, .34, .56, .78, 1], t=tt / tt[-1], skip=lambda i, j: j == 3, crease=35); away(m, ref)
+        plan = [(-GW, GS, 1, 0), (-.325, 2.140, .811, -.585), (-GX, GF, .512, -1), (-EMB, GF, 0, -1)]; plan += [(-x, z, -a, b) for x, z, a, b in plan[::-1]]; row = [(SILL, 0.), (OPEN[1], 0.), (OPEN[0], 0.)] + [(GB + c - c * np.sin(q), c - c * np.cos(q)) for q in an]
+        P = [[(x + a * i, y, z + b * i) for x, z, a, b in plan] for y, i in row]; tt = np.cumsum([0] + [np.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(plan, plan[1:])]); ss = np.cumsum([0] + [np.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(row, row[1:])]); grid(m, P, "gtub", (ss[-1], tt[-1]), s=ss / ss[-1], t=tt / tt[-1], skip=lambda i, j: j == 3 and i == 1, crease=35); away(m, ref)
         poly(m, P[-1], "gbot", (0, -1, 0))
-        zf = [GF - i for _, i in row]; zb = [2.09, 2.09, 2.09, 2.10, zf[-1]]; ys = [y for y, _ in row]          # the recess: back plate, two cheeks, lid
-        grid(m, [[(x, y, z) for x in (-EMB, EMB)] for y, z in zip(ys, zb)], "gemb", (.27, .33), crease=30); away(m, ref)
-        for s in (-1, 1): grid(m, [[(s * EMB, y, a), (s * EMB, y, b)] for y, a, b in zip(ys, zf, zb)], "gcheek", (.27, .14), crease=30); away(m, (s, -1.3, 2.15))
-        poly(m, [(-EMB, SILL, zf[0]), (EMB, SILL, zf[0]), (EMB, SILL, zb[0]), (-EMB, SILL, zb[0])], "glid", (0, -1, 0))
-        poly(m, [(-.105, SILL + .003, 2.08), (.105, SILL + .003, 2.08), (.105, SILL + .003, GF), (-.105, SILL + .003, GF)], "canv2", (0, 1, 0), mat="canv")          # canvas over the slot of the barrel; nothing may stand above the sill here, it would hide the target
-        lathe(m, [(-.01, .100), (.030, .096), (.052, .072), (.064, .040), (.066, 0)], 12, "canv", (0, 0, 1), (0, -1.312, 2.090), mat="canv", crease=80)
-        # glazing: real glass, frame of riveted strips
-        T_ = -.845; mid = [A(x, y, GF) for x, y in ((-GX, SILL), (-.060, SILL), (-.045, -1.172), (.045, -1.172), (.060, SILL), (GX, SILL), (GX, T_), (-GX, T_))]; fan(m, mid, A(0, (SILL + T_) / 2, GF), (0, 0, 1)); fr = dict(mat="skin", dens=.7, cap=True)
+        # gun port: open, with a raised rim
+        lo, hi = OPEN; w = .016; f_ = GF + .005
+        o = [(-EMB - w, lo - w), (EMB + w, lo - w), (EMB + w, hi + .010), (-EMB - w, hi + .010)]; i_ = [(-EMB, lo), (EMB, lo), (EMB, hi), (-EMB, hi)]; loop = lambda q, z: [(x, y, z) for x, y in q + q[:1]]
+        grid(m, [loop(o, GF - .002), loop(o, f_), loop(i_, f_), loop(i_, GF - .020)], "grim", (.05, 1.0), crease=30); away(m, (0, (lo + hi) / 2, GF - .5))
+        g = m.g[-1]; T_ = g[0][g[2]]; n_ = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]); k = np.argmax(np.abs(n_[:, 2])); g[2] = g[2][:, ::-1] if n_[k, 2] < 0 else g[2]
+        # glazing: real glass in a riveted frame
+        T_ = -.845; fan(m, [A(x, y, GF) for x, y in ((-GX, SILL), (GX, SILL), (GX, T_), (-GX, T_))], A(0, (SILL + T_) / 2, GF), (0, 0, 1)); fr = dict(mat="skin", dens=.7, cap=True); gframe(m)
         for s in (-1, 1):
             a, b = q3(s); q = [up(a, SILL), up(b, SILL), up(b, T_), up(a, T_)]; fan(m, q, sum(q) / 4, (s * .8, 0, .6))
-            th = np.degrees(np.arctan2(.811, s * .585)); w = np.hypot(GW - GX, GF - GS); R = rot("y", th)          # flat strips, not tubes
-            box(m, (a[0], (SILL + T_) / 2, GF - .002), (.040, SILL - T_ if SILL > T_ else T_ - SILL, .018), "gpost", mat="skin"); box(m, (b[0] - s * .004, (SILL + T_) / 2, GS + .006), (.018, T_ - SILL, .036), "gpost", mat="skin")
-            for y, h_ in ((-1.216, .026), (-.874, .030)): box(m, (a + b) / 2 + A(0, y, 0), (w, h_, .016), "gsill", mat="skin", R=R)
-            tube(m, [(s * .262, -.905, 2.248), (s * .33, -.935, 2.262), (s * .40, -.915, 2.20), (s * .415, -.850, 2.16)], .009, 5, "gpipe", **fr)
-        box(m, (0, -.874, GF), (2 * GX, .030, .018), "gsillf", mat="skin")
-        for s in (-1, 1): box(m, (s * (GX + .11) / 2, -1.216, GF), (GX - .11, .026, .018), "gsillm", mat="skin")
+            tube(m, [(s * .262, -.925, 2.248), (s * .33, -.945, 2.262), (s * .40, -.925, 2.20), (s * .415, -.850, 2.16)], .009, 5, "gpipe", **fr)
         # what is seen through the glass
         i_ = dict(sheet="int", mat="metalint", dens=.6); x, z0 = GW - .008, 1.02
-        f = GB + .035; b_ = x - .025; bs = b_ + .025 * (SILL - f) / (-.80 - f)          # the floor lies above the rounded corners of the tub
-        for s in (-1, 1): poly(m, [(s * b_, f, z0), (s * b_, f, GS), (s * x, -.80, GS), (s * x, -.80, z0)], "gins", (-s, 0, 0), **i_)
-        poly(m, [(-b_, f, z0), (b_, f, z0), (x, -.80, z0), (-x, -.80, z0)], "ginb", (0, 0, 1), **i_); poly(m, [(-b_, f, z0), (b_, f, z0), (b_, f, GS), (.25, f, 2.08), (-.25, f, 2.08), (-b_, f, GS)], "ginf", (0, 1, 0), "int", "floor", .6)
-        poly(m, [(-.25, f, 2.08), (.25, f, 2.08), (.25, SILL, 2.08), (-.25, SILL, 2.08)], "ginp", (0, 0, -1), **i_)          # inner side of the tub: the line of sight passes above it at any angle of the gun
-        for s in (-1, 1): poly(m, [(s * .25, f, 2.08), (s * b_, f, GS), (s * bs, SILL, GS), (s * .25, SILL, 2.08)], "ginc", (-s, 0, -1), **i_); poly(m, [(s * EMB, SILL, 2.08), (s * .25, SILL, 2.08), (s * GX, SILL, GF), (s * EMB, SILL, GF)], "gshelf", (0, 1, 0), **i_)
-        poly(m, [(-EMB, SILL, 2.08), (EMB, SILL, 2.08), (EMB, SILL, GF), (-EMB, SILL, GF)], "gshelf2", (0, 1, 0), **i_)
-        for s in (-1, 1): poly(m, [(s * .25, SILL, 2.08), (s * bs, SILL, GS), (s * GW, SILL, GS), (s * GX, SILL, GF)], "gshelf3", (0, 1, 0), **i_)
-        box(m, (0, -1.395, 1.38), (.44, .06, .42), "gcush", "int", "leather", .6)
+        f = GB + .016; b_ = x - .050; fl = lambda y: b_ + (x - b_) * min(1, (y - f) / .09)          # the floor lies above the rounded corners of the tub
+        for s in (-1, 1): poly(m, [(s * x, f + .09, z0), (s * x, f + .09, GS), (s * x, -.80, GS), (s * x, -.80, z0)], "gins", (-s, 0, 0), **i_); poly(m, [(s * b_, f, z0), (s * b_, f, GS), (s * x, f + .09, GS), (s * x, f + .09, z0)], "gins2", (-s, 1, 0), **i_)
+        poly(m, [(-b_, f, z0), (b_, f, z0), (x, f + .09, z0), (x, -.80, z0), (-x, -.80, z0), (-x, f + .09, z0)], "ginb", (0, 0, 1), **i_); poly(m, [(-b_, f, z0), (b_, f, z0), (b_, f, GS), (.25, f, 2.08), (-.25, f, 2.08), (-b_, f, GS)], "ginf", (0, 1, 0), **i_)
+        e = EMB; poly(m, [(-e, f, 2.08), (e, f, 2.08), (e, LEDGE, 2.08), (-e, LEDGE, 2.08)], "ginp", (0, 0, -1), **i_)          # inner side of the tub, low in the middle: there the gunner looks over the gun
+        poly(m, [(-e, LEDGE, 2.08), (e, LEDGE, 2.08), (e, LEDGE, GF - .020), (-e, LEDGE, GF - .020)], "gshelf2", (0, 1, 0), **i_)
+        for s in (-1, 1):
+            poly(m, [(s * e, f, 2.08), (s * .25, f, 2.08), (s * .25, SILL, 2.08), (s * e, SILL, 2.08)], "ginp2", (0, 0, -1), **i_); poly(m, [(s * e, LEDGE, 2.08), (s * e, LEDGE, GF - .020), (s * e, SILL, GF - .020), (s * e, SILL, 2.08)], "gnotch", (-s, 0, 0), **i_)
+            poly(m, [(s * .25, f, 2.08), (s * b_, f, GS), (s * x, f + .09, GS), (s * x, SILL, GS), (s * .25, SILL, 2.08)], "ginc", (-s, 0, -1), **i_); poly(m, [(s * e, SILL, 2.08), (s * .25, SILL, 2.08), (s * GX, SILL, GF), (s * e, SILL, GF)], "gshelf", (0, 1, 0), **i_)
+            poly(m, [(s * .25, SILL, 2.08), (s * x, SILL, GS), (s * GW, SILL, GS), (s * GX, SILL, GF)], "gshelf3", (0, 1, 0), **i_)
+        gunstand(m)
+        box(m, (0, f + .025, 1.32), (.44, .05, .42), "gcush", "int", "leather", .6)
         for y in (-.97, -1.08): tube(m, [(-x, y, 1.12), (x, y, 1.12)], .013, 5, "gbar", "int", "metalint", .5)
-        lathe(m, [(-.02, .165), (.030, .160), (.042, .140), (.044, 0)], 16, "gant", (0, -1, 0), (0, GB + .012, .78), mat="skin")          # round antenna under the tail end
+        lathe(m, [(-.02, .165), (.030, .160), (.042, .140), (.044, 0)], 16, "gant", (0, -1, 0), (0, GB + .012, .82), mat="skin")          # round antenna under the tail end
         y = hull_y(.52, 2.0); ax_, o = (0, -.20, .98), A(.52, y - .005, 2.0); lathe(m, [(-.36, .0), (-.26, .055), (-.10, .100), (.03, .115), (.08, .112), (.090, .100)], 12, "glamp", ax_, o, mat="skin"); lathe(m, [(.088, .101), (.070, .055), (.062, 0)], 12, "glampl", ax_, o, mat="lamp")          # second landing light, on the right only
         return
-    st = [(GF, -.86, GX), (GF, -1.36, GX), (GS, GB, GW), (.62, -1.42, .39), (.24, -.86, .31)]; G = []
+    st = [(GF, -.86, GX), (GF, -1.47, GX), (GS, GB, GW), (.62, -1.52, .39), (.24, -.86, .31)]; G = []
     for z, b, w in st:
         c = min(.07, (-.72 - b) / 3); G.append([(-w, -.72, z), (-w, b + c, z), (-w + c, b, z), (w - c, b, z), (w, b + c, z), (w, -.72, z)] if lv < 2 else [(-w, -.72, z), (-w, b, z), (w, b, z), (w, -.72, z)])
     grid(m, G, "gond", (2.6, 2.1), s=[0, .17, .30, .84, 1], t=[0, .30, .34, .66, .70, 1] if lv < 2 else [0, .32, .68, 1], crease=30); away(m, ref)
-    if lv == 1: lathe(m, [(-.01, .10), (.05, .07), (.066, 0)], 6, "canv", (0, 0, 1), (0, -1.256, GF), mat="canv", crease=80)
+    poly(m, [(-EMB, OPEN[0], GF + .004), (EMB, OPEN[0], GF + .004), (EMB, OPEN[1], GF + .004), (-EMB, OPEN[1], GF + .004)], "gport", (0, 0, 1), mat="dark", dens=.3)
     k = GX - .012; poly(m, [(-k, SILL, GF + .006), (k, SILL, GF + .006), (k, -.87, GF + .006), (-k, -.87, GF + .006)], "gwin", (0, 0, 1), mat="glassdark", dens=.5)
     if lv < 3:
         for s in (-1, 1): a, b = q3(s); d = b - a; o = A(s * .81, 0, .585) * .006; a, b = a + d * .06 + o, b - d * .06 + o; poly(m, [up(a, SILL), up(b, SILL), up(b, -.86), up(a, -.87)], "gwin2", (s, 0, 1), mat="glassdark", dens=.5)
@@ -430,29 +459,35 @@ def gear(m, lv, wheels=True, merged=False):
     sg = {0: 12, 1: 6, 2: 4, 3: 3}[lv]; ws = {0: 16, 1: 10, 2: 8, 3: 6}[lv]
     for k, s in enumerate((-1, 1)):
         ax = MAIN * [s, 1, 1]
+        # Legs move with the wheels, as on the stock Lynx: the lower part belongs to the wheel (marker 100 + part), tubes between the hull and the wheel stretch and turn (110 + part)
+        run = lv < 2 and wheels; pm, pn = (k + 1, k + 3) if run else (0, 0); own, pull = (lambda p: 100 + p if p else 0), (lambda p: 110 + p if p else 0)
+        a, b = A(s * (hull_x(.98, -.92) + .02), .98, -.92), ax + A(-s * .15, .06, 0); at = lambda q: a + (b - a) * q; d = (b - a) / np.linalg.norm(b - a)
         if lv < 3:
-            tube(m, [(s * (hull_x(.98, -.92) + .02), .98, -.92), (s * 1.38, -.42, -1.13)], .068, sg, "oleo", cap=True); tube(m, [(s * 1.38, -.42, -1.13), ax + A(-s * .15, .06, 0)], .046, sg, "oleo2", mat="chrome")
-            for z in (-.42, -2.05): tube(m, [(s * .56, hull_y(.56, z) + .01, z), ax + A(-s * .13, 0, 0)], .042, sg, "varm", cap=True)
-            tube(m, [ax - A(s * .18, 0, 0), ax + A(s * .02, 0, 0)], .05, sg, "axle", cap=True)
+            tube(m, [at(0), at(.13), at(.132), at(.80)], [.050, .050, .066, .066], sg, "oleo", cap=True); tube(m, [at(.74), b], .044, sg, "oleo2", mat="chrome", part=pull(pm))          # sleeve on the hull, bright piston goes down with the wheel
+            for z in (-.42, -2.05): tube(m, [(s * .56, hull_y(.56, z) + .01, z), ax + A(-s * .13, 0, 0)], .042, sg, "varm", cap=True, part=pull(pm))
+            tube(m, [ax - A(s * .18, 0, 0), ax + A(s * .02, 0, 0)], .05, sg, "axle", cap=True, part=own(pm))
         else: tube(m, [(s * .94, .98, -.92), ax], .06, 3, "oleo")
-        if lv == 0:      # clamps, bracket, torque link, brake hose
-            for t in (.46, .80): p = A(s * (hull_x(.98, -.92) + .02), .98, -.92) * (1 - t) + A(s * 1.38, -.42, -1.13) * t; box(m, p + A(0, 0, -.125), (.075, .035, .13), "foot", mat="grate")
-            a, b = A(s * (hull_x(.98, -.92) + .02), .98, -.92), A(s * 1.38, -.42, -1.13); d = (b - a) / np.linalg.norm(b - a)
-            for t in (.10, .72, .985): lathe(m, [(-.03, .066), (-.025, .084), (.025, .084), (.03, .066)], 10, "collar", tuple(d), a + (b - a) * t)
+        if lv == 0:      # clamps, bracket, brake hose
+            for q in (.40, .68): box(m, at(q) + A(0, 0, -.125), (.075, .035, .13), "foot", mat="grate")
+            for q in (.132, .66, .795): lathe(m, [(-.03, .064), (-.025, .080), (.025, .080), (.03, .064)], 10, "collar", tuple(d), at(q))
+            lathe(m, [(-.05, .043), (-.045, .062), (.03, .062), (.035, .043)], 10, "collar2", tuple(d), at(.965), part=own(pm))
             box(m, (s * (hull_x(1.0, -.90) + .005), 1.0, -.90), (.12, .15, .20), "brkt", mat="skin")
             for z in (-.42, -2.05): box(m, (s * .57, hull_y(.57, z) - .012, z), (.13, .06, .12), "brkt2")
-            tube(m, [b + A(s * .05, .02, -.06), A(s * 1.60, -.92, -1.33), ax + A(-s * .14, .05, -.05)], .011, 5, "hose", mat="black")
-        # nose leg from photos: a vertical tube behind the exhaust pipe, two braces going back and inward, one curved half-fork on the outer side, an air pressure tube in front
-        nx = NOSE * [s, 1, 1]; z = NOSE[2] + .06; low = -1.29 if lv < 3 else -1.62; Q = lambda x, y, dz=0.: A(nx[0] + s * x, y, z + dz)
-        tube(m, [A(s * .70, hull_y(.70, z) + .10, z), Q(0, low)], .055, sg, "nleg", cap=True)
+            tube(m, [at(.79) + A(s * .06, .02, -.06), at(.86) + A(s * .10, 0, -.13), ax + A(-s * .14, .05, -.05)], .011, 5, "hose", mat="black", part=pull(pm))
+        # Nose leg from photos (Vantaa; the Polish machine): it goes into the skin under a round fairing behind the exhaust pipe, a sleeve with two braces going back and inward at its lower end, a short bright piston, one curved half-fork on the outer side
+        nx = NOSE * [s, 1, 1]; z = NOSE[2] + .06; Q = lambda x, y, dz=0.: A(nx[0] + s * x, y, z + dz); top = A(s * .715, -.47, z); jn = Q(0, -1.12)
+        tube(m, [top, jn if lv < 2 else Q(0, -1.29 if lv < 3 else -1.62)], .055, sg, "nleg", cap=True)
         if lv == 2: tube(m, [Q(0, -1.26), Q(.13, -1.42), A(nx[0] + s * .13, nx[1], nx[2])], .034, sg, "nleg2")
         if lv < 2:
-            tube(m, [Q(0, -1.24), Q(.012, -1.315), Q(.055, -1.365), Q(.105, -1.40), Q(.135, -1.47), A(nx[0] + s * .135, nx[1] + .02, nx[2])] if lv == 0 else [Q(0, -1.24), Q(.05, -1.365), Q(.135, -1.46), A(nx[0] + s * .135, nx[1], nx[2])], [.048, .048, .048, .047, .043, .036] if lv == 0 else .044, 8 if lv == 0 else 5, "fork", cap=True)
-            tube(m, [nx + A(s * .175, 0, 0), nx - A(s * .02, 0, 0)], .030, 8 if lv == 0 else 5, "naxle", cap=True)
-            for x, w in ((.68, 1.80), (.30, 2.42)): tube(m, [Q(-.02, -1.17), (s * x, hull_y(x, w) + .06, w)], .024, 8 if lv == 0 else 5, "nbr")
+            tube(m, [Q(0, -1.04), Q(0, -1.25)], .037, 10 if lv == 0 else 5, "npist", mat="chrome", part=pull(pn))
+            tube(m, [Q(0, -1.225), Q(0, -1.27), Q(.018, -1.325), Q(.060, -1.365), Q(.105, -1.40), Q(.135, -1.47), A(nx[0] + s * .135, nx[1] + .02, nx[2])] if lv == 0 else [Q(0, -1.225), Q(.05, -1.355), Q(.135, -1.46), A(nx[0] + s * .135, nx[1], nx[2])], [.050, .050, .048, .048, .047, .043, .036] if lv == 0 else .044, 8 if lv == 0 else 5, "fork", cap=True, part=own(pn))
+            tube(m, [nx + A(s * .175, 0, 0), nx - A(s * .02, 0, 0)], .030, 8 if lv == 0 else 5, "naxle", cap=True, part=own(pn))
+            for x, w in ((.68, 1.80), (.30, 2.42)): tube(m, [Q(-.02, -1.05), (s * x, hull_y(x, w) + .06, w)], .024, 8 if lv == 0 else 5, "nbr")
         if lv == 0:
-            for y, r in ((-.62, .064), (-1.17, .066), (-1.275, .064)): lathe(m, [(-.025, r - .012), (-.02, r), (.02, r), (.025, r - .012)], 8, "ncol", (0, 1, 0), Q(-.065 * (y + 1.29) / .85, y))
-            a = Q(-.02, -1.0, .02); tube(m, [a, a + A(0, -.01, .07), a + A(0, -.01, .30), a + A(0, -.01, .45)], [.03, .024, .019, .017], 6, "pitot", cap=True)
+            for x, w in ((.68, 1.80), (.30, 2.42)): box(m, (s * x, hull_y(x, w) - .004, w), (.10, .035, .12), "nfoot")
+            an = np.radians(np.arange(0, 91, 18)); lathe(m, [(-.07, .098)] + [(.055 * np.sin(q), .098 * np.cos(q)) for q in an], 14, "ndome", (s * .80, -.60, 0), A(s * (hull_x(-.44, z) - .012), -.44, z), mat="skin")
+            for y, r in ((-1.045, .068), (-1.115, .062)): lathe(m, [(-.025, r - .012), (-.02, r), (.02, r), (.025, r - .012)], 8, "ncol", (0, 1, 0), Q(-.05 * (y + 1.12) / -.65, y))
+            a = Q(-.02, -.97, .02); tube(m, [a, a + A(0, -.01, .07), a + A(0, -.01, .30), a + A(0, -.01, .45)], [.03, .024, .019, .017], 6, "pitot", cap=True)
         if not wheels: continue
         for c, r, w, p in ((ax, .36, .11, k + 1), (nx, .24, .065, k + 3)):
             f = r / .36; g = w / .11
@@ -474,6 +509,7 @@ def handle(m, s, y, z, L, k):
 
 
 NOSEG = ((.040, .108, .178, .248, .318), (.13, .13, .13, .135, .15), (.665, .660, .640, .605, .550))      # nose grille, one half: x of the ribs, bottom, top
+SKIN.update({100 + p: (p, q, lambda V: np.ones(len(V), bool)) for p, q in ((1, MAIN * [-1, 1, 1]), (2, MAIN), (3, NOSE * [-1, 1, 1]), (4, NOSE))}); SKIN.update({110 + p: (p, q, lambda V, y=y: V[:, 1] < y) for p, q, y in ((1, MAIN * [-1, 1, 1], -1.2), (2, MAIN, -1.2), (3, NOSE * [-1, 1, 1], -1.15), (4, NOSE, -1.15))})
 
 
 LID = (2.57, 3.21, -.34, .17)      # cowling side panel: z, z, y, y
@@ -500,7 +536,7 @@ def sidelid(m, s):
     sheet(R + [[pt(Z[-1] - .004, y, .0) for y in Y]], 30, range(1, 12, 2))
 
 
-EXH = [(.42, -.42, 3.16), (.54, -.55, 3.13), (.64, -.655, 3.08), (.74, -.745, 3.01), (.85, -.825, 2.93)]          # exhaust pipe: comes out under the cowling in front of the nose leg and turns outward, down and back
+EXH = [(.46, -.27, 3.23), (.56, -.36, 3.18), (.65, -.45, 3.11), (.73, -.54, 3.03), (.80, -.625, 2.94)]          # exhaust pipe: comes out under the cowling in front of the nose leg and turns outward, down and back
 
 
 def bits(m, lv):
@@ -563,7 +599,7 @@ def cabin(m, lv, lvo=None):
 def cabin_(m, lv, lvo):
     st = [1.15, .88, .42, -.02, -.47, -1.21, -1.47, -1.91, -2.16, -2.62, -3.35]; R = []
     for z in st:
-        k = 1 if z > -3 else .66; l = [(x * k, (y if z > -3 else max(y, -.20)), z) for x, y in CS]
+        k = 1 if z > -3 else .66; l = [(x * k, (y if z > -3 or y > .35 else .35 - (.35 - y) * .55 / (.35 - FLOOR)), z) for x, y in CS]          # the rear floor is higher: the wall is squeezed evenly, a cut at one height left a ledge that flickered
         R.append(l + [(-x, y, z) for x, y, z in l[::-1]])
     ln = lambda i, j: DOOR[1] < (st[i] + st[i + 1]) / 2 < DOOR[0] and j < 3
     al = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.array(R[0]), axis=0), axis=1))])

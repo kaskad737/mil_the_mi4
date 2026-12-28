@@ -1,3 +1,5 @@
+GeometryTemplate.compressVertexData 1
+GeometryTemplate.maxTextureRepeat 16
 ObjectTemplate.activeSafe GenericFireArm mil_the_mi4_ubt
 ObjectTemplate.saveInSeparateFile 1
 rem ---BeginComp:WeaponHud ---

@@ -12,9 +12,9 @@ ObjectTemplate.physicsType 3
 ObjectTemplate.hasMobilePhysics 1
 ObjectTemplate.geometry mil_the_mi4
 ObjectTemplate.addTemplate mil_ahe_mi4_s5_LMainWheel
-ObjectTemplate.setPosition -1.88/-1.65/-1.31
+ObjectTemplate.setPosition -1.88/-1.68/-1.31
 ObjectTemplate.addTemplate mil_ahe_mi4_s5_RMainWheel
-ObjectTemplate.setPosition 1.88/-1.65/-1.31
+ObjectTemplate.setPosition 1.88/-1.68/-1.31
 ObjectTemplate.addTemplate mil_ahe_mi4_s5_LNoseWheel
 ObjectTemplate.setPosition -0.765/-1.73/2.7
 ObjectTemplate.addTemplate mil_ahe_mi4_s5_RNoseWheel

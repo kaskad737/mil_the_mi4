@@ -98,7 +98,7 @@ ObjectTemplate.setPosition 0/0.3/2.9
 ObjectTemplate.addTemplate mil_ahe_mi4_aprilfools_Copilot
 ObjectTemplate.setPosition 0.47/0.97/1.18
 ObjectTemplate.addTemplate mil_ahe_mi4_aprilfools_Gunner
-ObjectTemplate.setPosition 0/-1.205/2.23
+ObjectTemplate.setPosition 0/-1.345/2.17
 ObjectTemplate.addTemplate mil_the_mi4_Rotorhead1
 ObjectTemplate.setPosition 0/-40/0
 ObjectTemplate.addTemplate mil_the_mi4_WingL
@@ -122,16 +122,16 @@ ObjectTemplate.setPosition -1.2/-0.7/1.3
 ObjectTemplate.addTemplate mil_the_mi4_EntryPoint_Right
 ObjectTemplate.setPosition 1.2/-0.7/1.3
 ObjectTemplate.addTemplate e_exhaust_startup
-ObjectTemplate.setPosition -0.85/-0.825/2.93
+ObjectTemplate.setPosition -0.8/-0.625/2.94
 ObjectTemplate.setRotation -118/35/0
 ObjectTemplate.addTemplate e_exhaust
-ObjectTemplate.setPosition -0.85/-0.825/2.93
+ObjectTemplate.setPosition -0.8/-0.625/2.94
 ObjectTemplate.setRotation -118/25/0
 ObjectTemplate.addTemplate e_exhaust_startup
-ObjectTemplate.setPosition 0.85/-0.825/2.93
+ObjectTemplate.setPosition 0.8/-0.625/2.94
 ObjectTemplate.setRotation 118/35/0
 ObjectTemplate.addTemplate e_exhaust
-ObjectTemplate.setPosition 0.85/-0.825/2.93
+ObjectTemplate.setPosition 0.8/-0.625/2.94
 ObjectTemplate.setRotation 118/25/0
 ObjectTemplate.addTemplate mil_ahe_mi4_aprilfools_racks
 ObjectTemplate.addTemplate mil_ahe_mi4_aprilfools_armament
@@ -189,8 +189,8 @@ rem ObjectTemplate.grip 16 - add back for rolling wheels
 rem -------------------------------------
 ObjectTemplate.addTemplate S_mil_ahe_mi4_aprilfools_LMainWheel_Rotation
 rem -------------------------------------
-ObjectTemplate.setStrength 50
-ObjectTemplate.setDamping 5
+ObjectTemplate.setStrength 40
+ObjectTemplate.setDamping 4
 
 ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_aprilfools_LMainWheel_Rotation
 
@@ -203,8 +203,8 @@ rem ObjectTemplate.grip 16 - add back for rolling wheels
 rem -------------------------------------
 ObjectTemplate.addTemplate S_mil_ahe_mi4_aprilfools_RMainWheel_Rotation
 rem -------------------------------------
-ObjectTemplate.setStrength 50
-ObjectTemplate.setDamping 5
+ObjectTemplate.setStrength 40
+ObjectTemplate.setDamping 4
 
 ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_aprilfools_RMainWheel_Rotation
 
@@ -218,7 +218,7 @@ rem -------------------------------------
 ObjectTemplate.addTemplate S_mil_ahe_mi4_aprilfools_LNoseWheel_Rotation
 rem -------------------------------------
 ObjectTemplate.setStrength 50
-ObjectTemplate.setDamping 5
+ObjectTemplate.setDamping 8
 
 ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_aprilfools_LNoseWheel_Rotation
 
@@ -232,7 +232,7 @@ rem -------------------------------------
 ObjectTemplate.addTemplate S_mil_ahe_mi4_aprilfools_RNoseWheel_Rotation
 rem -------------------------------------
 ObjectTemplate.setStrength 50
-ObjectTemplate.setDamping 5
+ObjectTemplate.setDamping 8
 
 ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_aprilfools_RNoseWheel_Rotation
 
@@ -369,8 +369,8 @@ ObjectTemplate.setPosition 0/0/0
 ObjectTemplate.addTemplate S_mil_ahe_mi4_aprilfools_Gunner_Ambient
 ObjectTemplate.addTemplate S_mil_ahe_mi4_aprilfools_Gunner_AmbientDamaged
 rem -------------------------------------
-ObjectTemplate.setSoldierExitLocation 1.95/0.405/0.77 45/0/0
-ObjectTemplate.altSoldierExitPosition -1.95/0.405/0.77
+ObjectTemplate.setSoldierExitLocation 1.95/0.545/0.83 45/0/0
+ObjectTemplate.altSoldierExitPosition -1.95/0.545/0.83
 ObjectTemplate.dontClearTeamOnExit 1
 ObjectTemplate.seatInformation mil_ahe_mi4_aprilfools_Gunner 0/0/0 0/0/0
 ObjectTemplate.toggleWeapon 1
@@ -418,7 +418,7 @@ ObjectTemplate.setPosition 0/0/0
 ObjectTemplate.addTemplate S_mil_ahe_mi4_aprilfools_Gunner_Cupola_RotationRpm
 rem -------------------------------------
 ObjectTemplate.setMinRotation -30/0/0
-ObjectTemplate.setMaxRotation 20/0/0
+ObjectTemplate.setMaxRotation 30/0/0
 ObjectTemplate.setMaxSpeed 90/0/0
 ObjectTemplate.setAcceleration 800/0/0
 ObjectTemplate.setInputToYaw PIMouseLookX
@@ -436,12 +436,12 @@ ObjectTemplate.addTemplate mil_ahe_mi4_ubt
 ObjectTemplate.setPosition 0.003/-0.1/-0.12
 ObjectTemplate.addTemplate gpmg_zoomgun
 ObjectTemplate.addTemplate gpmg_camera_geom1_lod0
-ObjectTemplate.setPosition -0.0735/0.0614/-0.58
+ObjectTemplate.setPosition 0.006/0.15/-0.42
 ObjectTemplate.addTemplate gpmg_camera_geom1_lod0_Zoom
-ObjectTemplate.setPosition -0.0735/0.0614/-0.58
+ObjectTemplate.setPosition 0.006/0.15/-0.42
 rem -------------------------------------
 ObjectTemplate.setMinRotation 0/-4/0
-ObjectTemplate.setMaxRotation 0/22/0
+ObjectTemplate.setMaxRotation 0/50/0
 ObjectTemplate.setMaxSpeed 0/40/0
 ObjectTemplate.setAcceleration 0/1200/0
 ObjectTemplate.setInputToPitch PIMouseLookY

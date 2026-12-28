@@ -16,7 +16,7 @@ The crate comes from the shared PR device `supply_drop_helilight_gb`. A militia 
 
 Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types/mil_ahe_mi4_s5_side.jpg), [9M14](preview/types/mil_ahe_mi4_9m14_side.jpg), [mixed](preview/types/mil_ahe_mi4_mixed_side.jpg). `tools/gallery.py` draws these pictures from the finished files. They are not game screenshots: lighting and shaders in PR look different.
 
-**Status (28 December 2026):** the helicopter loads in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game: the gondola rebuilt from photos with its gun raised to the sill and its sight zeroed (both after an in-game report), the gun's new turning limits and ammunition, hull paint without streaks, the rounded doorway, the shut door and the fourth CAS version, new UV cuts, the pilots' HUD, the step moved clear of the nose gear, no door gun, the CAS versions, the co-pilot's spinning fan, handrails and the step placed from photos (three rails and the step on the left, two rails on the right), nose gear and exhaust redone from photos, and a lighter pilots' model. Cargo and wreck are not confirmed in game.
+**Status (28 December 2026):** the helicopter loads in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game: the gondola rebuilt from photos with its gun on a tripod in an open port under the glass and the ring sight moved to its top, the gun's sight, turning limits and ammunition, the landing gear with working shock absorbers, hull paint without streaks, the rounded doorway, the shut door and the fourth CAS version, new UV cuts, the pilots' HUD, the step moved clear of the nose gear, no door gun, the CAS versions, the co-pilot's spinning fan, handrails and the step placed from photos (three rails and the step on the left, two rails on the right),  and a lighter pilots' model. Cargo and wreck are not confirmed in game.
 
 ## Contents
 | Path | What |
@@ -54,11 +54,11 @@ Triangles, counted in the finished files.
 
 | Version | Armament | LOD0 | LOD1 |
 |---|---|---|---|
-| Transport `mil_the_mi4` | gondola gun | 19091 | 5384 |
-| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 21817 | 7016 |
-| `mil_ahe_mi4_9m14` | 4 missiles | 20777 | 6496 |
-| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 21389 | 6816 |
-| `mil_ahe_mi4_aprilfools` | 40 pods | 38217 | 18112 |
+| Transport `mil_the_mi4` | gondola gun | 19682 | 5424 |
+| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 22408 | 7056 |
+| `mil_ahe_mi4_9m14` | 4 missiles | 21368 | 6536 |
+| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 21980 | 6856 |
+| `mil_ahe_mi4_aprilfools` | 40 pods | 38808 | 18152 |
 
 All five carry the gondola gun.
 
@@ -66,17 +66,17 @@ All five carry the gondola gun.
 
 | Part | LOD0 | LOD1 | LOD2 | LOD3 | LOD4 |
 |---|---|---|---|---|---|
-| Hull, outside | 15252 | 4194 | 938 | 550 | 284 |
+| Hull, outside | 15865 | 4247 | 972 | 552 | 284 |
 | Main rotor, standing | 2562 | 566 | 123 | 16 | |
 | Tail rotor, standing | 272 | 160 | 24 | | |
-| Gondola gun (stock model) | 1005 | 464 | 234 | | |
-| Wreck | 7834 | 2992 | 506 | 322 | |
+| Gondola gun | 983 | 451 | 239 | | |
+| Wreck | 7903 | 2977 | 508 | 324 | |
 | Racks and shut door, S-5 | 1038 | 528 | 206 | | |
 | Racks and shut door, 9M14 | 1222 | 648 | 158 | | |
 | Racks and shut door, mixed | 1222 | 648 | 182 | | |
 | Racks and shut door, April Fools | 2246 | 1688 | 278 | | |
 | Pilots' cockpit | 12669 | | | | |
-| Cabin | 3217 | | | | |
+| Cabin | 3286 | | | | |
 
 **Textures**, about 7.2 MB, and 0.5 MB more for the CAS versions:
 
@@ -98,8 +98,8 @@ All five carry the gondola gun.
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
-| Outside, triangles per LOD | 15252 / 4194 / 938 / 550 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
-| Inside view | 12669 (pilots) + 3217 | 1919 + 1937 | 7369 |
+| Outside, triangles per LOD | 15865 / 4247 / 972 / 552 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
+| Inside view | 12669 (pilots) + 3286 | 1919 + 1937 | 7369 |
 | Main texture | 2048×2048 DXT1, normals 512×512 DXT5 | | 2048×1024 |
 
 For reference, PR's Chinook has 11635 / 7629 / 4498 / 2166 / 467, so the Mi-4's first LOD is above it.
@@ -119,7 +119,9 @@ Response and thrust reserve are calculated from the files and only make sense co
 
 Edit physics in `tools/physics.py`, seats and texts in `tools/conf.py`.
 
-**`mil_the_mi4.con` and the `.tweak` files are generated.** A fix made only in `objects/` is lost at the next build, so make it in `tools/conf.py` too. Wheel height in game is `WHEEL_DROP` there, the supply device is `CRATE`.
+**Shock absorbers.** The wheels are `Spring` objects with the numbers of PR's Lynx AH9A: strength 40 and damping 4 on the main gear, 50 and 8 on the nose gear (`SPRING` in `tools/conf.py`). As on the Lynx, the legs move with them. The piston, fork and axle belong to the wheel part; the braces and the hose are skinned between the hull and the wheel, so they turn and stretch. Distant LODs (2 and further) are static.
+
+**`mil_the_mi4.con` and the `.tweak` files are generated.** A fix made only in `objects/` is lost at the next build, so make it in `tools/conf.py` too. Wheel height in game is `WHEEL_DROP` there (a softer spring sags more, so change it together with `SPRING`), the supply device is `CRATE`.
 
 ## What to test in game
 1. The map loads without errors; the outside, cockpit and cabin views look right.
@@ -158,11 +160,12 @@ Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `che
 Piston engine sounds (A-1H, as on the H-34), boarding animations, effects and the H-34 interface icon, since PR has no Mi-4 icon. They are referenced, not included.
 
 ## Gondola gun
-Every Mi-4 has it, as the real one had the 12.7 mm A-12.7. The model and sounds are the stock Berezin UBT (`berezin_ubt`), which no PR vehicle used. `mil_the_mi4_ubt` is only a setup for it: the 12.7 mm round of the Mi-24 (`ahe_50cal_g3`), recoil and spread of the Kord, boxes of 150 rounds. The transport has one box in the gun and one spare; the CAS versions have two spare, through their own copy of the setup, `mil_ahe_mi4_ubt`.
-- It turns 30° left, 20° right, 4° up and 22° down. The gunner's eye swings around the pivot half a metre behind it: from 28° down it is above the belly, and further right it is in the left wall. The game does not draw faces seen from behind, so parts of the helicopter vanish there. `tools/ubt_check.py` measures this, checks that the gun stays inside the walls and never hits the helicopter, and draws the gunner's view to `preview/ubt`.
-- The gondola follows photos of the Mi-4A in the Vantaa museum and of the Mi-4AV: glass only in front (a wide flat pane and two narrow ones swept back), solid riveted sides, and a recess with a canvas bag **under** the glass. The barrel lies at the sill between the two, because the ring sight is only 6 cm above it: lower down, the sill would hide the target. The gunner looks out over it. Size is scaled from the distance between the nose legs on front photos.
-- The camera sits exactly behind the centre of the ring sight (0.01° off the bore). `ubt_check.py` measures this and how far below the aiming point the gunner can see: 5.5° straight ahead, 1.5° in the worst corner.
-- On the real aircraft the flight technician fired it, kneeling behind the gun, with a K-10T collimator sight. The real mount allowed 30° sideways and 55° down; ours stops earlier, see above.
+Every Mi-4 has it, as the real one had the 12.7 mm A-12.7. The sounds, the textures and the model, apart from the place of its sight, are those of the stock Berezin UBT (`berezin_ubt`), which no PR vehicle used. `mil_the_mi4_ubt` sets it up: the 12.7 mm round of the Mi-24 (`ahe_50cal_g3`), recoil and spread of the Kord, boxes of 150 rounds. The transport has one box in the gun and one spare; the CAS versions have two spare, through their own copy of the setup, `mil_ahe_mi4_ubt`.
+- It turns 30° to each side, 4° up and 50° down (the real mount: 30° and 55°). The gunner's eye swings around the pivot 40 cm behind it and must stay inside the gondola, because the game does not draw faces seen from behind. `tools/ubt_check.py` measures this, checks that the gun stays inside the walls and never hits the helicopter, and draws the gunner's view to `preview/ubt`.
+- The gondola follows photos of the Mi-4A in the Vantaa museum and of the Mi-4AV: glass only in front (a wide flat pane and two narrow ones swept back) and solid riveted sides. Under the glass there is an open gun port. Size is scaled from the distance between the nose legs on front photos.
+- The gun stands on a small tripod, bolted to the ledge of the port. The tripod is a fixed part of the hull and the gun turns above it.
+- The ring sight stands on top of the receiver, 15 cm above the barrel, so the gunner looks through the glass, over the rail. On the stock model it hangs on the left side and cannot be moved, so `tools/ubt.py` makes our own copy of the mesh with the sight moved. Textures and sounds stay stock. The camera sits exactly behind the centre of the sight; `ubt_check.py` measures this and how far below the aiming point the gunner can see.
+- On the real aircraft the flight technician fired it, kneeling behind the gun, with a K-10T collimator sight.
 - The gunner is hidden, like a tank gunner: a soldier does not fit in the gondola. The stock camera `gpmg_camera_geom1_lod0` shows him the outside model.
 
 ## HUD

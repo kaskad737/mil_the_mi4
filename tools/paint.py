@@ -118,9 +118,9 @@ def rim(a, a0, a1, b, b0, b1, w=.008):
     return box2(a, a0 - w, a1 + w, b, b0 - w, b1 + w) - box2(a, a0 + w, a1 - w, b, b0 + w, b1 - w)
 
 
-MAINLEG = ("foot", "oleo", "varm", "axle", "brkt", "brkt2"); NOSELEG = ("nleg", "nleg2", "nbr", "fork", "naxle", "ncol", "nleg_cap", "nbr_cap", "fork_cap", "naxle_cap", "pitot", "pitot_cap"); GEAR = MAINLEG + NOSELEG + ("collar",)
+MAINLEG = ("oleo", "oleo_cap", "varm", "varm_cap", "axle", "axle_cap", "brkt", "brkt2", "collar", "collar2"); NOSELEG = ("nleg", "nleg2", "nbr", "fork", "naxle", "ncol", "ndome", "nfoot", "nleg_cap", "nbr_cap", "fork_cap", "naxle_cap", "pitot", "pitot_cap"); GEAR = MAINLEG + NOSELEG + ("foot",)          # legs in the colour of the belly, as on the Polish museum machine
 
-GOND = ("gond", "gtub", "gbot", "gemb", "gcheek", "glid", "gpost", "gsill", "gsillf", "gsillm", "gpipe", "gpipe_cap", "gant")
+GOND = ("gond", "gtub", "gbot", "grim", "gpost", "gpost2", "gsill", "gsill2", "gsillm", "gsill2m", "gsillt", "gpipe", "gpipe_cap", "gant")
 HATCH = ((-1, 1.36, 1.60, -.63, -.46), (-1, -.44, -.08, -.34, -.08), (-1, 1.14, 1.34, .24, .43), (1, 1.05, 1.45, -.30, .02), (1, -.98, -.62, -.36, -.05), (1, -2.58, -2.36, .12, .40), (-1, -2.58, -2.36, .10, .36))      # hatches: side, z, z, y, y
 
 
@@ -158,9 +158,8 @@ def exterior(charts, meshes, tris, W, H):
     c = GREEN * (1 - kb[:, None]) + BROWN * kb[:, None]; c = c * (1 + (big[:, None] - .5) * .22)
     lowy = np.interp(z, (-4.3, -4.18, -3.6, -3.0, -2.45, -2.1, 2.4, 3.1, 3.5, 3.9), (1.02, .95, .38, -.38, -.78, -.82, -.80, -.70, -.76, -1.2)); wz = np.interp(z, (-3.6, -2.6, -2.2), (1, .6, .22))
     kt = np.where(nm == "boom", sm(.40, .54, -N[:, 1] + wob * .34), sm(-.045, .045, lowy - y + wob * .42 * wz) * (mat == "skin") * (nm != "fin"))
-    kt = np.where(np.isin(nm, ["stabL"]), sm(.1, -.1, N[:, 1]), kt); kt = np.where(np.isin(nm, GOND), 1, kt); kt = np.where(np.array([n in MAINLEG for n in names])[k], 0, kt)[:, None]
+    kt = np.where(np.isin(nm, ["stabL"]), sm(.1, -.1, N[:, 1]), kt); kt = np.where(np.isin(nm, GOND), 1, kt); kt = np.where(np.array([n in MAINLEG + NOSELEG for n in names])[k], 1, kt)[:, None]
     c = c * (1 - kt) + AQUA * kt * (1 + (big[:, None] - .5) * .16)
-    kp = np.isin(nm, NOSELEG)[:, None]; c = c * (1 - kp) + PALE * .92 * kp * (1 + (fine[:, None] - .5) * .25)
     pid = np.digitize(z, [-11, -10.2, -9.4, -8.6, -7.8, -6.9, -6.1, -5.4, -4.05, -3.3, -2.66, -2.3, -1.1, -.55, .2, .98, 1.64, 2.6, 3.5]) + 30 * np.digitize(y, [-.42, .36, .98, 1.24]) + 200 * (x > 0)
     tone = np.random.default_rng(8).uniform(-1, 1, (400, 3)) * [.030, .022, .030] + np.random.default_rng(9).uniform(-.045, .045, (400, 1)); c = c * (1 + tone[pid] * np.isin(nm, ["body", "boom"])[:, None])          # panels of slightly different tone
     skin = np.isin(mat, ["skin"]); body = nm == "body"; bm = nm == "boom"; hull = body | bm
@@ -215,7 +214,7 @@ def exterior(charts, meshes, tris, W, H):
     for s, a0, a1, b0, b1 in HATCH[:]: rows.append((np.maximum(np.maximum(a0 - z, z - a1), np.maximum(b0 - y, y - b1)) - .024, side & (L if s < 0 else Rr), RP))
     rows += [(y - 1.21, bm, RP)]
     rows += [(y - q - .028, nm == "fin", RP) for q in (1.62, 1.95, 2.45)] + [(ax - q - .026, nm == "stabL", RP) for q in (.40, .70)]
-    rows += [(z - q, nm == "gond", RP) for q in (1.07, 1.60, 1.98)] + [(y - M.SILL + .028, nm == "gtub", RP)] + [(z - 1.72, nm == "earL", RP)]
+    rows += [(z - q, nm == "gond", RP) for q in (1.07, 1.60, 1.98)] + [(ax - M.EMB - .034, (nm == "gtub") & (y < M.SILL - .02) & (y > M.OPEN[0] - .03), RP), (y - M.SILL, np.isin(nm, ["gsill2", "gsill2m"]) & (N[:, 2] > .4), RP), (y + .852, np.isin(nm, ["gsill", "gsillm"]) & (N[:, 2] > .4), RP), (ax - M.GX + .010, (nm == "gpost") & (N[:, 2] > .95), RP)] + [(z - 1.72, nm == "earL", RP)]
     cut = np.clip(slot + vents + gr + port + dr, 0, 1) > .05; bad = np.zeros((H, W), bool); bad[m] = cut
     for _ in range(2): bad = bad | np.roll(bad, 1, 0) | np.roll(bad, -1, 0) | np.roll(bad, 1, 1) | np.roll(bad, -1, 1)
     bad |= edge_
@@ -241,7 +240,6 @@ def exterior(charts, meshes, tris, W, H):
     c *= (1 + .16 * np.clip(grr, 0, 1) * (1 - gr))[:, None]
     c = c * (1 - .5 * np.clip(prim, 0, 1)[:, None] * (1 - port[:, None])) + A(60, 58, 46) * .5 * np.clip(prim, 0, 1)[:, None] * (1 - port[:, None])
     col[:] = c
-    c[np.isin(nm, ["gemb", "gcheek", "glid"])] *= .42          # the recess of the gun lies in shadow
     col[:] = c
     # --- other materials
     def put(name, v, g, var=.25):
@@ -250,9 +248,9 @@ def exterior(charts, meshes, tris, W, H):
     st = n3.fbm(P * [3.2, .55, 3.2], 3.2, 3)          # worn blades only
     rot = {g[3].split("@")[0] for g_, off in meshes if not off for g in g_.g}; q &= np.array([n in rot and n not in ("ttip", "bladeroot") for n in names])[k]; col[q] = A(158, 162, 160) * (1 + (fine[q, None] - .5) * .5) * (1 - .35 * sm(.5, .72, st[q]))[:, None]; gl[q] = 70          # grey hub
     q = nm == "ttip"; col[q] = A(150, 36, 30)
-    put("chrome", (150, 152, 150), 210, .15); put("exhaust", (36, 34, 32), 25, .7); put("dark", (14, 14, 13), 5); put("black", (26, 26, 25), 30); put("glassdark", (34, 40, 43), 200, .1); put("glassfar", (46, 50, 47), 150, .1)
+    put("chrome", (150, 152, 150), 210, .15); put("exhaust", (122, 119, 112), 70, .35); put("dark", (14, 14, 13), 5); put("black", (26, 26, 25), 30); put("glassdark", (34, 40, 43), 200, .1); put("glassfar", (46, 50, 47), 150, .1)
     put("pglass", (40, 48, 50), 220, .1); put("hubcap", (134, 40, 28), 90, .35); put("beacon", (128, 24, 18), 150, .1); put("lamp", (176, 178, 172), 230, .05); put("navL", (150, 26, 20), 150, .1); put("navR", (26, 120, 60), 150, .1); put("earlip", BROWN * .85, 45); put("lidw", (50, 45, 35), 25, .12)
-    put("canv", (70, 62, 46), 8, .35); q = mat == "grate"; w1, w2 = [np.abs(v / .034 - np.round(v / .034)) for v in (ax, z)]; hole = (1 - sm(.24, .32, np.hypot(w1, w2)))[:, None]; col[q] = (c * (1 - .72 * hole))[q]; gl[q] = 30
+    q = mat == "grate"; w1, w2 = [np.abs(v / .034 - np.round(v / .034)) for v in (ax, z)]; hole = (1 - sm(.24, .32, np.hypot(w1, w2)))[:, None]; col[q] = (c * (1 - .72 * hole))[q]; gl[q] = 30
     # mesh in the hood windows: wire diamonds, engine behind
     q = mat == "net"; w1, w2 = (x * 1.3 + z) / .036, (x * 1.3 - z) / .036; f1, f2 = np.abs(w1 - np.round(w1)), np.abs(w2 - np.round(w2)); wire = np.maximum(1 - sm(.09, .17, f1), 1 - sm(.09, .17, f2)); fins = .5 + .5 * np.cos(z * 2 * np.pi / .022); blob = sm(.42, .70, n2.fbm(P * [1, .3, 1], 3.2, 2))
     v = A(13, 13, 12) + (A(62, 54, 42) * (.35 + .65 * fins)[:, None]) * blob[:, None]; v = v * (1 - wire[:, None]) + A(84, 84, 70) * (.75 + .5 * fine)[:, None] * wire[:, None]; col[q] = v[q]; gl[q] = (12 + 50 * wire)[q]; h[q] = (.004 * wire)[q]
