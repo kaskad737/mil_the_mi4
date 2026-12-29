@@ -24,7 +24,7 @@ def view(soup, eye, at, W=1200, H=750, fov=40, tex=None, bg=(176, 190, 200), sun
     s = H / 2 / np.tan(np.radians(fov / 2)); L = norm(A(*sun))
     for alpha in (0, 1):
         for k, P, N, UV in soup:
-            if (k in ("glass", "disk")) != bool(alpha): continue
+            if (k in ("glass", "disk", "sight")) != bool(alpha): continue
             if not ortho: P, N, UV = near(P, N, UV, eye, f)
             if not len(P): continue
             d = P - eye; cx, cy, cz = d @ r, d @ u, d @ f
@@ -54,7 +54,7 @@ def view(soup, eye, at, W=1200, H=750, fov=40, tex=None, bg=(176, 190, 200), sun
                 else:
                     h = norm(L - f); spec = (np.maximum(n @ h, 0) ** 36 * g * 150)[:, None]
             else: col = np.full((len(t), 3), {"ext": 150, "int": 120, "glass": 60, "wreck": 90}.get(k, 130), float)
-            if k == "glass" and tex and k in tex: a = g
+            if k in ("glass", "sight") and tex and k in tex: a = g
             elif k == "glass": col = np.array([[52, 62, 66.]]) * np.ones((len(t), 1)); a = np.full(len(t), .38); spec = (np.maximum(n @ norm(L - f), 0) ** 20 * 90)[:, None]
             lit = .42 + .22 * n[:, 1:2] + .78 * np.maximum(n @ L, 0)[:, None]
             img[m] = img[m] * (1 - a[:, None]) + (col * lit * 1.15 + spec) * a[:, None]

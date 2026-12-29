@@ -9,11 +9,11 @@ description: Textures for Project Reality (BF2) vehicles to PR team guidelines -
 | Map | Size | Format | Content |
 |---|---|---|---|
 | `<name>_c.dds` | 2048×2048 | DXT1 | outside colour of opaque parts, no alpha |
-| `<name>_b.dds` | 512×512 | DXT5 | normals in RGB, **specular in alpha** |
+| `<name>_b.dds` | 1024×1024 (512 for small parts) | DXT5 | normals in RGB, **specular in alpha** |
 | glass `_c.dds` | small, separate | DXT5 | colour, opacity in alpha |
 
 - Leave the material technique **empty** for opaque parts: the game then reads specular from the `_b` alpha. With `ColorMapGloss` it reads it from the `_c` alpha instead, and `_c` must then be DXT5. Do not mix the two schemes.
-- The eye notices detail in colour more than in normals, so a small `_b` saves memory. Many PR vehicles use 1024×1024 for `_b`.
+- The eye notices detail in colour more than in normals, so a small `_b` saves memory. 1024×1024 is the usual size among PR aircraft (53 files, against 19 at 512). Take it when relief is baked from a detailed mesh, see `hipoly.py`.
 - Powers of two only, always with mipmaps.
 - A white specular alpha makes the vehicle a mirror. Keep paint low, chrome and glass high.
 - Material order of maps: `_c`, `_b`, `Common\Textures\SpecularLUT_pow36.dds`; the wreck adds `prwreck_w.dds`.
@@ -74,7 +74,7 @@ Collect photos of several real machines before painting. A photo of one airframe
 - Do not calculate hull shadow on parts with their own coordinates (rotors): the hub turns black.
 
 ## Baking
-From [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) (MIT), kept to what applies without Blender.
+From [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) (MIT), kept to what applies without Blender. Originals: `blender-retopology-uv`, `blender-texture-baking`.
 - Pair up the source of the relief with its own surface only. In tight assemblies rays hit the neighbour: bake one part at a time.
 - All dents look raised: check the green channel first, then the geometry.
 - Look at the baked images themselves, at flat areas and at edges. A file that is not empty can still be a blank bake.

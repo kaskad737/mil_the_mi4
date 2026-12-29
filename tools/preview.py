@@ -34,9 +34,9 @@ def load(p): return S.parse(p.read_bytes(), bundled=True)
 def scene():
     b, r, t = load(D / f"meshes/{N}.bundledmesh"), load(D / f"{N}_mainrotor/meshes/{N}_mainrotor.bundledmesh"), load(D / f"{N}_tailrotor/meshes/{N}_tailrotor.bundledmesh")
     X = D / "textures"; rd = lambda s: dds.read(X / f"{N}{s}.dds").astype(float); tex = dict(ext=(rd("_c"), rd("_b")), int=(rd("_cockpit_c"), None), pit=(rd("_pit_c"), None), disk=(rd("_rotor_c"), None), glass=(rd("_glass_c"), None)); g = []
-    z = zipfile.ZipFile(CZ + "objects_weapons_client.zip"); L = "weapons/stationary/berezin_ubt/"; m = load(D / f"{conf.GUN}/meshes/{conf.GUN}.bundledmesh"); g = [("ubt", *q[1:]) for q in soup(m, 1, 0, at=np.array(M.UBT) + [conf.BORE[0], -conf.BORE[1], conf.SET])]; T = []          # the stock gun in the gondola
+    z = zipfile.ZipFile(CZ + "objects_weapons_client.zip"); L = "weapons/stationary/berezin_ubt/"; m = load(D / f"{conf.GUN}/meshes/{conf.GUN}.bundledmesh"); g = [("sight" if i else "ubt", *q[1:]) for i, q in enumerate(soup(m, 1, 0, at=np.array(M.UBT) + [conf.BORE[0], -conf.BORE[1], conf.SET]))]; T = []          # the stock gun in the gondola
     for n in ("berezin_c.dds", "berezin_b.dds"): f = R.parent / "work/castex" / n; f.parent.mkdir(parents=True, exist_ok=True); f.exists() or f.write_bytes(z.read(L + "textures/" + n)); T.append(dds.read(f).astype(float))
-    tex["ubt"] = tuple(T)
+    tex["ubt"] = tuple(T); tex["sight"] = (T[0], None)
     return b, r, t, tex, g
 
 

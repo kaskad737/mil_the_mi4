@@ -70,3 +70,15 @@ void warp(int nq,const double*q,int nf,const double*org,const double*d,const dou
 void edges(int n,const double*e,int k,double z,int W,int H,unsigned char*m){
  double st=1./(k-1);for(int i=0;i<k;i++){double f=i==k-1?1.:i*st;for(int j=0;j<n;j++){const double*s=e+j*4;
   int x=(int)(s[0]*(1-f)+s[2]*f+z),y=(int)(s[1]*(1-f)+s[3]*f+z);x=x<0?0:x>=W?W-1:x;y=y<0?0:y>=H?H-1:y;m[y*W+x]=1;}}}
+
+/* high to low poly: from every point p a ray goes in along -n and meets the front faces of the detail. h - height of the outermost hit above p, o - its smooth normal. No hit, or a hit below the skin: h = 0, o = n, hit = 0. V: nt*3 corners * (point, normal) */
+void hits(int np,const double*P,const double*N,int nt,const double*V,double front,double*h,double*o,unsigned char*hit){
+ for(int i=0;i<np;i++){const double*p=P+i*3,*n=N+i*3;double best=0;hit[i]=0;h[i]=0;for(int j=0;j<3;j++)o[i*3+j]=n[j];
+  for(int t=0;t<nt;t++){const double*a=V+t*18,*b=a+6,*c=a+12;double u[3],v[3],w[3];
+   for(int j=0;j<3;j++){u[j]=b[j]-a[j];v[j]=c[j]-a[j];w[j]=p[j]-a[j];}
+   double g[3]={u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]},k=g[0]*n[0]+g[1]*n[1]+g[2]*n[2];if(k<=1e-14)continue;
+   double q[3]={n[1]*w[2]-n[2]*w[1],n[2]*w[0]-n[0]*w[2],n[0]*w[1]-n[1]*w[0]};
+   double s=(v[0]*q[0]+v[1]*q[1]+v[2]*q[2])/k,r=-(u[0]*q[0]+u[1]*q[1]+u[2]*q[2])/k;if(s<-1e-6||r<-1e-6||s+r>1+1e-6)continue;
+   double d=-(g[0]*w[0]+g[1]*w[1]+g[2]*w[2])/k;if(d<=best||d>front)continue;
+   best=d;hit[i]=1;h[i]=d;for(int j=0;j<3;j++)o[i*3+j]=(1-s-r)*a[3+j]+s*b[3+j]+r*c[3+j];}
+  if(hit[i]){double*e=o+i*3,l=sqrt(e[0]*e[0]+e[1]*e[1]+e[2]*e[2]);if(l<1e-12)l=1e-12;for(int j=0;j<3;j++)e[j]/=l;}}}

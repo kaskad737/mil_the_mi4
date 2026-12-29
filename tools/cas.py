@@ -4,7 +4,7 @@ import re, zipfile
 from pathlib import Path
 import numpy as np
 from bf2map import colmesh as C
-import build as B, conf, meshlib as L, model as M, paint
+import build as B, conf, hipoly, meshlib as L, model as M, paint
 from meshlib import Mesh, Charts
 from prims import box, tube, lathe, grid, earcut, inset, relax, solid, cast, norm
 
@@ -29,7 +29,7 @@ v = conf.v
 def door(m, lv):
     """The cabin door, shut: a panel on the curve of the skin, 1 cm proud, with a round window. The body of the transport has no door. Photos of Vantaa: hinged at the rear edge, one window, a handle in front."""
     c = m.c; c.add("door", .95, 1.60, "ext", "door", 1.); c.add("doorin", .95, 1.60, "ext", "doorin", .35); hull = M.on_hull(-1); z1, z0 = M.DOOR; y0, y1 = M.DOORY; sf = lambda d: lambda z, y: (hull(z, y)[0] - A3(d, 0, 0), (z1 - z) / .95, (y1 - y) / 1.60)
-    O = []; q = M.doorline(.006, (5, 4, 3)[lv])
+    O = []; q = M.doorline(-.012, (6, 4, 3)[lv])          # the edge lies on the skin around the doorway: a door cut to fit left cracks in the corners
     for a, b in zip(q, np.roll(q, -1, 0)): n = max(1, int(np.linalg.norm(b - a) / (.22, .3, .5)[lv])); O += [a + (b - a) * i / n for i in range(n)]
     h = M.circle(M.PORT_R[2][0], M.PORT_R[2][1], (14, 8, 6)[lv]); hs = [h] if lv < 2 else []; U, F = earcut(O, hs)
     if lv == 0:          # even mesh: a ring of points around the window and rows on the curve below it
@@ -39,9 +39,9 @@ def door(m, lv):
     if lv == 2: return
     loop = lambda Q, d: np.array([sf(d)(*u)[0] for u in np.concatenate([Q, Q[:1]])]); E = [loop(np.array(O), .010), loop(np.array(O), -.030)]; grid(m, E, "dedge", (.04, 4.4), mat="door", dens=.4); M.away(m, (-.98, .03, sum(M.DOOR) / 2)); grid(m, [loop(h, .010), loop(h, -.030)], "dhole", (.04, 1.2), mat="door", dens=.4); g = m.g[-1]; T_ = g[0][g[2]]; n_ = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]); mid = A3(-1, h[:, 1].mean(), h[:, 0].mean())
     if np.einsum("ij,ij->", n_ * A3(0, 1, 1), T_.mean(1) - mid) > 0: g[2] = g[2][:, ::-1]
-    R = loop(h, .012)[:-1]; C_ = R.mean(0); M.fan(m, R, C_ - A3(.050, 0, 0), (-1, 0, 0))
-    if lv == 0:
-        lathe(m, [(-.02, .215), (.020, .205), (.006, .176)], 14, "dring", (-1, 0, 0), C_, mat="metal"); y, z = -.06, z1 - .10; x = float(M.hull_x(y, z)); box(m, (-x - .030, y, z), (.030, .030, .13), "dhandle", mat="metal"); box(m, (-x - .016, y, z + .045), (.030, .05, .04), "dhandle2", mat="metal")
+    if lv: R = loop(h, .012)[:-1]; M.fan(m, R, R.mean(0) - A3(.010, 0, 0), (-1, 0, 0))
+    else:
+        M.porthole(m, lambda *q: sf(.010)(*q)[0], *M.PORT_R[2], 14, -1, "dring"); y, z = -.06, z1 - .10; x = float(M.hull_x(y, z)); box(m, (-x - .030, y, z), (.030, .030, .13), "dhandle", mat="metal"); box(m, (-x - .016, y, z + .045), (.030, .05, .04), "dhandle2", mat="metal")
         for y in (.36, -.38): box(m, (-float(M.hull_x(y, z0)) - .020, y, z0 + .03), (.030, .05, .10), "dhin", mat="metal")
 
 
@@ -59,7 +59,7 @@ def visor(m, lv):
     lathe(m, [(0, .010), (.012, .010), (.014, 0)], 8, "vcap", (0, 1, 0), b(.012, .069, .040), dens=D, crease=30)
     cast(m, foot + N_ * .004, (.085, .080, .014), "vfoot", R=RF, ch=.18, bevel=.003, back=False, dens=D)
     for i in (-1, 1):
-        for j in (-1, 1): lathe(m, [(0, .0065), (.005, .0065), (.005, 0)], 6, "vbolt", N_, foot + N_ * .010 + RF[:, 0] * .030 * i + RF[:, 1] * .028 * j, dens=D, crease=30)
+        for j in (-1, 1): m.bake(("vfoot",), "bolt", lambda t: M.bolt(t, N_, foot + N_ * .011 + RF[:, 0] * .030 * i + RF[:, 1] * .028 * j, .0065, .005))
     k = b(0, -.075, .070); tube(m, [foot + N_ * .006, foot + N_ * .030 + A3(0, .012, -.030), k], .014, 9, "vpost", dens=D); lathe(m, [(-.026, 0), (-.026, .018), (.026, .018), (.026, 0)], 9, "vpivot", (1, 0, 0), k, dens=D, crease=30)          # post with a hinge under the mounting block
     for s in (-1, 1): solid(m, [[b(s * x, *q) for q in ((-.050, -.005), (-.050, .055), (-.084, .080), (-.084, .060))] for x in (.027, .033)] + [[b(s * x, *q) for x, q in ((.027, u), (.033, u), (.033, w), (.027, w))] for u, w in (((-.050, -.005), (-.084, .060)), ((-.084, .060), (-.084, .080)), ((-.084, .080), (-.050, .055)))], "vcheek", dens=D)          # two cheeks of the hinge
     tube(m, [b(.030, -.036, .040), b(.046, -.085, .075), b(.040, -.130, .150), foot + A3(.040, -.040, .015)], .0055, 6, "vcable", mat="rubber", dens=D)
@@ -74,9 +74,9 @@ def plate(m, s, y, z, size, ch, lv, bolts=True):
     """Fixing plate on the skin: follows its slope, cut corners, bolts."""
     o, R = frame(s, y, z); h = .016
     if lv: cast(m, o - R[:, 2] * .006, (*size, .044), ch, R=R, ch=.22, back=False); return o + R[:, 2] * h, R
-    cast(m, o - R[:, 2] * .004, (*size, .040), ch, R=R, ch=.22, bevel=.005, back=False)
+    cast(m, o - R[:, 2] * .004, (*size, .040), ch, R=R, ch=.22, back=False)
     for i in (-1, 1) if bolts else ():
-        for j in (-1, 1): lathe(m, [(0, .013), (.009, .012), (.009, 0)], 5, "bolt", R[:, 2], o + R[:, 2] * (h - .001) + R[:, 0] * i * (size[0] / 2 - .030) + R[:, 1] * j * (size[1] / 2 - .030), crease=30)
+        for j in (-1, 1): m.bake((ch,), "bolt", lambda t: M.bolt(t, R[:, 2], o + R[:, 2] * h + R[:, 0] * i * (size[0] / 2 - .030) + R[:, 1] * j * (size[1] / 2 - .030), .013, .010))
     return o + R[:, 2] * h, R
 
 
@@ -98,7 +98,7 @@ def hanger(m, x, lv, many=False):
         box(m, (x, (y0 + pod - .012) / 2, z), (.046, y0 - pod + .012, .11), "hook", dens=1)
         if lv or many: continue
         for q in (-1, 1):          # side stops press on the pod
-            a = np.radians(30) * q; n_ = A3(np.sin(a), np.cos(a), 0); e = A3(x, YP, z) + n_ * .243; tube(m, [A3(x + q * .030, top - .040, z), e + n_ * .018], .011, 5, "stop"); lathe(m, [(-.010, .026), (.010, .024), (.014, 0)], 6, "stopp", n_, e, crease=30)
+            a = np.radians(30) * q; n_ = A3(np.sin(a), np.cos(a), 0); e = A3(x, YP, z) + n_ * .243; tube(m, [A3(x + q * .030, top - .040, z), e + n_ * .006], .011, 5, "stop"); lathe(m, [(-.010, 0), (-.010, .026), (.010, .024), (.014, 0)], 6, "stopp", n_, e, crease=30)
 
 
 def racks(c, k, lv):
@@ -145,13 +145,15 @@ def texture(c, ms, W=512):
     q = is_("vknob") & (np.abs(N[:, 0]) < .5) & (np.sin(np.arctan2(d[:, 1] + .002, d[:, 2] - .020) * 20) > .55); col[q] = (120, 121, 114)
     E = d - A3(-.004, .004, -.070); q = is_("vtube") & (np.abs(E @ norm(A3(-.30, .30, -.90)) - .029) < .0062); col[q] = (A3(20, 20, 20) * 1.0); q &= np.sin(np.arctan2(E[:, 1], E[:, 0]) * 24) > .2; col[q] = (66, 67, 64)
     q = is_("veye", "vlens"); rr = np.where(nm == "vlens", np.hypot(d[:, 0], d[:, 1] - .004), np.linalg.norm(E - np.outer(E @ norm(A3(-.30, .30, -.90)), norm(A3(-.30, .30, -.90))), axis=1)); col[q] = (A3(16, 24, 34) + A3(22, 30, 34) * np.exp(-((rr[:, None] - .012) / .005) ** 2))[q]; gl[q] = 235
-    q = is_("bolt", "apexjp", "lugp", "footjp"); col[q] = (A3(104, 105, 99) * (.85 + .3 * fine))[q]; gl[q] = 110
+    q = is_("apexjp", "lugp", "footjp"); col[q] = (A3(104, 105, 99) * (.85 + .3 * fine))[q]; gl[q] = 110
     q = np.isin(nm, ["door", "dedge", "dhole", "dhandle", "dhandle2", "dhin", "dring"]); col[q] = paint.leftside(P[q], N[q]); y, z = P[:, 1], P[:, 2]; ln = lambda v, w: np.exp(-(v / w) ** 2)          # the door goes on with the camouflage of the hull
-    dd = paint.rounded([(M.DOOR[0], M.DOORY[0]), (M.DOOR[0], M.DOORY[1]), (M.DOOR[1], M.DOORY[1]), (M.DOOR[1], M.DOORY[0])], z, y, M.DOORR); wr = np.hypot(z - M.PORT_R[2][0], y - M.PORT_R[2][1]); q = nm == "door"; e = np.clip(ln(dd + .070, .006) * .6 + ln(dd, .012) + ln(y + .42, .006) * .6 * (dd < -.07) + ln(wr - .215, .012) * .4, 0, 1); col[q] *= (1 - .42 * e[q])[:, None]
+    dd = paint.rounded([(M.DOOR[0], M.DOORY[0]), (M.DOOR[0], M.DOORY[1]), (M.DOOR[1], M.DOORT), (M.DOOR[1], M.DOORY[0])], z, y, M.DOORR); wr = np.hypot(z - M.PORT_R[2][0], y - M.PORT_R[2][1]); q = nm == "door"; e = np.clip(ln(dd + .070, .006) * .6 + ln(dd, .012) + ln(y + .42, .006) * .6 * (dd < -.07) + ln(wr - .215, .012) * .4, 0, 1); col[q] *= (1 - .42 * e[q])[:, None]
     per = np.where(np.abs(z - sum(M.DOOR) / 2) * 1.5 > np.abs(y), y, z); hd = ln(dd + .045, .011) * ln((per / .062 - np.round(per / .062)) * .062, .011) * q; an = np.arctan2(y - M.PORT_R[2][1], z - M.PORT_R[2][0]) * .245 / .062; hd = np.maximum(hd, ln(wr - .245, .011) * ln((an - np.round(an)) * .062, .011) * q); col *= (1 + .22 * hd)[:, None]          # rivets
     w = q & (wr < .186); col[w] = (30, 36, 38); gl[w] = 190; q = nm == "doorin"; col[q] = (112, 122, 112)
     tri = np.concatenate([p for q in ms.values() for _, p, *_ in q[0].soup()]); col *= (.62 + .38 * paint.ao(P, N, tri, 48, 512, reach=.35))[:, None]
-    X = np.zeros((W, W, 4)); X[..., :3] = paint.GREEN * .8; X[..., 3] = 40; X[m, :3] = np.clip(col, 0, 255); X[m, 3] = gl; X, _ = paint.dilate(X, m, 6); b = np.zeros((W, W, 4)); b[..., :3] = (128, 128, 255); b[..., 3] = X[..., 3]
+    hi = [q for v_ in ms.values() for q in v_[0].hi]; D = hipoly.bake(hi, names, P3, N3, K); cv = D["cov"][m][:, None]; col = col * (1 - cv) + A3(104, 105, 99) * (.85 + .3 * fine) * cv; gl = gl * (1 - cv[:, 0]) + 110 * cv[:, 0]; col *= (1 - .5 * paint.crevice(D["h"], K)[m])[:, None]
+    H3 = np.zeros((W, W)); H3[m] = np.where(nm == "door", .0026 * hd - .0035 * e, 0); H3, _ = paint.dilate(H3[..., None], m, 3); gx, gy, same = paint.slopes(H3[..., 0], m, K, paint.density(c, names, K)); bx, by = hipoly.bevels([(q[0], {}) for q in ms.values()], c, names, P3, K, lambda g: g[3] not in ("doorin", "_glass"), .008); gx += D["sx"] + bx; gy += D["sy"] + by; col *= (1 + paint.lit(P3, gx, gy, same)[m])[:, None]
+    X = np.zeros((W, W, 4)); X[..., :3] = paint.GREEN * .8; X[..., 3] = 40; X[m, :3] = np.clip(col, 0, 255); X[m, 3] = gl; X, _ = paint.dilate(X, m, 6); b = np.zeros((W, W, 4)); b[..., :3] = np.round(paint.normals(gx, gy) * 127 + 128); b[..., :3][~m] = (128, 128, 255); b[..., :3], _ = paint.dilate(b[..., :3], m, 6); b[..., 3] = X[..., 3]
     return np.clip(X, 0, 255).astype(np.uint8), b.astype(np.uint8)
 
 

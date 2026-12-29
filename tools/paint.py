@@ -4,8 +4,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from concurrent.futures import ThreadPoolExecutor
 from meshlib import raster, texel, noise, sky, norm, A, corner, impose
-import model as M, rivets, unwrap
+import model as M, rivets, unwrap, hipoly
 
+BUMP = 1024          # side of the normal map: 27 of the PR aircraft have it so
 GREEN, BROWN, AQUA = A(80, 88, 63), A(112, 73, 52), A(120, 142, 144)      # side and patches from photos of No. 569, underside pale grey-blue as on the Hungarian and Albanian machines
 PALE, TOPB = A(166, 170, 166), A(54, 56, 54)      # mechanical parts light grey (struts, hub, blade undersides), blade tops dark
 # brown bands: for each side a row (height, front edge z, rear edge z); linear between rows
@@ -107,7 +108,7 @@ def rim(a, a0, a1, b, b0, b1, w=.008):
     return box2(a, a0 - w, a1 + w, b, b0 - w, b1 + w) - box2(a, a0 + w, a1 - w, b, b0 + w, b1 - w)
 
 
-MAINLEG = ("oleo", "oleo_cap", "varm", "varm_cap", "axle", "axle_cap", "brkt", "brktm", "brktb", "brktl", "brktc", "brktp", "brkth", "brkt2", "collar", "collar2"); NOSELEG = ("nleg", "nleg2", "nbr", "fork", "naxle", "ncol", "ndome", "nfoot", "nleg_cap", "nbr_cap", "fork_cap", "naxle_cap", "pitot", "pitot_cap"); GEAR = MAINLEG + NOSELEG + ("foot",)          # legs in the colour of the belly, as on the Polish museum machine
+MAINLEG = ("oleo", "oleo_cap", "varm", "varm_cap", "axle", "axle_cap", "brkt", "brktm", "brktb", "brktl", "brktc", "brktp", "brkth", "brkt2", "collar", "collar2", "foot"); NOSELEG = ("nleg", "nleg2", "nbr", "fork", "naxle", "ncol", "ndome", "nfoot", "nleg_cap", "nbr_cap", "fork_cap", "naxle_cap", "pitot", "pitot_cap"); GEAR = MAINLEG + NOSELEG + ("foot",)          # legs in the colour of the belly, as on the Polish museum machine
 
 GOND = ("gond", "gtub", "gbot", "grim", "gpost", "gpost2", "gsill", "gsill2", "gsillm", "gsill2m", "gsillt", "gpipe", "gpipe_cap", "gant")
 HATCH = ((-1, 1.36, 1.60, -.63, -.46), (-1, -.98, -.66, -.36, -.08), (-1, 1.035, 1.175, .25, .43), (1, 1.05, 1.45, -.30, .02), (1, -.98, -.62, -.36, -.05), (1, -2.58, -2.36, .12, .40), (-1, -2.58, -2.36, .10, .36))      # hatches: side, z, z, y, y. Nothing may stand in front of them, check.py measures it
@@ -141,14 +142,44 @@ def leftside(P, N):
     mud = np.clip(sm(.15, -.95, y) * (.20 + .8 * (fine - .4)), 0, 1)[:, None]; return c * (1 - .12 * mud) + A(86, 74, 55) * .12 * mud
 
 
+def slopes(h, m, K, dens):
+    """Relief height in metres -> slope along u and v, metre per metre. Zero at chart edges."""
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / 2 * dens; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2 * dens; same = m & np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1)
+    same &= (np.roll(K, 1, 1) == K) & (np.roll(K, -1, 1) == K) & (np.roll(K, 1, 0) == K) & (np.roll(K, -1, 0) == K); return gx * same, gy * same, same
+
+
+def lit(P3, gx, gy, same):
+    """Light from above on the relief, for the colour sheet: -.26 to .26."""
+    yy = P3[..., 1]; ux, uy = (np.roll(yy, -1, 1) - np.roll(yy, 1, 1)) * same, (np.roll(yy, -1, 0) - np.roll(yy, 1, 0)) * same; ul = np.maximum(np.hypot(ux, uy), 1e-6); return np.clip(-(gx * ux + gy * uy) / ul * .8, -.26, .26)
+
+
+def crevice(h, K, r=4, deep=.012):
+    """Shade beside baked parts: how much higher the surroundings within r pixels are, 0..1."""
+    s, w = np.zeros_like(h), np.zeros_like(h)
+    for a in range(-r, r + 1):
+        for b in range(-r, r + 1):
+            if a * a + b * b <= r * r: q = np.roll(K, (a, b), (0, 1)) == K; s += np.roll(h, (a, b), (0, 1)) * q; w += q
+    return np.clip((s / np.maximum(w, 1) - h) / deep * 2, 0, 1)
+
+
+def normals(gx, gy, k=1.):
+    return norm(np.stack([-np.clip(gx, -.9, .9) * k, -np.clip(gy, -.9, .9) * k, np.ones_like(gx)], -1))
+
+
+def density(charts, names, K):
+    d = np.ones(K.shape) * 90
+    for i, n in enumerate(names): q = charts.d[n]; r = q["rect"]; d[K == i] = max(r[2], r[3]) / max(q["w"], q["h"])
+    return d
+
+
 def ground(charts, meshes, tris, W, H):
     """The part of the exterior that does not depend on the paint scheme: points, normals, charts and shading of the pixels. Made once for both sheets."""
     names, P3, N3, K = texels(charts, meshes, "ext", W, H); edge_ = beside(charts, meshes, W, H, P3, N3, K); m = K >= 0; P, k = P3[m], K[m]
-    return names, P3, N3, K, edge_, soften(slitlight(ao(P, N3[m], tris), charts, meshes, W, H, m, K, P), m, k)
+    return names, P3, N3, K, edge_, soften(slitlight(ao(P, N3[m], tris), charts, meshes, W, H, m, K, P), m, k), hipoly.bake(meshes[0][0].hi, names, P3, N3, K), hipoly.bevels(meshes[:1], charts, names, P3, K, lambda g: charts.d[g[3]]["mat"] in ("metal", "step") and not g[3].startswith(("swash", "rod")), .006)
 
 
 def exterior(charts, meshes, base, W, H):
-    names, P3, N3, K, edge_, shade = base; m = K >= 0; P, N, k = P3[m], N3[m], K[m]; x, y, z = P.T; ax = np.abs(x)
+    names, P3, N3, K, edge_, shade, D_, bev = base; m = K >= 0; P, N, k = P3[m], N3[m], K[m]; x, y, z = P.T; ax = np.abs(x)
     full = names; names = [n.split("@")[0] for n in full]          # pieces of the barrel are painted as one
     n1, n2, n3 = Noise(4), Noise(9), Noise(21); mat = np.array([charts.d[n]["mat"] for n in full])[k]; nm = np.array(names)[k]
     big = n1.fbm(P * [1, 1, .8], .9, 3); fine = n2.fbm(P, 6, 4); grain = np.random.default_rng(1).normal(0, 1, len(P))
@@ -217,7 +248,7 @@ def exterior(charts, meshes, base, W, H):
     for s, Q in ((L, M.PORT), (Rr, M.PORT_R)):
         for a, b in Q: wr = np.where(side & s, np.minimum(wr, np.hypot(z - a, y - b)), wr)
     port = 1 - sm(.185, .195, wr); prim = line(wr, .215, .016)
-    dd = rounded([(M.DOOR[0], M.DOORY[0]), (M.DOOR[0], M.DOORY[1]), (M.DOOR[1], M.DOORY[1]), (M.DOOR[1], M.DOORY[0])], z, y, M.DOORR); dr = (1 - sm(-.004, .002, dd)) * (side & L); seams += line(dd, .035, .008) * (side & L)
+    dd = rounded([(M.DOOR[0], M.DOORY[0]), (M.DOOR[0], M.DOORY[1]), (M.DOOR[1], M.DOORT), (M.DOOR[1], M.DOORY[0])], z, y, M.DOORR); dr = (1 - sm(-.004, .002, dd)) * (side & L); seams += line(dd, .035, .008) * (side & L)
     # other rows: window frames, hatches, portholes, door, stringers, tail, fin, gondola, air intakes
     px = np.sqrt(m.sum() / (.87 * 2048 * 1024)); D = rivets.edge(K, np.isin(K, np.where([n.startswith(("win", "hside", "skirt", "fair", "fin", "stabL")) and not n.startswith("win2") for n in names])[0]), 9)[m]
     rows += [(D - 3.1 * px, hd | np.isin(nm, ["fin", "stabL"]), RP, 1.6)]
@@ -264,7 +295,7 @@ def exterior(charts, meshes, base, W, H):
     q = nm == "ttip"; col[q] = A(150, 36, 30)
     put("chrome", (150, 152, 150), 210, .15); put("exhaust", (122, 119, 112), 70, .35); put("dark", (14, 14, 13), 5); put("black", (26, 26, 25), 30); put("glassdark", (34, 40, 43), 200, .1); put("glassfar", (46, 50, 47), 150, .1)
     put("pglass", (40, 48, 50), 220, .1); put("hubcap", (134, 40, 28), 90, .35); put("beacon", (128, 24, 18), 150, .1); put("lamp", (176, 178, 172), 230, .05); put("navL", (150, 26, 20), 150, .1); put("navR", (26, 120, 60), 150, .1); put("earlip", BROWN * .85 if SCHEME == "mil" else VGREEN * .9, 45); put("lidw", (50, 45, 35), 25, .12)
-    q = mat == "grate"; w1, w2 = [np.abs(v / .034 - np.round(v / .034)) for v in (ax, z)]; hole = (1 - sm(.24, .32, np.hypot(w1, w2)))[:, None]; col[q] = (c * (1 - .72 * hole))[q]; gl[q] = 30
+    q = mat == "step"; col[q] = c[q] * (.80 + .20 * sm(-.5, .5, N[q, 1]))[:, None]; gl[q] = 40          # step on the main leg: painted like the leg, its ribs worn to a lighter shade
     # mesh in the hood windows: wire diamonds, engine behind
     q = mat == "net"; w1, w2 = (x * 1.3 + z) / .036, (x * 1.3 - z) / .036; f1, f2 = np.abs(w1 - np.round(w1)), np.abs(w2 - np.round(w2)); wire = np.maximum(1 - sm(.09, .17, f1), 1 - sm(.09, .17, f2)); fins = .5 + .5 * np.cos(z * 2 * np.pi / .022); blob = sm(.42, .70, n2.fbm(P * [1, .3, 1], 3.2, 2))
     v = A(13, 13, 12) + (A(62, 54, 42) * (.35 + .65 * fins)[:, None]) * blob[:, None]; v = v * (1 - wire[:, None]) + A(84, 84, 70) * (.75 + .5 * fine)[:, None] * wire[:, None]; col[q] = v[q]; gl[q] = (12 + 50 * wire)[q]; h[q] = (.004 * wire)[q]
@@ -280,7 +311,7 @@ def exterior(charts, meshes, base, W, H):
     for g_, off in meshes:
         for g in g_.g:
             if g[3].split("@")[0] not in ("wheel", "wheelfar"): continue
-            uv = charts.uv(g[3], g[1]) * [W, H]; i, b, _ = raster(np.concatenate([uv, np.zeros((len(uv), 1))], 1)[g[2]], W, H); mm = i >= 0
+            uv = charts.uv(g[3], g[1]) * [W, H]; i, b, _ = raster(np.concatenate([uv, np.zeros((len(uv), 1))], 1)[g[2]], W, H); mm = (i >= 0) & (S3 == 0)
             ctr = np.asarray(off.get(g[5], (0, 0, 0))) if g[5] else g[0].mean(0); pp = g[0] - (0 if g[5] else ctr); r = np.hypot(pp[:, 1], pp[:, 2]); S3[mm] = np.einsum("ij,ij->i", b[mm], (r / (.355 if r.max() > .26 else .2367))[g[2]][i[mm]])          # a disc piece ends before the tread, so the full radius is told by size
     rr = S3[m]; an = np.arctan2(1, 1)
     q = mat == "wheel"; tyre = A(44, 41, 37) * (1 + (fine[:, None] - .5) * .6) + A(26, 20, 12) * sm(.86, .97, rr)[:, None] * fine[:, None]; hub = (AQUA if SCHEME == "mil" else A(150, 154, 148)) * (1 - .5 * line(rr, .28, .03)[:, None]) * (1 - .55 * line(rr, .53, .035)[:, None])
@@ -294,18 +325,19 @@ def exterior(charts, meshes, base, W, H):
         cc = PALE * 1.04 * (1 + (fine[:, None] - .5) * .35); r = np.abs(y)
         for a0, a1, v in ((1.36, 1.46, (150, 36, 30)), (1.62, 1.9, (150, 36, 30))): t = (r > a0) & (r <= a1); cc[t] = A(*v) * (.85 + .3 * fine[t, None])
         col[q] = cc[q]; gl[q] = 50
+    cov, dm = D_["cov"][m], D_["mat"][m]          # material of the baked parts
+    for i, n in enumerate(D_["mats"]):
+        q = (dm == i + 1)[:, None] * cov[:, None]; v, g = {"step": (c * .80 + A(120, 122, 116) * .20, 85), "skin": (c, 40), "metal": (c * .85 + A(92, 92, 80) * .15, 70), "black": (A(26, 26, 25) * (1 + (fine[:, None] - .5) * .5), 30)}[n]; q = q * (mat != "skin")[:, None] if n == "skin" else q; col = col * (1 - q) + v * q; gl = gl * (1 - q[:, 0]) + g * q[:, 0]
+    col *= (1 - .55 * crevice(D_["h"], K)[m])[:, None]
     occ = np.where(np.isin(mat, ["blade", "bladetip", "tblade", "landl"]) | np.isin(nm, ["wheel", "wheelfar", *rot]), 1, shade); col *= (.40 + .60 * np.clip(occ * 1.08, 0, 1) ** .9)[:, None]; gl *= .5 + .5 * occ
     C = np.zeros((H, W, 4)); C[..., :3] = GREEN * .8; C[..., 3] = 30; C[m, :3] = np.clip(col, 0, 255); C[m, 3] = np.clip(gl, 0, 255); Hh = np.zeros((H, W)); Hh[m] = h
     C, _ = dilate(C, m, 16); Hh, _ = dilate(Hh[..., None], m, 3); Hh = Hh[..., 0]
     # normals: relief slope in UV pixels
-    dens = np.ones((H, W)) * 90
-    for i, n in enumerate(full): q = charts.d[n]; r = q["rect"]; dens[K == i] = max(r[2], r[3]) / max(q["w"], q["h"])
-    gx = (np.roll(Hh, -1, 1) - np.roll(Hh, 1, 1)) / 2 * dens; gy = (np.roll(Hh, -1, 0) - np.roll(Hh, 1, 0)) / 2 * dens; e_ = m & np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1)
-    same = e_ & (np.roll(K, 1, 1) == K) & (np.roll(K, -1, 1) == K) & (np.roll(K, 1, 0) == K) & (np.roll(K, -1, 0) == K); gx *= same; gy *= same
-    # fine relief baked into colour (light from above): the PR-standard normal map is only 512, seams and rivets nearly vanish in it
-    yy = P3[..., 1]; ux, uy = (np.roll(yy, -1, 1) - np.roll(yy, 1, 1)) * same, (np.roll(yy, -1, 0) - np.roll(yy, 1, 0)) * same; ul = np.maximum(np.hypot(ux, uy), 1e-6); C[..., :3] = np.clip(C[..., :3] * (1 + np.clip(-(gx * ux + gy * uy) / ul * .8, -.26, .26))[..., None], 0, 255)
-    v = norm(np.stack([-np.clip(gx, -.8, .8), -np.clip(gy, -.8, .8), np.ones_like(gx)], -1)); w = m.astype(float); f = H // 512; sh = lambda a: a.reshape(512, f, 512, f, -1).sum((1, 3)); n_ = sh(w[..., None]); v = norm(sh(v * [1.25, 1.25, 1] * w[..., None]) + (n_ == 0) * A(0, 0, 1)); g_ = sh(C[..., 3:] * w[..., None]) / np.maximum(n_, 1) + (n_ == 0) * 30
-    B = np.concatenate([np.round(v * 127 + 128), g_], -1); B, _ = dilate(B, n_[..., 0] > 0, 5); C[..., 3] = 255
+    gx, gy, same = slopes(Hh, m, K, density(charts, full, K)); gx += D_["sx"] + bev[0]; gy += D_["sy"] + bev[1]
+    # relief also baked into the colour: seams and rivets nearly vanish in the normal map from a distance
+    C[..., :3] = np.clip(C[..., :3] * (1 + lit(P3, gx, gy, same))[..., None], 0, 255)
+    w = m.astype(float); S = BUMP; f = H // S; sh = lambda a: a.reshape(S, f, S, f, -1).sum((1, 3)); n_ = sh(w[..., None]); v = norm(sh(normals(gx, gy, 1.1) * w[..., None]) + (n_ == 0) * A(0, 0, 1)); g_ = sh(C[..., 3:] * w[..., None]) / np.maximum(n_, 1) + (n_ == 0) * 30
+    B = np.concatenate([np.round(v * 127 + 128), g_], -1); B, _ = dilate(B, n_[..., 0] > 0, 8); C[..., 3] = 255
     return C.astype(np.float32), np.clip(B, 0, 255).astype(np.float32), m
 
 

@@ -32,13 +32,13 @@ def setup():
     global GUN, TX
     CC.setup(); W = CC.W; m = PV.load(PV.D / f"{conf.GUN}/meshes/{conf.GUN}.bundledmesh"); GUN = [PV.soup(m, 1, l) for l in range(3)]; d = cas.ROOT / "work/castex"; T = []
     for n in ("berezin_c.dds", "berezin_b.dds"): f = d / n; f.write_bytes(W.read(L + "textures/" + n)) if not f.exists() else None; T.append(dds.read(f).astype(float))
-    TX = dict(CC.TX); TX["ubt"] = tuple(T)
+    TX = dict(CC.TX); TX["ubt"] = tuple(T); TX["sight"] = (T[0], None)
 
 
 def R(yaw, pit): return rot("y", yaw) @ rot("x", pit)
 
 
-def gun(yaw=0, pit=0, l=0): r = R(yaw, pit); return [("ubt", (P @ R(0, TILT).T + OFF) @ r.T + U, N @ (r @ R(0, TILT)).T, uv) for _, P, N, uv in GUN[l]]
+def gun(yaw=0, pit=0, l=0): r = R(yaw, pit); return [("sight" if i else "ubt", (P @ R(0, TILT).T + OFF) @ r.T + U, N @ (r @ R(0, TILT)).T, uv) for i, (_, P, N, uv) in enumerate(GUN[l])]
 
 
 def hit(T, o, f):
@@ -70,6 +70,20 @@ def reticle():
         w = np.linalg.lstsq(np.stack([q[1] - q[0], q[2] - q[0]], 1), c - q[0], rcond=None)[0]; o = p[0] + w[0] * (p[1] - p[0]) + w[1] * (p[2] - p[0])
         if w.min() > -.001 and w.sum() < 1.001 and np.cross(p[1] - p[0], p[2] - p[0])[2] < 0: O.append(o)
     d = R(0, TILT) @ O[0] + OFF - EYE; return np.degrees(np.arctan2(d[:2], d[2])).round(2)
+
+
+def glass(l):
+    """Faults of the sight pane: open edges, turned normals, lopsided outline, rings that the gunner sees as ovals."""
+    _, P, N, uv = GUN[l][1]; o = []; _, v = np.unique(P.reshape(-1, 3).round(5), axis=0, return_inverse=True); v = v.reshape(-1, 3); e = np.concatenate([v[:, [0, 1]], v[:, [1, 2]], v[:, [2, 0]]]); k = e[:, 0] * 100000 + e[:, 1]; b = e[:, 1] * 100000 + e[:, 0]
+    if len(np.unique(k)) != len(k) or not np.isin(k, b).all(): o.append("pane is not closed")
+    n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); n /= np.linalg.norm(n, axis=1)[:, None]
+    if np.einsum("ijk,ik->ij", N, n).min() < .5: o.append("pane normals")
+    for w in (n @ [0, -.5, -.8660] > .9999, n @ [0, .5, .8660] > .9999):
+        x, y = P[w][..., 0].ravel(), P[w][..., 1].ravel(); c = (x.min() + x.max()) / 2
+        if max(min(np.hypot(2 * c - a - x, d - y)) for a, d in zip(x, y)) > .001: o.append("pane is lopsided")
+        A = np.linalg.lstsq(np.c_[P[w][..., :2].reshape(-1, 2), np.ones(w.sum() * 3)], uv.reshape(-1, 3, 2)[w].reshape(-1, 2), rcond=None)[0]
+        if abs(abs(A[1, 1] / A[0, 0]) - 1) > .02: o.append("rings are oval")
+    return o
 
 
 def below(a):
@@ -109,6 +123,7 @@ if __name__ == "__main__":
     setup(); bad = []; w = inside(); print("gun sticks out of the gondola walls, m:", w); bad += ["walls"] if w[0] > .02 else []; D = cas.ROOT / "mil_the_mi4/preview/ubt"; D.mkdir(parents=True, exist_ok=True)
     Q = [(k, y, p) for k in (None, cas.MX) for y in range(Y0, Y1 + 1, 5) for p in [P0, *range(0, P1, 5), P1]] + [(cas.AF, y, p) for y in (Y0, 0, Y1) for p in (P0, 0, 12, P1)]
     e = reticle(); print("reticle centre off the screen centre, degrees right/up:", e); bad += ["sight is off"] if abs(e).max() > .1 else []
+    p = [(l, *glass(l)) for l in range(3) if glass(l)]; print("sight pane, faults:", p or "none"); bad += ["sight pane"] if p else []
     D_ = (10, 50, 100, 150, 200, 300)
     for k, q in SETS.items(): h = [round(100 * float(miss(q, x))) for x in D_]; print("bullet above/below the crosshair, cm at", D_, "m:", h, k); bad += ["sight not zeroed " + k] if max(abs(i) for i in h[1:5]) > 10 or abs(h[0]) > 16 or abs(q[0][0] + OFF[0] - q[2][0]) > .01 else []
     with ProcessPoolExecutor(6) as ex:

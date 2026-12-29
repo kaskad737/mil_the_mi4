@@ -167,6 +167,7 @@ def skin(V, marker):
 class Mesh:
     def __init__(self, charts):
         self.c, self.g = charts, []           # groups: P, ST, F, chart, draw, part, crease
+        self.hi = []                          # detail that is only baked into the textures, see hipoly.py: (triangles n*3*(point, normal), host charts, material)
 
     def add(self, P, ST, F, chart, draw="ext", part=0, crease=45, flip=False, smooth=None):
         P, F = np.asarray(P, float), np.asarray(F, int).reshape(-1, 3)
@@ -176,6 +177,11 @@ class Mesh:
         if flip: F = F[:, ::-1]
         self.g.append([P, np.asarray(ST, float), F, chart, draw, part, crease, smooth])
         return self
+
+    def bake(self, host, mat, fn):
+        """fn(mesh) draws raised detail. It does not go into the game: its height, normal and material are baked into the host charts."""
+        t = Mesh(Charts()); fn(t)
+        for g in t.g: V, I = corner(g[0], g[1], g[2], 0, g[6]); self.hi.append((V[:, :6][I].astype(float), host, mat))
 
     def tris(self):
         return sum(len(g[2]) for g in self.g)

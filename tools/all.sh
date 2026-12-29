@@ -5,5 +5,5 @@ python3 $T/build.py || exit 1
 python3 $T/cas.py || exit 1
 python3 $T/hud.py || exit 1
 python3 $T/nva.py || exit 1
-for t in check cas_check ubt_check holes stick solid shade preview gallery wire; do python3 $T/$t.py > work/mi4log/$t.txt 2>&1 & done; wait
-for t in check cas_check ubt_check holes stick solid shade preview gallery wire; do echo "== $t"; cut -c1-210 work/mi4log/$t.txt; done
+for t in check overlap cas_check ubt_check holes stick solid shade preview gallery wire closeups headview; do python3 $T/$t.py > work/mi4log/$t.txt 2>&1 & done; wait
+for t in check overlap cas_check ubt_check holes stick solid shade preview gallery wire closeups headview; do echo "== $t"; cut -c1-210 work/mi4log/$t.txt; done

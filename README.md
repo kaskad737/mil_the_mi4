@@ -49,6 +49,12 @@ Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types
 | ![9M14](preview/nva/9m14.jpg) | ![Mixed](preview/nva/mixed.jpg) |
 | **`nva_ahe_mi4_9m14`**: 4 Malyutka missiles | **`nva_ahe_mi4_mixed`**: 2 rocket pods and 2 Malyutkas |
 
+**Close-ups** (`tools/closeups.py`):
+
+| | |
+|---|---|
+| ![Pilots' cockpit](preview/5_cockpit.png) Pilots' cockpit | ![Details](preview/6_details.png) Louvred lid and nose leg, step, wheel, leg bracket, shut CAS door, windshield |
+
 **Status (29 December 2026):** the helicopters load in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game. New in it: rotors stay on their shafts at every distance, LODs change in smaller steps, the stern of the gondola follows photos, no painted hatch is covered by another part, and the releases contain all versions and the HUD. Missile guidance, the April Fools version, landing on the new shock absorbers, cargo and wreck are not confirmed in game either.
 
 [↑ Table of contents](#table-of-contents)
@@ -61,7 +67,7 @@ Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types
 | `.github/workflows/` | release workflow that packs `objects/` and `menu/` into archives |
 | `preview/` | pictures drawn from the finished files, outside the game; wireframes in `preview/wireframe` |
 | `tools/` | model source code, build and checks |
-| `.claude/skills/` | `pr-models` and `pr-textures` skills for Claude Code |
+| `.claude/skills/` | `pr-models` and `pr-textures` skills for Claude Code, and four Blender skills by EL4CTEO |
 
 [↑ Table of contents](#table-of-contents)
 
@@ -99,11 +105,11 @@ Triangles, counted in the finished files.
 
 | Version | Armament | LOD0 | LOD1 |
 |---|---|---|---|
-| Transport `mil_the_mi4` | gondola gun | 20127 | 11222 |
-| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 24737 | 13358 |
-| `mil_ahe_mi4_9m14` | 4 missiles | 24537 | 12770 |
-| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 25149 | 13090 |
-| `mil_ahe_mi4_aprilfools` | 40 pods | 41505 | 24374 |
+| Transport `mil_the_mi4` | gondola gun | 19252 | 11686 |
+| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 23506 | 13822 |
+| `mil_ahe_mi4_9m14` | 4 missiles | 23234 | 13234 |
+| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 23846 | 13554 |
+| `mil_ahe_mi4_aprilfools` | 40 pods | 40178 | 24838 |
 
 All five carry the gondola gun. The Vietnamese versions have the same counts.
 
@@ -111,24 +117,24 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 
 | Part | LOD0 | LOD1 | LOD2 | LOD3 | LOD4 |
 |---|---|---|---|---|---|
-| Hull, outside | 16310 | 10045 | 4263 | 1920 | 1104 |
-| Main rotor, standing | 2562 | 566 | 139 | 44 | |
+| Hull, outside | 15008 | 10347 | 4405 | 1920 | 1104 |
+| Main rotor, standing | 2562 | 566 | 187 | 44 | |
 | Tail rotor, standing | 272 | 160 | 24 | | |
-| Gondola gun | 983 | 451 | 239 | | |
-| Wreck | 8447 | 2997 | 1326 | 656 | |
-| Racks and shut door, S-5 | 2922 | 1032 | 306 | | |
-| Racks and shut door, 9M14, with the sight | 3946 | 1084 | 306 | | |
-| Racks and shut door, mixed, with the sight | 3946 | 1084 | 306 | | |
-| Racks and shut door, April Fools | 4498 | 2112 | 378 | | |
-| Pilots' cockpit | 12963 | | | | |
-| Cabin | 3318 | | | | |
+| Gondola gun | 1410 | 613 | 355 | | |
+| Wreck | 8035 | 3011 | 1326 | 656 | |
+| Racks and shut door, S-5 | 2566 | 1032 | 306 | | |
+| Racks and shut door, 9M14, with the sight | 3518 | 1084 | 306 | | |
+| Racks and shut door, mixed, with the sight | 3518 | 1084 | 306 | | |
+| Racks and shut door, April Fools | 4046 | 2112 | 378 | | |
+| Pilots' cockpit | 13283 | | | | |
+| Cabin | 3446 | | | | |
 
-**Textures**, about 7.2 MB, 0.5 MB more for the CAS versions and 2.8 MB more for the Vietnamese paint:
+**Textures**, about 8.2 MB, 0.5 MB more for the CAS versions and 2.8 MB more for the Vietnamese paint:
 
 | Texture | Size | Format |
 |---|---|---|
 | Hull, colour | 2048×2048 | DXT1 |
-| Hull, normals | 512×512 | DXT5 |
+| Hull, normals | 1024×1024 | DXT5 |
 | Pilots' cockpit | 2048×1024 | DXT5 |
 | Cabin | 1024×1024 | DXT5 |
 | Rotors | 512×256 | DXT5 |
@@ -137,6 +143,7 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 | Vietnamese hull, colour | 2048×2048 | DXT1 |
 | Vietnamese racks, colour | 512×512 | DXT1 |
 
+- Small raised parts are baked, not modelled: the louvred side lid, grille ribs, window rubber, vent frame, bolt heads. They exist as a detailed mesh of about 6500 triangles (`Mesh.bake` in `tools/meshlib.py`); `tools/hipoly.py` casts 16 rays per texel at it and writes normals, colour and shade into the textures. Edges of machined parts are rounded the same way.
 - The skin takes its normals from the formula of the hull, so light runs evenly past windows, lids and patches. `shade.py` checks this with a striped reflection. About 4800 rivets are painted, one every 45 mm.
 - Triangles of small parts that lie inside other parts are removed after the unwrap.
 - UV charts fill 72–82 % of the three main sheets and are at least 6 px apart.
@@ -164,9 +171,9 @@ Every triangle of the finished files, hidden lines removed. `python3 mil_the_mi4
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
-| Outside, triangles per LOD | 16310 / 10045 / 4263 / 1920 / 1104 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
-| Inside view | 12963 (pilots) + 3318 | 1919 + 1937 | 7369 |
-| Main texture | 2048×2048 DXT1, normals 512×512 DXT5 | | 2048×1024 |
+| Outside, triangles per LOD | 15008 / 10347 / 4405 / 1920 / 1104 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
+| Inside view | 13283 (pilots) + 3446 | 1919 + 1937 | 7369 |
+| Main texture | 2048×2048 DXT1, normals 1024×1024 DXT5 | | 2048×1024 |
 
 For reference, PR's Chinook has 11635 / 7629 / 4498 / 2166 / 467, so the Mi-4's first LOD is above it.
 
@@ -215,7 +222,7 @@ From the folder that contains `mil_the_mi4` (about 3 minutes):
 ```
 bash mil_the_mi4/tools/all.sh
 ```
-This builds the archives and runs the checks: `check` (references, budgets, collision, cargo, painted hatches that another part covers), `holes` (gaps and back faces, also behind the pilots' glass from 74 head positions), `cas_check` and `ubt_check` (see below), `stick` (parts that poke through or float, the whole machine at every LOD distance), `solid` (close-ups looking for holes in parts), `shade` (breaks of light, facets, triangles nobody sees, jumps of texture sharpness), `preview`, `gallery` and `wire` (pictures).
+This builds the archives and runs the checks: `check` (references, budgets, collision, cargo, painted hatches that another part covers), `holes` (gaps and back faces, also behind the pilots' glass from 74 head positions), `cas_check` and `ubt_check` (see below), `stick` (parts that poke through or float, the whole machine at every LOD distance), `solid` (close-ups looking for holes in parts), `shade` (breaks of light, facets, triangles nobody sees, jumps of texture sharpness), `overlap` (does a part sit on a lid, grille, hatch or window), `preview`, `gallery`, `wire`, `closeups` and `headview` (pictures).
 
 `RESULT: clean` from `check` means that no problem was found. The only Russian text in the code is what is painted on the instruments in the cockpit (`pitpaint.py`).
 
@@ -226,7 +233,7 @@ This builds the archives and runs the checks: `check` (references, budgets, coll
 - `tools/unwrap.py` cuts the hull like the Lynx: straight sides, belly and tops. Both round ends open like a flower: an uncut disc in the middle and 8 wide petals (`body@N` nose, `body@S` stern around the tail boom joint); the nose tip is a flat nonagon, not a point. The front ends of the sides, belly and bonnet, the tail boom tip and the domes of the air intakes open into petals. Wheels are discs plus a tread strip. Faces stretched more than 1.5 times: 2 % of the outside area (26 % before; PR's Lynx 5 %, Z-9 4 %). All LODs and the wreck share the same pieces, so every LOD must keep the cut lines: section angles -63, -46, 0, 27, 54, 90 and stations 3.69, 3.27, 2.85, 1.64, -2.66, -3.85.
 - UV cuts must not show on the model: texels beside a cut repeat the nearest LOD 0 texel (`beside` in `tools/paint.py`), and rivets that a cut would split are left out.
 - Skin around portholes, windows and vents is patched on the vertices already there (`earcut`, `relax` in `tools/prims.py`). `flip` then turns the inner edges to avoid long thin triangles; it adds no vertices and never moves the outline, so no cracks appear. The cabin door gets extra inner points (`inset`): a ring around its window and rows on the curve below. `tools/slivers.py` lists the uneven places that remain, mostly tubes and struts.
-- `tools/cull.py` removes triangles that the pilots cannot see from their model, geom 0 LOD 0 (18355 -> 12963). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
+- `tools/cull.py` removes triangles that the pilots cannot see from their model, geom 0 LOD 0 (18355 -> 13283). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
 - `Charts.pack` in `tools/meshlib.py` packs UV charts by their real outline. The layout is stored in `work/mi4uv` and recalculated when the shape changes. The slow loops (rasterising, pixel map, shading, noise, packing) are in `raster.c`, compiled by gcc on the first run. Charts are at least 6 px apart (`GAP`); the PR guide on [texture bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html) asks for 3 px or more, and `uvmap.py` prints the smallest gap found in the finished files. UV pictures: `python3 mil_the_mi4/tools/uvmap.py` writes to `preview/uv`.
 
 - The co-pilot's fan spins while somebody is in the helicopter, set up as on `ru_the_mi8amtsh`. Its blades are part 7 (`fan` in `tools/pit.py`, `aRotationFan` in `tools/conf.py`).
@@ -239,11 +246,13 @@ Piston engine sounds (A-1H, as on the H-34), boarding animations, effects and th
 [↑ Table of contents](#table-of-contents)
 
 ## Gondola gun
+![View through the sight](preview/7_gunner.png)
+
 Every Mi-4 has it. It fires as the 7.62 mm PKT of the PR vehicles; the real Mi-4 had the 12.7 mm A-12.7 there. The textures and the model, apart from the place of its sight, are those of the stock Berezin UBT (`berezin_ubt`), which no PR vehicle used. `mil_the_mi4_ubt` sets it up: the round (`762_54_g3`, 855 m/s), recoil, spread, overheating, 900 rounds per minute, boxes of 250 rounds and sounds of the PKT on the T-72 and BTR. Every version has one box in the gun and five spare; the CAS versions use the same setup under their own name, `mil_ahe_mi4_ubt`. The bullet leaves the muzzle (`fire.projectileStartPosition`), 15 cm under the sight, and the gun is raised by 0.18° in the mount, so the sight is zeroed at 200 m (`ZERO` in `tools/conf.py`). Calculated: 12 cm low at 10 m, within 7 cm from 50 to 200 m, about 40 cm low at 300 m.
 - It turns 30° to each side, 4° up and 50° down (the real mount: 30° and 55°). The gunner's eye swings around the pivot 40 cm behind it and must stay inside the gondola, because the game does not draw faces seen from behind. `tools/ubt_check.py` measures this, checks that the gun stays inside the walls and never hits the helicopter, and draws the gunner's view to `preview/ubt`.
 - The gondola follows photos of the Mi-4A in the Vantaa museum and of the Mi-4AV: glass only in front (a wide flat pane and two narrow ones swept back) and solid riveted sides. Its lower edge is flat and the stern rounds up like a boat, ending near the second porthole. Under the glass there is an open gun port. Size is scaled from the distance between the nose legs on front photos.
 - The gun stands on a small tripod, bolted to the ledge of the port. The tripod is a fixed part of the hull and the gun turns above it.
-- The ring sight stands on top of the receiver, 15 cm above the barrel, so the gunner looks through the glass, over the rail. On the stock model it hangs on the left side and cannot be moved, so `tools/ubt.py` makes our own copy of the mesh with the sight moved. Textures and sounds stay stock. The camera sits exactly behind the centre of the sight; `ubt_check.py` measures this and how far below the aiming point the gunner can see.
+- The ring sight stands on top of the receiver, 15 cm above the barrel, so the gunner looks through the glass, over the rail. On the stock model it hangs on the left side and cannot be moved, so `tools/ubt.py` makes our own copy of the mesh without the stock sight and builds a new one on top: housing, lens, two holders and the glass. The stock glass was a lopsided polygon with splinters along its edge, and the gunner saw its rings as ovals because it leans 30°; ours has a smooth outline and is stretched so that the rings look round. Textures and sounds stay stock. The camera sits exactly behind the centre of the sight; `ubt_check.py` measures this and how far below the aiming point the gunner can see.
 - On the real aircraft the flight technician fired it, kneeling behind the gun, with a K-10T collimator sight.
 - The gunner is hidden, like a tank gunner: a soldier does not fit in the gondola. The stock camera `gpmg_camera_geom1_lod0` shows him the outside model.
 
@@ -295,5 +304,7 @@ Transport, S-5, 9M14 and mixed, in folders of their own beside the `mil_` ones. 
 
 ## Claude Code skills
 `.claude/skills/pr-models` covers making vehicles from scratch, `.claude/skills/pr-textures` covers texture formats, UV, paint and rivets. Claude Code picks them up when you open this repository.
+
+The four `blender-*` skills (`blender-hardsurface-modeling`, `blender-retopology-uv`, `blender-texture-baking`, `blender-asset-qa`) come from [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills), copyright (c) 2026 EL4CTEO, MIT licence; the licence text is in each folder. Their text is unchanged apart from a note at the top. Their Blender scripts are not included. Many of the rules in `pr-models` and `pr-textures` on edges, UV, baking and checking are based on them.
 
 [↑ Table of contents](#table-of-contents)

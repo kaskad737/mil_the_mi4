@@ -14,7 +14,7 @@ SPOTS = {"hub": (M.HUB, 1.7), "blade root": (M.HUB + [0, 0, 1.2], 1.2), "blade t
 def one(a):
     name, soup, c, size, d, S = a; d = norm(A(*d)); r = norm(np.cross(A(0, 1, 0), d)) if abs(d[1]) < .95 else A(1, 0, 0); u = np.cross(d, r); c = A(*c); Z = np.full((2, S, S), 1e30); X = None
     for k, P, N, UV in soup:
-        q = P - c; x, y, z = q @ r, q @ u, q @ d; b = (abs(x).min(1) < size) & (abs(y).min(1) < size) | (np.linalg.norm(q, axis=2).min(1) < size) | (np.ptp(x, 1) > size) | (np.ptp(y, 1) > size); P, x, y, z = P[b], x[b], y[b], z[b]
+        q = P - c; x, y, z = q @ r, q @ u, q @ d; b = (x.min(1) < size) & (x.max(1) > -size) & (y.min(1) < size) & (y.max(1) > -size); P, x, y, z = P[b], x[b], y[b], z[b]
         if not len(P): continue
         f = (np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]) @ -d > 0) | (k == "glass"); sc = np.stack([S / 2 + x * S / size, S / 2 - y * S / size, z], 2)
         for j, w in ((0, f), (1, ~f)):
@@ -22,6 +22,16 @@ def one(a):
     bad = (Z[1] < 1e29) & (Z[1] < Z[0] - .006); e = bad.copy()
     for ax in (0, 1): e &= np.roll(bad, 1, ax) & np.roll(bad, -1, ax)       # hairlines along an edge are not counted
     yy, xx = np.nonzero(e); return name, tuple(d.round(1).tolist()), int(e.sum()), (c + r * np.median((xx - S / 2) * size / S) + u * np.median(-(yy - S / 2) * size / S) + d * np.median(Z[1][e])).round(2).tolist() if e.any() else None
+
+
+def cas_door(path=None):
+    """The shut door of the CAS versions with its porthole, also at grazing angles: this is where a flat rim once stood off the curved side."""
+    import cas; from bf2map import staticmesh as SM
+    b, r, t, *_ = V.scene(); q = SM.parse(open(path or cas.OUT / f"{cas.S5}_racks/meshes/{cas.S5}_racks.bundledmesh", "rb").read(), bundled=True); hull = V.soup(b, 1, 0, OFF); c = (-.98, M.PORT_R[2][1], M.PORT_R[2][0]); n = 0; J = []
+    door = [(k, P[w], N[w], U[w]) for k, P, N, U in V.soup(q, 0, 0) for w in [np.linalg.norm(P - c, axis=2).max(1) < 1.3]]
+    D = [(np.cos(e) * np.cos(a), np.sin(e), np.cos(e) * np.sin(a)) for a in np.radians((-80, -65, -40, 0, 40, 65, 80)) for e in np.radians((-75, -55, -30, 0, 30, 55, 75))]
+    with ProcessPoolExecutor(6) as ex: R = list(ex.map(one, [("CAS door", hull + door, c, .7, d, 420) for d in D], chunksize=4))
+    k = sorted((x for x in R if x[2] > 3), key=lambda x: -x[2]); print(f"CAS door porthole: views with a hole {len(k)} of {len(D)}", [x[1:] for x in k[:3]]); return len(k)
 
 
 if __name__ == "__main__":
@@ -33,4 +43,5 @@ if __name__ == "__main__":
         for n in SPOTS:
             k = sorted((x for x in R if x[0] == n and x[2] > 3), key=lambda x: -x[2])
             if k: T += len(k); print(f"LOD{l} {n}: views with a hole {len(k)} of {len(D)}, worst", [x[1:] for x in k[:3]])
+    T += cas_door()
     print("SOLIDITY:", "no holes" if not T else f"{T} views with holes")

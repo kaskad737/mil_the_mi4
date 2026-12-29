@@ -263,12 +263,14 @@ def fan(m, ring, c, out, chart="_glass", draw="glass", part=0, two=False):
 def panel(m, q, holes, chart, out, inner=False, glass=True, n=3, r=.06, gasket=True, back=True):
     """Cockpit wall q (bottom-front, bottom-rear, top-rear, top-front) with windows of any shape; holes in fractions (u back, v up)."""
     q = [np.asarray(x, float) for x in q]; w = max(np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[2] - q[3])); h = (np.linalg.norm(q[3] - q[0]) + np.linalg.norm(q[2] - q[1])) / 2; m.c.add(chart, w, h, "ext", "skin", 1.1); m.c.add("frame_in", .4, .4, "int", "frame", .6)
-    b = lambda u, v: (1 - v) * ((1 - u) * q[0] + u * q[1]) + v * ((1 - u) * q[3] + u * q[2]); H = [rounded(np.array(x) * [w, h], r, n) / [w, h] for x in holes]; U, F = earcut([(0, 0), (1, 0), (1, 1), (0, 1)], H, (w, h)); P = np.array([b(*u) for u in U]); ST = np.stack([U[:, 0], 1 - U[:, 1]], 1)
+    b = lambda u, v: (1 - v) * ((1 - u) * q[0] + u * q[1]) + v * ((1 - u) * q[3] + u * q[2]); H = [rounded(np.array(x) * [w, h], r, n) / [w, h] for x in holes]; H = [x + (x.mean(0) - x) * (.008 / np.linalg.norm((x - x.mean(0)) * [w, h], axis=1))[:, None] for x in H] if gasket and not inner else H; U, F = earcut([(0, 0), (1, 0), (1, 1), (0, 1)], H, (w, h)); P = np.array([b(*u) for u in U]); ST = np.stack([U[:, 0], 1 - U[:, 1]], 1)
     nn = np.cross(q[1] - q[0], q[3] - q[0]); fl = nn @ np.asarray(out, float) < 0; nn = norm(nn) * (-1 if fl else 1); m.add(P, ST, F, chart, "ext", 0, 30, fl)
     if inner or back: m.add(P - (nn * .004 if not inner else 0), ST, F, "frame_in", "int", 0, 30, not fl)
     for x in H:
         R = np.array([b(*u) for u in x]); c = R.mean(0)
         if glass: fan(m, R, c, nn, two=inner)
         if gasket and not inner:      # rubber edging
-            o = R + (c - R) * .0 + norm(R - c) * .016; i = R - norm(R - c) * .010; k = len(R); L = [np.concatenate([X, X[:1]]) for X in (o + nn * .001, R + nn * .009, i - nn * .004)]; grid(m, L, "gask", (.03, 1.6), "ext", "black", .5, crease=70); g = m.g[-1]
-            if np.cross(g[0][g[2][:, 1]] - g[0][g[2][:, 0]], g[0][g[2][:, 2]] - g[0][g[2][:, 0]]).sum(0) @ nn < 0: g[2] = g[2][:, ::-1]
+            def bead(t):
+                e = norm(R - c); L = [np.concatenate([X, X[:1]]) for X in [R + e * (.012 - .012 * np.cos(a)) + nn * (.009 * np.sin(a) - .001) for a in np.linspace(0, np.pi, 9)]]; grid(t, L, "gask", (.03, 1.6), crease=80); g = t.g[-1]
+                if np.cross(g[0][g[2][:, 1]] - g[0][g[2][:, 0]], g[0][g[2][:, 2]] - g[0][g[2][:, 0]]).sum(0) @ nn < 0: g[2] = g[2][:, ::-1]
+            m.bake((chart,), "black", bead)

@@ -50,7 +50,7 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 - Make a feature real geometry when it casts depth at close range (grilles, louvres, hatches with a lip). Rivets and panel lines stay in the texture.
 
 ## Hard surfaces and acceptance
-Adapted from [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) (MIT; hardsurface-modeling, retopology-uv, texture-baking, asset-qa) to our scripts. Blender is not needed. For UV and baking see `pr-textures`.
+Adapted from [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) (MIT; hardsurface-modeling, retopology-uv, texture-baking, asset-qa) to our scripts. Blender is not needed. The originals are next to this skill: `blender-hardsurface-modeling`, `blender-retopology-uv`, `blender-texture-baking`, `blender-asset-qa`. For UV and baking see `pr-textures`.
 
 **Before details.** Settle the main shapes from the front, the side and three-quarter at game distance, one known dimension and the contact points. Panels and fasteners come after that.
 
@@ -66,6 +66,12 @@ Adapted from [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills)
 **Silhouette**
 - A polygon falls short of its circle by `r × (1 − cos(π/n))`. Turn that into pixels at the viewing distance and choose `n` from it. If an outline is off by more than 1 pixel at 6 m, add a side.
 - Save triangles where nobody can see them: `shade.py` counts these. Make sure first that they do not show through glass.
+- **Rims on a curved skin follow the skin point by point.** A flat ring on the side axis stood off the curved door and the sky showed through. Build every row from the surface function (`porthole` in `model.py`) and share it between all windows.
+- **Nothing sits on a lid, grille, hatch, vent or window.** `overlap.py` compares the footprint of every part with every outline, frame and rivets included. It found the nose leg fairing and the exhaust pipe on the louvred lid.
+- A cut in a tapering hull has different heights at its two ends: take both from the skin, or the corner patch leaves a wedge open (`doortop`).
+- **Bake relief that does not change the outline** (`hipoly.py`): lids, ribs, bolts, rubber beads. Draw them with `m.bake(host charts, material, fn)`; slope the walls, because a ray along the normal never meets a vertical one. Look at the coverage map: half of the triangles were missing once because of a sign in the ray test, and the total alone looked fine.
+- **Look at transparent parts as transparent.** The preview drew the sight glass solid, so nobody saw that the stock outline was lopsided and splintered. Mark your own faces with mirrored UV with `0x10000`, or the relief is lit the wrong way round. Stretch a leaning reticle by 1/cos of the lean (`sight()` in `ubt.py`).
+- Choose faces for a check by their bounding box, not by vertices in the frame: a large face with no vertex in the frame gets lost.
 
 **Details**
 - A control sits on a base, an opening has a rim and a recessed inside, and parts made the same way share one edge radius.
@@ -141,6 +147,7 @@ In a report give the place, the size in centimetres or triangles, and what the c
 | `check.py` | references, budgets, collision, cargo | change the name |
 | `holes.py` | see-through gaps and back faces from seats and outside, and behind the pilots' glass from every head position | change eye points and the judged zone |
 | `stick.py` | what pokes through the skin, what floats | change points |
+| `hipoly.py`, `overlap.py` | baking relief from a detailed mesh; does a part sit on a grille, hatch or window | change `features` |
 | `solid.py` | holes in parts: close-ups from all sides | change `SPOTS` |
 | `uvmap.py` | UV over textures, fill ratio, smallest gap between charts | as is |
 | `preview.py`, `show.py` | pictures from the FINISHED files | change views |
@@ -150,7 +157,7 @@ In a report give the place, the size in centimetres or triangles, and what the c
 | `nva.py` | the same vehicle for another faction, made from the finished files | change names and paint |
 | `hud.py` | HUD files and the menu archive | change numbers and texts |
 | `cas.py`, `cas_check.py` | armed versions, their clearances and pictures | change racks, weapons, points |
-| `gallery.py` | one picture of every version for the README | change the list |
+| `gallery.py`, `closeups.py`, `wire.py` | pictures for the README; a picture without a script goes stale unnoticed | change the list |
 | `ubt_check.py` | gun stays inside its walls, never hits its own vehicle, gunner's view | change the gun and limits |
 | `install_test.py`, `cas_level.py` | files for a test on a map | change name and places |
 

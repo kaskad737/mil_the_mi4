@@ -154,26 +154,40 @@ def on_hull(s):
     return f
 
 
-DOORY = (float(ring(DOOR[0], [-46.], -1)[0, 1]), float(ring(DOOR[0], [18.8], -1)[0, 1])); DOORR = .13          # doorway: bottom and top of the cut in the skin, radius of the corners (photos of Vantaa: all four are rounded)
+DOORY = (float(ring(DOOR[0], [-46.], -1)[0, 1]), float(ring(DOOR[0], [18.8], -1)[0, 1])); DOORT = float(ring(DOOR[1], [18.8], -1)[0, 1])          # the skin narrows to the tail, so the cut is higher at its rear edge than at the front one
+DOORR = .13          # doorway: bottom and top of the cut in the skin, radius of the corners (photos of Vantaa: all four are rounded)
 
 
 def doorline(d=0., n=6):
     """Outline of the doorway as (z, y), moved inward by d."""
     a, b = DOOR[0] - d, DOOR[1] + d; lo, hi = DOORY[0] + d, DOORY[1] - d; r = DOORR - d * .5; o = []
     for cz, cy, a0 in ((a - r, hi - r, 0), (b + r, hi - r, 90), (b + r, lo + r, 180), (a - r, lo + r, 270)): o += [(cz + r * np.cos(q), cy + r * np.sin(q)) for q in np.radians(a0 + np.linspace(0, 90, n))]
-    return np.array(o)
+    o = np.array(o); o[:, 1] += (doortop(o[:, 0]) - DOORY[1]) * (o[:, 1] - DOORY[0]) / (DOORY[1] - DOORY[0]); return o
+
+
+def doortop(z):
+    """Upper edge of the doorway at z."""
+    return DOORY[1] + (DOORT - DOORY[1]) * (DOOR[0] - z) / (DOOR[0] - DOOR[1])
 
 
 def doorcorners(m, lv, wall, cabin):
     """Rounds the corners of the rectangular cut: skin outside, cabin wall inside, curved reveal between them. cabin(z, y) -> point and UV of the wall."""
-    n = 6 if lv == 0 else 3; skin = on_hull(-1); lo, hi = DOORY; wy = lambda y: FLOOR + (y - lo) / (hi - lo) * (.71 - FLOOR); inner = lambda z, y: cabin(z, wy(y))
-    for i, (cz, cy) in enumerate(((DOOR[0], hi), (DOOR[1], hi), (DOOR[1], lo), (DOOR[0], lo))):
+    n = 6 if lv == 0 else 3; skin = on_hull(-1); lo, hi = DOORY; wy = lambda y: FLOOR + (y - lo) / (hi - lo) * (.71 - FLOOR); inner = lambda z, y: cabin(z, wy(lo + (y - lo) * (hi - lo) / (doortop(z) - lo)))
+    for i, (cz, cy) in enumerate(((DOOR[0], hi), (DOOR[1], DOORT), (DOOR[1], lo), (DOOR[0], lo))):
         arc = doorline(0, n)[i * n:(i + 1) * n]
         for sf, nm_, sh, mt, sg in ((skin, "body", "ext", "skin", -1), (inner, "cabin", "int", "cabin", 1)):
             V = [sf(cz, cy)] + [sf(*q) for q in arc]; P = np.array([q[0] for q in V], float); S = np.array([q[1:] for q in V], float); F = np.array([[0, j, j + 1] for j in range(1, len(V) - 1)]); w = np.cross(P[F[:, 1]] - P[0], P[F[:, 2]] - P[0])[:, 0].sum() * sg; m.add(P, S, F, nm_, sh, 0, 40, w < 0)
         sz, sy = np.sign(cz - sum(DOOR) / 2), np.sign(cy - (lo + hi) / 2); e_ = lambda q: (q[0] + sz * .007, q[1] - sy * .015) if abs(q[0] - cz) < 1e-6 else (q[0] - sz * .015, q[1] + sy * .007); arc = [e_(arc[0]), *arc, e_(arc[-1])]          # the strip runs on behind the straight reveals, so no crack is left
-        o_, i_ = np.array([skin(*q)[0] for q in arc]), np.array([inner(*q)[0] for q in arc]); grid(m, [o_, i_], "jround", (.12, .22), "int", "metalint", .8, crease=60); g = m.g[-1]; T_ = g[0][g[2]]; w = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]).sum(0)
+        o_, i_ = np.array([skin(*q)[0] for q in arc]), np.array([inner(*q)[0] for q in arc]); o_[[0, -1], 0] += .02 if lv == 0 else .045; o_[:, 0] += .006 * (lv > 0); grid(m, [o_, i_], "jround", (.12, .22), "int", "metalint", .8, crease=60); g = m.g[-1]; T_ = g[0][g[2]]; w = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]).sum(0)
         if w @ A(0, (lo + hi) / 2 - cy, sum(DOOR) / 2 - cz) < 0: g[2] = g[2][:, ::-1]
+
+
+def porthole(m, surf, z, y, n, s, ring="pring"):
+    """Rim and domed glass of a round window. surf(z, y) - point of the skin. Every row follows the skin, so on a curved side no gap opens between the rim, the skin and the glass."""
+    a = np.arange(n + 1) / n * 2 * np.pi; at = lambda r, d: np.array([np.asarray(surf(z + r * np.cos(q), y + r * np.sin(q)), float) + A(s * d, 0, 0) for q in a])
+    def out(): g = m.g[-1]; g[2] = g[2] if np.cross(g[0][g[2][:, 1]] - g[0][g[2][:, 0]], g[0][g[2][:, 2]] - g[0][g[2][:, 0]])[:, 0].sum() * s > 0 else g[2][:, ::-1]
+    grid(m, [at(r, d) for d, r in ((-.02, .215), (.020, .205), (.006, .176))], ring, (.075, 1.08), mat="metal", dens=.8, crease=50); out()
+    c = lambda k: np.stack([.5 + .48 * k * np.cos(a), .5 + .48 * k * np.sin(a)], 1); R = [at(HOLE, .012), at(HOLE * .66, .052)]; P = np.concatenate(R); k = n + 1; F = np.concatenate([[[j, k + j, k + j + 1], [j, k + j + 1, j + 1]] for j in range(n)]); m.add(P, np.concatenate([c(1), c(.66)]), F, "_glass", "glass", 0, 80); out(); fan(m, R[1][:-1], np.asarray(surf(z, y), float) + A(s * .072, 0, 0), (s, 0, 0))
 
 
 def ports(m, lv, wall, out=True):
@@ -184,9 +198,7 @@ def ports(m, lv, wall, out=True):
             h = circle(z, y, n); O = np.array([on_hull(s)(*p)[0] for p in h]); I = np.array([[s * wall(p[1]), p[1], p[0]] for p in h]); c = lambda P: np.concatenate([P, P[:1]])
             grid(m, [c(O), c(I)], "pjamb", (.08, 1.2), "int", "metalint", .8, flip=s < 0, crease=60); o = A(s, 0, 0)
             if out and lv == 0:
-                lathe(m, [(-.02, .215), (.020, .205), (.006, .176)], n, "pring", (s, 0, 0), (O[:, 0].mean(), y, z), mat="metal"); C = A(O[:, 0].mean(), y, z); d = [C + o * a + (O * A(0, 1, 1) + A(C[0], 0, 0) - C) * k for a, k in ((.012, 1), (.052, .66))]
-                a = np.arange(n + 1) / n * 2 * np.pi; e = lambda k: np.stack([.5 + .48 * k * np.cos(a), .5 + .48 * k * np.sin(a)], 1); P = np.concatenate([c(x) for x in d]); F = [[i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1] for i in (0,) for j in range(n)] + [[i * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1] for i in (0,) for j in range(n)]
-                F = np.array(F); v = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])[:, 0].sum() * s < 0; m.add(P, np.concatenate([e(1), e(.66)]), F, "_glass", "glass", 0, 80, v); fan(m, d[1], C + o * .072, o)
+                porthole(m, lambda *p: on_hull(s)(*p)[0], z, y, n, s)
             else: fan(m, O, O.mean(0) + o * (.01 if out else 0), o if out else -o)
 
 
@@ -257,7 +269,7 @@ def fin(m, lv):
     if lv < 3:
         top = G[-1][:-1]; disc(m, top, top.mean(0), "fincap", (.2, .3), flip=False)
     if lv < 2:
-        lathe(m, [(-.12, .0), (-.10, .09), (.05, .13), (.20, .075), (.40, .055)], 12 if lv == 0 else 6, "tgear", (1, 0, 0), (0, TAIL[1], TAIL[2]), mat="metal")
+        lathe(m, [(-.12, .0), (-.10, .09), (.05, .13), (.20, .075), (.40, .055), (.40, 0)], 12 if lv == 0 else 6, "tgear", (1, 0, 0), (0, TAIL[1], TAIL[2]), mat="metal")
     elif lv < 3: lathe(m, [(-.12, 0), (-.05, .11), (.42, .06), (.42, 0)], 5, "tgear", (1, 0, 0), (0, TAIL[1], TAIL[2]), mat="metal")          # carries the tail rotor
     for s in (-1, 1):
         if lv < 3:
@@ -376,6 +388,11 @@ def hood(m, lv, inner=False):
     elif lv < 3: lathe(m, [(0, .27), (.10, .20), (.36, .10), (.44, .10)], 6, "mastfair", (0, 1, 0), (0, 1.99, 0), mat="skin")          # up to the rotor hub: without it the rotor hangs in the air
 
 
+def lipnormals(g, L):
+    """Normals of a round lip from its own curve: along the section and around the mouth."""
+    a = np.gradient(L, axis=0); w = np.concatenate([L[:, -2:-1], L, L[:, 1:2]], 1); b = w[:, 2:] - w[:, :-2]; n = norm(np.cross(a, b)).reshape(-1, 3); f = g[0][g[2]]; t = np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0]); g[7] = n * np.sign((t * n[g[2]].mean(1)).sum())
+
+
 def ears(m, lv):
     """Air intakes: tall D-shaped cut in front, dome at the back (from photos and drawing, not round)."""
     n = 16 if lv == 0 else 8 if lv < 2 else 6 if lv == FAR else 4; zw = 1.76; Y0, H0, W0 = .46, .315, .37
@@ -387,7 +404,7 @@ def ears(m, lv):
         for P, (z, _) in zip(G, st): shape(P, z)
         grid(m, G, "earL", (.90, 1.0), flip=s < 0, crease=55, s=[(2.09 - z) / .875 for z, _ in st], t=a / np.pi + .5); O = shape(f(.975, 2.09), 2.09); C = A(s * 1.115, Y0, 0); c = lambda P: np.concatenate([P, P[:1]])
         rim = lambda d, z: c(np.stack([C[0] + (O[:, 0] - C[0]) * (1 - d / .13), C[1] + (O[:, 1] - C[1]) * (1 - d / .31), np.full(len(a), z)], 1)); L = [rim(0, 2.09), rim(-.008, 2.100), rim(.004, 2.117), rim(.020, 2.113), rim(.030, 2.085)] if lv == 0 else [rim(0, 2.09), rim(.024, 2.09)]
-        grid(m, L, "earlip", (.05, 1.7), mat="earlip", flip=s > 0, crease=70); i2 = rim(.034, 1.79); grid(m, [L[-1], i2], "earin", (.30, 1.6), mat="dark", flip=s > 0); m.c.add("earback", .5, .5, "ext", "dark", .4); fan(m, i2[:-1], i2[:-1].mean(0), (0, 0, 1), "earback", "ext")
+        grid(m, L, "earlip", (.05, 1.7), mat="earlip", flip=s > 0, crease=70); lipnormals(m.g[-1], np.array(L)); i2 = rim(.034, 1.79); grid(m, [L[-1], i2], "earin", (.30, 1.6), mat="dark", flip=s > 0); m.c.add("earback", .5, .5, "ext", "dark", .4); fan(m, i2[:-1], i2[:-1].mean(0), (0, 0, 1), "earback", "ext")
         w = [P for P, (z, _) in zip(G, st) if z >= zw - 1e-6]; w = w if len(w) > 1 else [O, f(1, zw)]; poly(m, [P[0] for P in w] + [P[-1] for P in w[::-1]], "earwall", (-s, 0, 0), dens=.6)      # wall on the hull side
         if lv == 0:
             tube(m, [(s * 1.09, Y0 - .27, 2.03), (s * 1.09, Y0 + .27, 2.03)], .012, 4, "vane", mat="dark"); lathe(m, [(-.01, .024), (.012, .022), (.036, 0)], 6, "earlamp", (s, 0, 0), (s * (.88 + W0), Y0 + .02, 1.80), mat="beacon")
@@ -486,23 +503,28 @@ def gondola(m, lv):
         for s in (-1, 1): a, b = q3(s); d = b - a; o = A(s * .81, 0, .585) * .006; a, b = a + d * .06 + o, b - d * .06 + o; poly(m, [up(a, SILL), up(b, SILL), up(b, -.86), up(a, -.87)], "gwin2", (s, 0, 1), mat="glassdark", dens=.5)
 
 
+def bolt(m, n, o, r, h):
+    """Hexagonal head on a washer, for the detailed mesh."""
+    lathe(m, [(-.002, r * 1.45), (.0025, r * 1.35), (.003, 0)], 16, "washer", n, o, crease=40); lathe(m, [(.002, r * 1.08), (h * .75, r), (h, r * .72), (h, 0)], 6, "head", n, o, crease=30)
+
+
 def strutfoot(m, s, p, d, lv):
     """Where the main leg meets the side (photo of No. 60): a bolted plate along the skin, a block with three lugs on it, two cheeks and a pin through the head of the leg. p - pin, d - down the leg."""
     y, z = p[1], p[2]; k = (hull_x(y + .05, z) - hull_x(y - .05, z)) / .10; u = norm(A(s * k, 1, 0)); n = norm(A(s, -k, 0)); w = np.cross(n, u); R = np.stack([w, u, n], 1); o = A(s * hull_x(y, z), y, z)
     kw = dict(R=R, mat="metal", dens=.8)
     if lv: cast(m, o + n * .010, (.36, .10, .05), "brkt", back=False, **kw); return
-    cast(m, o + n * .008, (.44, .092, .034), "brkt", ch=.25, bevel=.005, back=False, **kw); cast(m, o + n * .020 + u * .012, (.19, .20, .044), "brktm", ch=.25, bevel=.007, back=False, **kw)
+    cast(m, o + n * .008, (.44, .092, .034), "brkt", ch=.25, back=False, **kw); cast(m, o + n * .020 + u * .012, (.19, .20, .044), "brktm", ch=.25, back=False, **kw)
     for i in (-1, 1):
-        for j, q in ((-1, .135), (1, .135), (-1, .190), (1, .190)): lathe(m, [(0, .013), (.010, .012), (.010, 0)], 5, "brktb", n, o + n * .024 + w * i * q + u * j * .023, crease=30)
+        for j, q in ((-1, .135), (1, .135), (-1, .190), (1, .190)): m.bake(("brkt",), "metal", lambda t: bolt(t, n, o + n * .025 + w * i * q + u * j * .023, .013, .010))
     for i in (-1, 0, 1): cast(m, o + n * .068 + u * .072 + w * i * .062, (.026, .085, .064), "brktl", ch=.35, back=False, **kw)
     for i in (-1, 1):
-        c = o + w * i * .066; h = float((p - o) @ n); f = [c + n * .030 - u * .075, c + n * .030 + u * .045, c + n * (h + .030) + u * .022, c + n * (h + .042), c + n * (h + .030) - u * .030, c + n * (h - .005) - u * .055]; e = w * .011
+        c = o + w * i * .066; h = float((p - o) @ n); f = [c + n * .030 - u * .075, c + n * .030 + u * .045, c + n * (h + .030) + u * .022, c + n * (h + .042), c + n * (h + .030) - u * .030, c + n * (h - .035) - u * .055]; e = w * .011
         solid(m, [[q - e for q in f], [q + e for q in f]] + [[f[a] - e, f[(a + 1) % 6] - e, f[(a + 1) % 6] + e, f[a] + e] for a in range(1, 6)], "brktc", mat="metal", dens=.8)
-    lathe(m, [(-.092, 0), (-.092, .020), (.092, .020), (.092, 0)], 8, "brktp", tuple(w), tuple(p), dens=.8, crease=30); lathe(m, [(-.05, .046), (.05, .046)], 10, "brkth", tuple(w), tuple(p), dens=.8, crease=60)          # pin and the round head of the leg
+    lathe(m, [(-.092, 0), (-.092, .020), (.092, .020), (.092, 0)], 8, "brktp", tuple(w), tuple(p), dens=.8, crease=30); lathe(m, [(-.034, 0), (-.034, .046), (.034, .046), (.034, 0)], 10, "brkth", tuple(w), tuple(p), dens=.8, crease=60)          # pin and the round head of the leg
 
 
-def gear(m, lv, wheels=True, merged=False):
-    sg = {0: 12, 1: 6, FAR: 4, 2: 4, 3: 3}[lv]; ws = {0: 16, 1: 10, FAR: 10, 2: 8, 3: 6}[lv]
+def gear(m, lv, wheels=True, merged=False, sides=None):
+    sg = {0: 12, 1: 6, FAR: 4, 2: 4, 3: 3}[lv]; ws = sides or {0: 26, 1: 12, FAR: 10, 2: 8, 3: 6}[lv]
     for k, s in enumerate((-1, 1)):
         ax = MAIN * [s, 1, 1]
         # Legs move with the wheels, as on the stock Lynx: the lower part belongs to the wheel (marker 100 + part), tubes between the hull and the wheel stretch and turn (110 + part)
@@ -514,14 +536,19 @@ def gear(m, lv, wheels=True, merged=False):
             tube(m, [ax - A(s * .18, 0, 0), ax + A(s * .02, 0, 0)], .05, sg, "axle", cap=True, part=own(pm))
         else: tube(m, [(s * .94, .98, -.92), ax], .06, 3, "oleo")
         if lv == 0:      # clamps, bracket, brake hose
-            for q in (.40, .68): box(m, at(q) + A(0, 0, -.125), (.075, .035, .13), "foot", mat="grate")
-            for q in (.132, .66, .795): lathe(m, [(-.03, .064), (-.025, .080), (.025, .080), (.03, .064)], 10, "collar", tuple(d), at(q))
-            lathe(m, [(-.05, .043), (-.045, .062), (.03, .062), (.035, .043)], 10, "collar2", tuple(d), at(.965), part=own(pm))
+            for q in (.40, .68):          # small step: a plate with a raised edge and anti-slip ribs, both baked
+                p = at(q) + A(0, 0, -.125); box(m, p, (.075, .035, .13), "foot", mat="step", dens=2.6); top = p[1] + .0175
+                def tread(t):
+                    for z in np.linspace(-.044, .044, 6): tube(t, [p + A(-.026, .0175, z), p + A(.026, .0175, z)], .0045, 8, "rib")
+                    e = [p + A(x, .0175, z) for x, z in ((-.034, -.061), (.034, -.061), (.034, .061), (-.034, .061))]; tube(t, e + e[:1], .0035, 8, "rim")
+                m.bake(("foot",), "step", tread)
+            for q in (.132, .66, .795): lathe(m, [(-.03, .046), (-.025, .080), (.025, .080), (.03, .046)], 10, "collar", tuple(d), at(q))
+            lathe(m, [(-.05, .036), (-.045, .062), (.03, .062), (.035, .036)], 10, "collar2", tuple(d), at(.965), part=own(pm))
             for z in (-.42, -2.05): box(m, (s * .57, hull_y(.57, z) - .012, z), (.13, .06, .12), "brkt2")
             tube(m, [at(.79) + A(s * .06, .02, -.06), at(.86) + A(s * .10, 0, -.13), ax + A(-s * .14, .05, -.05)], .011, 5, "hose", mat="black", part=pull(pm))
         if lv < 2: strutfoot(m, s, a, d, lv)
         # Nose leg from photos (Vantaa; the Polish machine): it goes into the skin under a round fairing behind the exhaust pipe, a sleeve with two braces going back and inward at its lower end, a short bright piston, one curved half-fork on the outer side
-        nx = NOSE * [s, 1, 1]; z = NOSE[2] + .06; Q = lambda x, y, dz=0.: A(nx[0] + s * x, y, z + dz); top = A(s * .715, -.47, z); jn = Q(0, -1.12)
+        nx = NOSE * [s, 1, 1]; z = NOSE[2] + .06; Q = lambda x, y, dz=0.: A(nx[0] + s * x, y, z + dz); top = A(s * .715, -.51, z); jn = Q(0, -1.12)
         tube(m, [top, jn if lv < 2 else Q(0, -1.29 if lv < 3 else -1.62)], .055, sg, "nleg", cap=True)
         if 2 <= lv < 3: tube(m, [Q(0, -1.26), Q(.13, -1.42), A(nx[0] + s * .13, nx[1], nx[2]), A(nx[0] + s * .03, nx[1], nx[2])], .034, sg, "nleg2")
         if lv < 2:
@@ -531,8 +558,8 @@ def gear(m, lv, wheels=True, merged=False):
             for x, w in ((.68, 1.80), (.30, 2.42)): tube(m, [Q(-.02, -1.05), (s * x, hull_y(x, w) + .06, w)], .024, 8 if lv == 0 else 5, "nbr")
         if lv == 0:
             for x, w in ((.68, 1.80), (.30, 2.42)): box(m, (s * x, hull_y(x, w) - .004, w), (.10, .035, .12), "nfoot")
-            an = np.radians(np.arange(0, 91, 18)); lathe(m, [(-.07, .098)] + [(.055 * np.sin(q), .098 * np.cos(q)) for q in an], 14, "ndome", (s * .80, -.60, 0), A(s * (hull_x(-.44, z) - .012), -.44, z), mat="skin")
-            for y, r in ((-1.045, .068), (-1.115, .062)): lathe(m, [(-.025, r - .012), (-.02, r), (.02, r), (.025, r - .012)], 8, "ncol", (0, 1, 0), Q(-.05 * (y + 1.12) / -.65, y))
+            an = np.radians(np.arange(0, 91, 18)); lathe(m, [(-.07, .098)] + [(.055 * np.sin(q), .098 * np.cos(q)) for q in an], 14, "ndome", (s * .80, -.60, 0), A(s * (hull_x(-.505, z) - .012), -.505, z), mat="skin")
+            for y, r in ((-1.045, .068), (-1.115, .062)): lathe(m, [(-.025, .030), (-.02, r), (.02, r), (.025, .030)], 8, "ncol", (0, 1, 0), Q(-.05 * (y + 1.12) / -.65, y))
             a = Q(-.02, -.97, .02); tube(m, [a, a + A(0, -.01, .07), a + A(0, -.01, .30), a + A(0, -.01, .45)], [.03, .024, .019, .017], 6, "pitot", cap=True)
         if not wheels: continue
         for c, r, w, p in ((ax, .36, .11, k + 1), (nx, .24, .065, k + 3)):
@@ -562,7 +589,7 @@ LID = (2.57, 3.21, -.34, .17)      # cowling side panel: z, z, y, y
 
 
 def sidelid(m, s):
-    """Louvred panel as geometry: flange for rivets, raised lip, six stepped slats. Uses the UV of the hull side below, so the pattern lines up by itself."""
+    """Louvred panel for the detailed mesh: flange for rivets, raised lip, six stepped slats. It is baked into the hull side below."""
     z0, z1, y0, y1 = LID; r = .045; surf = on_hull(s)
     def pt(z, y, d):
         p, u, v = surf(z, y); f = lambda a, b: np.asarray(surf(a, b)[0], float); n = np.cross(f(z + .01, y) - f(z - .01, y), f(z, y + .01) - f(z, y - .01)); n = n / np.linalg.norm(n); return np.asarray(p, float) + n * d * (1 if n[0] * s > 0 else -1), (u, v)
@@ -574,7 +601,7 @@ def sidelid(m, s):
     m.c.add("lidw", 1.2, .030, "ext", "lidw", 1.)
     def sheet(R, crease, wall):          # wall: wall rows. On the hull UV they collapse to a line, so they have their own chart with plain paint
         n, k = len(R), len(R[0]); P = np.array([[x[0] for x in w] for w in R]); ST = np.array([[x[1] for x in w] for w in R]); u = np.linspace(0, 1, k); q = np.array([(j, j + 1, k + j + 1, j, k + j + 1, k + j) for j in range(k - 1)]).reshape(-1, 3)
-        f = np.cross(P[1:, :-1] - P[:-1, :-1], P[1:, 1:] - P[:-1, :-1]); fl = f[..., 0].sum() * s > 0; F = np.concatenate([q + i * k for i in range(n - 1) if i not in wall]); m.add(P.reshape(-1, 3), ST.reshape(-1, 2), F, "body", "ext", 0, crease, fl, hull_normals(P.reshape(-1, 3), ST.reshape(-1, 2)))          # shaded like the skin around: the steps stand out by their edges
+        f = np.cross(P[1:, :-1] - P[:-1, :-1], P[1:, 1:] - P[:-1, :-1]); fl = f[..., 0].sum() * s > 0; F = np.concatenate([q + i * k for i in range(n - 1) if i not in wall]); m.add(P.reshape(-1, 3), ST.reshape(-1, 2), F, "body", "ext", 0, crease, fl)
         for i in wall: m.add(P[i:i + 2].reshape(-1, 3), np.concatenate([np.stack([u, u * 0], 1), np.stack([u, u * 0 + 1], 1)]), q, "lidw", "ext", 0, crease, fl)
     sheet([[pt(cz + nz * (r + e), cy + ny * (r + e), d) for cz, cy, nz, ny in o] for e, d in prof], 40, (0, 2, 4))
     Z = np.linspace(z1 - .004, z0 + .004, 7); Y = np.linspace(y0 + .004, y1 - .004, 8); R = []
@@ -582,7 +609,7 @@ def sidelid(m, s):
     sheet(R + [[pt(Z[-1] - .004, y, .0) for y in Y]], 30, range(1, 12, 2))
 
 
-EXH = [(.46, -.27, 3.23), (.56, -.36, 3.18), (.65, -.45, 3.11), (.73, -.54, 3.03), (.80, -.625, 2.94)]          # exhaust pipe: comes out under the cowling in front of the nose leg and turns outward, down and back
+EXH = [(.46, -.41, 3.25), (.56, -.50, 3.20), (.65, -.59, 3.13), (.73, -.68, 3.05), (.80, -.765, 2.96)]          # exhaust pipe: comes out under the cowling in front of the nose leg and turns outward, down and back
 
 
 def bits(m, lv):
@@ -596,14 +623,14 @@ def bits(m, lv):
         for s in (-1, 1):      # nose grille: four slots on each side of the bridge
             X, B_, T_ = NOSEG; yy = lambda i, v: B_[i] + (T_[i] - B_[i]) * v
             grid(m, [[on(s * X[i], yy(i, v), .006) for v in np.linspace(0, 1, 6)] for i in range(5)], "ngrill", (.30, .60), mat="ngrill", dens=1.5, flip=s < 0, crease=70)
-            for i in (1, 2, 3): tube(m, [on(s * X[i], yy(i, v), .013) for v in np.linspace(0, 1, 5)], .010, 4, "slat", mat="skin", dens=.6)
+            m.bake(("ngrill",), "skin", lambda t: [tube(t, [on(s * X[i], yy(i, v), .010) for v in np.linspace(-.02, 1.02, 17)], .011, 12, "slat") for i in (1, 2, 3)])
             q = [(X[0], B_[0]), (X[4] - .03, B_[4]), (X[4], B_[4] + .03)] + [(X[4], yy(4, v)) for v in (.35, .7)] + [(X[4], T_[4] - .03), (X[4] - .03, T_[4] + .008)] + [(X[i], T_[i]) for i in (3, 2, 1)] + [(X[0] + .03, T_[0]), (X[0], T_[0] - .03)] + [(X[0], yy(0, v)) for v in (.66, .33)]
             tube(m, [on(s * x, y, .012) for x, y in q + q[:1]], .015, 5, "slatr", mat="skin", dens=.6)
             for i, h in enumerate(hoodholes(s)):      # hood window: rim and recessed mesh
                 P = np.array([on_top(s)(*p)[0] for p in h]); N = np.array([hull_n(p) for p in P]); D = P - N * .028; c_ = lambda P: np.concatenate([P, P[:1]]); g0 = len(m.g); grid(m, [c_(P), c_(D)], "hoodw", (.04, 1.3), mat="skin", dens=1., crease=50); g = m.g[g0]; v = np.cross(g[0][g[2][:, 1]] - g[0][g[2][:, 0]], g[0][g[2][:, 2]] - g[0][g[2][:, 0]])
                 if np.einsum("ij,ij->i", v, P.mean(0) - g[0][g[2]].mean(1)).sum() < 0: g[2] = g[2][:, ::-1]
                 _, F = earcut(h); lo, sz = h.min(0), np.ptp(h, axis=0); n_ = f"net{i}"; m.c.add(n_, *sz, "ext", "net", 2.3); m.add(D, (h - lo) / sz if s < 0 else A(0, 1) + (h - lo) / sz * A(1, -1), F, n_, "ext", 0, 80, np.cross(D[F[:, 1]] - D[F[:, 0]], D[F[:, 2]] - D[F[:, 0]])[:, 1].sum() < 0)
-        for s in (-1, 1): sidelid(m, s)
+        for s in (-1, 1): m.bake(("body",), "skin", lambda t: sidelid(t, s))
         for i, (x, y, r) in enumerate(LIGHT):
             d, o = nn(x, y), on(x, y, 0); k = 16 if i == 0 else 10; e = .012 if i else .02
             lathe(m, [(-.02, r * 1.10), (e, r * 1.07), (e + .003, r * .97), (e - .006, r * .93)], k, "lring", tuple(d), o, mat="skin", dens=.8); lathe(m, [(e - .008, r * .95), (e - .006, r * .5), (e - .005, 0)], k, "landl" if i == 0 else "lands", tuple(d), o, mat="landl" if i == 0 else "landl2", dens=3.)
@@ -612,14 +639,14 @@ def bits(m, lv):
             for i, (y, z, l_) in enumerate(HANDLES[s]): handle(m, s, y, z, l_, "LR"[s > 0] + str(i))          # own place on the texture for each: the paint must match the skin behind it
             L = [(s * (hull_x(.915, z) + .010), .915, z) for z in np.linspace(1.70, .20, 5)]; tube(m, L, .017, 5, "ledge", mat="skin", dens=.7, cap=True); box(m, (s * (hull_x(.90, .19) + .004), .90, .18), (.03, .10, .09), "ledgep", mat="skin")      # rain gutter under the cockpit door
             V = vent(s); O = np.array([on_hull(s)(*p)[0] for p in V]); B = O * A(1, 1, 1) - A(s * .20, 0, 0); c_ = lambda P: np.concatenate([P, P[:1]])          # vent opening: frame, duct, flap
-            rm = np.array([[p[0] + s * .012, *(p[1:] + norm(p[1:] - O[:, 1:].mean(0)) * .022)] for p in O]); grid(m, [c_(rm - A(s * .02, 0, 0)), c_(rm), c_(O + A(s * .006, 0, 0))], "ventr", (.05, 1.4), mat="skin", dens=.7, flip=s > 0, crease=40)
-            grid(m, [c_(O + A(s * .006, 0, 0)), c_(B)], "ventb", (.20, 1.4), mat="dark", dens=.5, flip=s > 0); m.c.add("ventk", .4, .4, "ext", "dark", .4); fan(m, B, B.mean(0), (s, 0, 0), "ventk", "ext"); zc, yc = V.mean(0); h_ = np.ptp(V[:, 1]) * .47
+            rm = np.array([[p[0] + s * .012, *(p[1:] + norm(p[1:] - O[:, 1:].mean(0)) * .022)] for p in O]); m.bake(("body",), "skin", lambda t: grid(t, [c_(rm + (rm - O) * A(0, .12, .12) - A(s * .02, 0, 0)), c_(rm), c_(O + A(s * .006, 0, 0)), c_(O - A(s * .02, 0, 0) - (rm - O) * A(0, .2, .2))], "ventr", (.05, 1.4), flip=s > 0, crease=40))
+            grid(m, [c_(O), c_(B)], "ventb", (.20, 1.4), mat="dark", dens=.5, flip=s > 0); m.c.add("ventk", .4, .4, "ext", "dark", .4); fan(m, B, B.mean(0), (s, 0, 0), "ventk", "ext"); zc, yc = V.mean(0); h_ = np.ptp(V[:, 1]) * .47
             [grid(m, [[(s * (hull_x(y, zc) - d), y, zc - e) for y in np.linspace(yc - h_, yc + h_, 5)] for d, e in ((.02, .06), (.06, .02), (.17, -.02))], "ventv", (.2, .6), mat="metal", dens=.6, flip=fl) for fl in (False, True)]
             q = [np.array(p) * [s, 1, 1] for p in (HB[0], HB[1], HR[1], HR[0])]; nn = np.cross(q[1] - q[0], q[3] - q[0]); nn = nn / np.linalg.norm(nn); nn = nn * np.sign(nn[2])
             on = lambda u, v, d: (1 - v) * ((1 - u) * q[0] + u * q[1]) + v * ((1 - u) * q[3] + u * q[2]) + nn * d       # point on the glass, d - gap
             tube(m, [on(.52, .03, .004), on(.52, .07, .022), on(.36, .40, .020)], .008, 4, "wiper", "ext", "black", cap=True); tube(m, [on(.44, .18, .010), on(.28, .62, .010)], .009, 4, "wiperb", "ext", "black", cap=True)
             lathe(m, [(-.01, 0), (0, .03), (.05, .03), (.08, 0)], 6, "nav" + "LR"[s > 0], (s, 0, 0), (s * .99, 1.39, -9.80), mat="nav" + "LR"[s > 0], dens=1.2)
-            tube(m, [(s * .90, 1.02, -1.6), (s * .93, 1.10, -1.6), (s * .93, 1.10, -1.9), (s * .90, 1.02, -1.9)], .011, 4, "hold")
+            hx = lambda y, d: s * (hull_x(y, -1.75) + d); tube(m, [(hx(1.02, -.012), 1.02, -1.6), (hx(1.05, .045), 1.05, -1.6), (hx(1.05, .045), 1.05, -1.9), (hx(1.02, -.012), 1.02, -1.9)], .011, 4, "hold")
         box(m, (0, ring(-2.6, [90], 1)[0, 1] + .04, -2.6), (.03, .10, .30), "ant2")
         box(m, (0, .15, -10.75), (.10, .03, .16), "skidp")
         for z, h in ((-5.2, .16), (-7.6, .16), (-9.2, .42)): box(m, (0, 1.24 - .31 * (1 if z > -6 else .78) - h / 2 + .13, z), (.02, h, .05), "ant")
@@ -695,7 +722,7 @@ def shell(m, lv, sh="int", pre="k", mats=("floor", "krear", "lining", "kside")):
     poly(m, [(-.82, d, .42), (.82, d, .42), (.82, d, STEP), (-.82, d, STEP)], pre + "deck", (0, 1, 0), sh, f, .8); poly(m, [(-.80, y, STEP), (.80, y, STEP), (.82, d, STEP), (-.82, d, STEP)], pre + "step", (0, 0, 1), sh, k, .7)
     rw = [(.835, .985, .43)] + [(-p[0], p[1] - .006, .43) for p in (roof_row(4)[:-1] if lv == 0 else [roof_row(4)[0], roof_row(4)[3] - A(0, .012, 0)])]          # up to the roof and canopy sides
     poly(m, [(-.82, d, .43), (.82, d, .43)] + rw + [(0, 2.05, .43)] + [(-a, b, q) for a, b, q in rw[::-1]], pre + "rear", (0, 0, 1), sh, r, .8)
-    poly(m, [(-.70, y, 2.10), (.70, y, 2.10), (.44, 1.27, 2.08), (-.44, 1.27, 2.08)], pre + "front", (0, 0, -1), sh, l, .5)
+    poly(m, [(-.70, y, 2.10), (.70, y, 2.10), (.44, 1.27, 2.08), (-.44, 1.27, 2.08)], pre + "front", (0, 0, -1), sh, l, .5, two=pre == "k")
     for s in (-1, 1):
         t = (STEP - HB[3][2]) / (HB[2][2] - HB[3][2]); q = W(s, 3) + (W(s, 2) - W(s, 3)) * t
         poly(m, [(s * .82, d, .42), (s * .82, d, STEP), q, W(s, 3), W(s, 4)], pre + "side3", (-s, 0, 0), sh, k, .8); poly(m, [(s * .80, y, STEP), (s * .76, y, 1.62), W(s, 2), q, (s * .82, d, STEP)], pre + "side", (-s, 0, 0), sh, k, .8)
@@ -708,7 +735,7 @@ def cockpit(m, lv=0):
     for s in (-1, 1):
         x = s * .47; box(m, (x, .940, 1.15), (.44, .07, .46), "seatp", "int", "leather", .9); box(m, (x, 1.22, .87), (.43, .56, .09), "seatk", "int", "leather", .9, R=rot("x", -8))
         box(m, (x, .705, 1.30), (.36, .40, .05), "seatb", "int", "metalint", .6)
-    R = rot("x", 12); box(m, (0, 1.13, 1.78), (1.16, .42, .06), "panel", "int", "panel", 1.7, R=R, faces="z")
+    R = rot("x", 12); BRD = ((.58, -.21), (.58, .03), (.47, .20), (-.47, .20), (-.58, .03), (-.58, -.21)); poly(m, [A(0, 1.13, 1.78) + R @ A(x, y, -.03) for x, y in BRD[::-1]], "panel", (0, 0, -1), "int", "panel", 1.7); poly(m, [A(0, 1.13, 1.78) + R @ A(x, y, -.029) for x, y in BRD], "panelb", (0, 0, 1), "int", "black", .3)          # the back of the board can be seen from outside, through the windshield
     grid(m, [[(k * .44, 1.343, 1.93), (k * .60, 1.343, 1.66), (k * .60, 1.378, 1.66), (k * .44, 1.378, 1.93), (k * .44, 1.343, 1.93)] for k in (-1, 1)], "glare", (1.42, .55), "int", "black", .7, t=[0, .44, .5, .94, 1], crease=30, flip=True)
     for k in (-1, 1):   # shelf from the panel visor to the glazing frame
         a, b, c_, g, h = A(0, 1.377, 1.93), A(k * .44, 1.377, 1.93), A(k * .60, 1.377, 1.66), A(k * .415, 1.245, 2.09), A(0, 1.305, 2.23); e = A(k * .79, .97, 1.61)
@@ -719,7 +746,7 @@ def cockpit(m, lv=0):
 
 # --- LOD --------------------------------------------------------------
 LEVELS, WLEVELS = (0, MID, 1, FAR, 2), (0, 1, FAR, 2)          # what the LODs of the hull and of the wreck are built from: each step drops about half of the triangles. PR has no vehicle with more than five
-SMALL = ("gask", "bar_cap", "visor_cap", "sillbar_cap", "lidw", "hoodw", "net", "slat", "lring", "land", "vent", "hhead", "hdisc", "hleg", "gpipe", "hbp", "ledge_cap", "wiper_cap", "wiperb", "earlamp", "brktb", "brktl", "brktp", "brktc")          # left out at MID: too small to see from 30 m, or the texture shows the same place
+SMALL = ("gask", "lidw", "hoodw", "net", "slat", "lring", "land", "vent", "hhead", "hdisc", "hleg", "gpipe", "hbp", "wiper_cap", "wiperb", "earlamp", "brktb", "brktl", "brktp", "brktc")          # left out at MID: too small to see from 30 m, or the texture shows the same place
 
 
 def middle(c):
@@ -728,7 +755,7 @@ def middle(c):
     bits(b, 0); m.g += [g for g in b.g if g[3] != "body" and g[4] != "glass"]; m.g = [g for g in m.g if not g[3].startswith(SMALL)]; return m
 
 
-CULL = ("ndome", "bar_cap", "bleg", "exh", "stepr_cap", "stepl_cap", "stepl2_cap", "oleo_cap", "nleg_cap", "nbr_cap", "sillbar", "sillbar_cap", "pitot_cap", "ledge_cap", "visor_cap", "wiper_cap", "collar", "ncol", "nfoot", "slatr", "brkt", "brktm", "brktl", "brktc", "ant", "ant2", "lring", "swash", "rod")          # not the gun stand: its near side is hidden from outside, but the gunner sees it
+CULL = ("ndome", "bar_cap", "bleg", "exh", "stepr_cap", "stepl_cap", "stepl2_cap", "nleg_cap", "nbr_cap", "sillbar", "sillbar_cap", "pitot_cap", "ledge_cap", "visor_cap", "wiper_cap", "collar", "ncol", "nfoot", "slatr", "brkt", "brktm", "brktl", "brktc", "ant", "ant2", "lring", "swash", "rod")          # not the gun stand: its near side is hidden from outside, but the gunner sees it
 
 
 def spread(fn, items):
@@ -765,22 +792,30 @@ def buried(m):
     m.g = [g for g in m.g if len(g[2])]; return cut
 
 
-def weld(m, names=("roofL", "roofR", "hside", "fair", "win"), lim=32):
-    """One normal where separately made sheets of the nose meet, so the light runs over the joint. Real edges (faces more than lim degrees off the mean) stay sharp."""
-    G = [g for g in m.g if g[3].startswith(names) and g[4] == "ext"]; key = lambda P: [tuple(k) for k in np.round(P * 2000).astype(int)]; at, fix = {}, {}
+def weld(m, names=("roofL", "roofR", "hside", "fair", "win"), lim=32, round_=("roof", "hside"), wide=75):
+    """One normal where separately made sheets of the nose meet, so the light runs over the joint. At every point the sheets that bend less than lim degrees from each other share a normal; real edges stay sharp, and so do the flat panes of the canopy.
+    The roof is round, so inside it (round_) every point gets one normal up to a bend of wide degrees."""
+    cos = lambda a: math.cos(math.radians(a)); key = lambda P: [tuple(k) for k in np.round(P * 2000).astype(int)]; skin = {}
+    for g in m.g:          # the hull and the sheets that follow its formula set the normal for their neighbours
+        if g[3] == "body" and g[7] is not None: skin.update({k: n for k, n in zip(key(g[0]), g[7]) if n[0] == n[0]})
+    G = [g for g in m.g if g[3].startswith(names) and g[4] == "ext" or g[3] == "roofin"]; at = {}
     for i, g in enumerate(G):
         K = key(g[0]); fn = np.cross(g[0][g[2][:, 1]] - g[0][g[2][:, 0]], g[0][g[2][:, 2]] - g[0][g[2][:, 0]])
         for f, n in zip(g[2], fn):
-            for v in f: at.setdefault(K[v], []).append((i, n))
-        if g[7] is not None: fix.update({k: n for k, n in zip(K, g[7]) if n[0] == n[0]})
+            for v in f: at.setdefault(K[v], {}).setdefault(i, []).append(n)
     N = {}
     for k, L in at.items():
-        n = np.array([q for _, q in L]); u = norm(n); s = fix[k] if k in fix else norm(n.sum(0))
-        if len({i for i, _ in L}) > 1 and (u @ s).min() > math.cos(math.radians(lim)): N[k] = s
-    for g in G:
+        own = {i: np.sum(n, 0) for i, n in L.items()}; left = set(own)
+        while left:          # chains of sheets that meet at a small angle
+            q = [left.pop()]; c = list(q)
+            while q:
+                a = q.pop(); near = [b for b in left if norm(own[a]) @ norm(own[b]) > cos(12 if G[a][3][:3] == G[b][3][:3] == "win" else lim) or G[a][3].startswith(round_) and G[b][3].startswith(round_) and norm(own[a]) @ norm(own[b]) > cos(wide)]; left -= set(near); q += near; c += near
+            u = norm(np.array([n for i in c for n in L[i]])); s = norm(sum(own[i] for i in c)); s = skin[k] if k in skin and skin[k] @ s > cos(lim) else s; soft = all(G[i][3].startswith(round_) for i in c)
+            if (len(c) > 1 or k in skin or soft) and (u @ s).min() > cos(wide if soft else lim): N.update({(i, k): s for i in c})
+    for i, g in enumerate(G):
         S = np.full((len(g[0]), 3), np.nan) if g[7] is None else np.array(g[7], float)
-        for i, k in enumerate(key(g[0])):
-            if k in N: S[i] = N[k]
+        for j, k in enumerate(key(g[0])):
+            if (i, k) in N: S[j] = N[i, k]
         g[7] = S
 
 
@@ -806,7 +841,7 @@ def inside(c, lv):
         drum(m, 0, hood=True, zmin=.42); drum(m, 1, door=True, zmax=.42); boom(m, 2); fin(m, 2)      # the own fuselage is visible through the rear window
         cabin(m, 0, 1); ports(m, 0, wallx, out=False)      # everything the pilots cannot see is removed later, see cull.py
         hood(m, 0, inner=True); ears(m, 0); shell(m, 0, "pit", "p_k", ("pf", "pq", "pw", "pw")); pit.pilots(m, HB, HR, roof_row)
-        n = Mesh(c); gear(n, 1); m.g += n.g; bits(m, 1)
+        n = Mesh(c); gear(n, 1, sides=20); m.g += n.g; bits(m, 1)
     else:            # passengers
         drum(m, 1, door=True, hood=True); cabin(m, 0, 1); ports(m, 0, wallx, out=False); gear(m, 1); hood(m, 2); boom(m, 2)
     return m
@@ -859,7 +894,7 @@ def blade(m, lv, droop=0.):
         G.append([(x * k * np.cos(tw) + y * np.sin(tw), y0 - -x * k * np.sin(tw) + y, r) for x, y in n])
     grid(m, G, "blade", (9.4, 1.15), dens=.52, mat="blade", s=[max(0, r - 1.15) / 9.35 for r in st], t=np.linspace(0, 1, len(n)), crease=40, flip=False)
     if lv < 3: q = np.array(G[-1][:-1]); disc(m, q, q.mean(0), "bladetip", (.1, .3), mat="bladetip", flip=True)
-    if lv < 2:
+    if lv < 3:
         q = np.array(G[0][:-1]); disc(m, q, q.mean(0), "bladeroot", (.1, .2), mat="metal", flip=False)
 
 
@@ -883,7 +918,7 @@ def mainrotor(c, lv, blur=False):
                 lathe(b, [(-.03, .10), (.0, .135), (.05, .14), (.075, .11), (.085, 0)], 14, "dcap", (0, 1, 0), (0, .10, .42)); lathe(b, [(-.02, .085), (.05, .085), (.06, 0)], 10, "dcap2", (0, -1, 0), (0, -.05, .42))
                 for z in (.58, .92): lathe(b, [(-.035, .06), (-.026, .094), (.026, .094), (.035, .06)], 10, "gcol", (0, 0, 1), (0, .015, z))
                 box(b, (.12, .0, .74), (.18, .045, .07), "horn"); tube(b, [(.185, -.37, .30), (.185, .0, .74)], .013, 5, "rod2", cap=True); tube(b, [(.17, -.375, .10), (.185, -.37, .30)], .016, 5, "rod3", cap=True); tube(b, [(-.13, .075, .42), (-.08, .06, .10)], .032, 7, "damp", cap=True)
-        else: tube(b, [(0, 0, .05), (0, 0, 1.25)], .06, 4, "grip2")
+        else: tube(b, [(0, 0, .05), (0, 0, 1.25)], .06, 4, "grip2", cap=True)
     m.g += turned(b, 4, "y").g
     if lv < 2:
         sg = 14 if lv == 0 else 6
