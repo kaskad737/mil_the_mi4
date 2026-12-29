@@ -4,6 +4,30 @@ Transport helicopter: 2 pilots, a gunner in the belly gondola with a 7.62 mm PKT
 
 The crate comes from the shared PR device `supply_drop_helilight_gb`. A militia version, `supply_drop_helilight_mil`, is in `objects/weapons`, but the release archives pack only `vehicles/air/mil_the_mi4`, so the helicopter does not use it yet.
 
+## Table of contents
+
+1. **Start here**
+   - [Versions](#versions): all nine helicopters with pictures, current status
+   - [Files in this repository](#files-in-this-repository): what is in each folder
+   - [Install into a COPY of the game](#install-into-a-copy-of-the-game): step by step
+2. **The model in numbers**
+   - [Model summary](#model-summary): triangles per LOD, textures, sizes, seats
+   - [Wireframes](#wireframes): 12 views, outside and in the cockpit
+   - [Compared with PR helicopters](#compared-with-pr-helicopters): next to the H-34, Mi-8 and Chinook
+   - [Physics](#physics): mass, handling, shock absorbers
+3. **Testing and building**
+   - [What to test in game](#what-to-test-in-game): checklist
+   - [Rebuild](#rebuild): requirements, one command, automatic checks
+4. **Parts in detail**
+   - [Cockpit and UV](#cockpit-and-uv): cockpit model, UV layout, mesh clean-up
+   - [Taken from PR](#taken-from-pr): sounds, animations and effects that are referenced
+   - [Gondola gun](#gondola-gun): mount, sight, what the gunner sees
+   - [HUD](#hud): menu files the pilot needs
+   - [CAS versions (`mil_ahe_mi4`)](#cas-versions-mil_ahe_mi4): rockets, missiles, racks
+   - [Vietnamese versions (`nva_the_mi4`, `nva_ahe_mi4`)](#vietnamese-versions-nva_the_mi4-nva_ahe_mi4): paint and how the files are made
+5. **For Claude Code**
+   - [Claude Code skills](#claude-code-skills): instructions for making vehicles and textures
+
 ## Versions
 | | |
 |---|---|
@@ -27,7 +51,9 @@ Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types
 
 **Status (29 December 2026):** the helicopters load in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game. New in it: the gap at the windshield frame is closed, each rocket pod hangs on two hooks, the mesh around windows, vents and on the cabin door is even, and the Vietnamese versions are dark green all over. Missile guidance, the April Fools version, landing on the new shock absorbers, cargo and wreck are not confirmed in game either.
 
-## Contents
+[↑ Table of contents](#table-of-contents)
+
+## Files in this repository
 | Path | What |
 |---|---|
 | `objects/` | the game files: transport, CAS versions, gondola gun; `mil_` is the militia, `nva_` Vietnam |
@@ -36,6 +62,8 @@ Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types
 | `preview/` | pictures drawn from the finished files, outside the game; wireframes in `preview/wireframe` |
 | `tools/` | model source code, build and checks |
 | `.claude/skills/` | `pr-models` and `pr-textures` skills for Claude Code |
+
+[↑ Table of contents](#table-of-contents)
 
 ## Install into a COPY of the game
 Leave your working game folder alone: changed mod files may keep you off regular servers.
@@ -57,6 +85,8 @@ Leave your working game folder alone: changed mod files may keep you off regular
 5. Use the template `mil_the_mi4` in a vehicle spawner on the map.
 
 The build also makes separate archives for each folder: `mil_the_mi4`, `mil_ahe_mi4`, `nva_the_mi4` and `nva_ahe_mi4`, each `_server` and `_client`. Mount them in this order: the CAS archives need the transport, and **the Vietnamese archives need the militia ones**.
+
+[↑ Table of contents](#table-of-contents)
 
 ## Model summary
 Triangles, counted in the finished files.
@@ -108,6 +138,8 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 - The hull uses 3 materials on LOD0 and LOD1, and 1 from LOD2 on.
 - Seats: 13 on the transport (2 pilots, gunner, 10 passengers), 3 on the CAS versions.
 
+[↑ Table of contents](#table-of-contents)
+
 ## Wireframes
 Every triangle of the finished files, hidden lines removed. `python3 mil_the_mi4/tools/wire.py` draws them to `preview/wireframe`.
 
@@ -120,6 +152,8 @@ Every triangle of the finished files, hidden lines removed. `python3 mil_the_mi4
 | ![Open door](preview/wireframe/10_door_open.png) Cabin door, open on the transport | ![Shut door](preview/wireframe/11_door_shut.png) Cabin door, shut on the CAS versions |
 | ![Rear](preview/wireframe/12_rear.png) Rear, left side | ![CAS](preview/wireframe/9_cas_mixed.png) CAS version with rockets and missiles |
 
+[↑ Table of contents](#table-of-contents)
+
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
@@ -128,6 +162,8 @@ Every triangle of the finished files, hidden lines removed. `python3 mil_the_mi4
 | Main texture | 2048×2048 DXT1, normals 512×512 DXT5 | | 2048×1024 |
 
 For reference, PR's Chinook has 11635 / 7629 / 4498 / 2166 / 467, so the Mi-4's first LOD is above it.
+
+[↑ Table of contents](#table-of-contents)
 
 ## Physics
 A blend of `ru_the_mi8` and `us_the_h-34`. Independent quantities are taken in the middle.
@@ -148,6 +184,8 @@ Edit physics in `tools/physics.py`, seats and texts in `tools/conf.py`.
 
 **`mil_the_mi4.con` and the `.tweak` files are generated.** A fix made only in `objects/` is lost at the next build, so make it in `tools/conf.py` too. Wheel height in game is `WHEEL_DROP` there (a softer spring sags more, so change it together with `SPRING`), the supply device is `CRATE`.
 
+[↑ Table of contents](#table-of-contents)
+
 ## What to test in game
 1. The map loads without errors; the outside, cockpit and cabin views look right.
 2. Take-off, hover, turn and landing: it does not tip over and the wheels do not sink.
@@ -155,6 +193,8 @@ Edit physics in `tools/physics.py`, seats and texts in `tools/conf.py`.
 4. Dropping the light crate on the left by the door, and resupplying it.
 5. The wreck after an explosion.
 6. The control stick moves with the mouse or joystick and the pilot's hands stay on the grip. The grip point follows the Merlin and is not verified in game: adjust `ik.position...` in `tools/conf.py`.
+
+[↑ Table of contents](#table-of-contents)
 
 ## Rebuild
 Requirements:
@@ -172,6 +212,8 @@ This builds the archives and runs the checks: `check` (references, budgets, coll
 
 Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `check` means "result: clean".
 
+[↑ Table of contents](#table-of-contents)
+
 ## Cockpit and UV
 - The pilots' cockpit is `tools/pit.py` (shape) and `tools/pitpaint.py` (instruments, labels, paint), with its own texture `mil_the_mi4_pit_c.dds`, 2048×1024. From outside you see the simpler cockpit from `model.py`. Instrument labels are in Russian, as on the real aircraft.
 - `tools/unwrap.py` cuts the hull like the Lynx: straight sides, belly and tops. Both round ends open like a flower: an uncut disc in the middle and 8 wide petals (`body@N` nose, `body@S` stern around the tail boom joint); the nose tip is a flat nonagon, not a point. The front ends of the sides, belly and bonnet, the tail boom tip and the domes of the air intakes open into petals. Wheels are discs plus a tread strip. Faces stretched more than 1.5 times: 2 % of the outside area (26 % before; PR's Lynx 5 %, Z-9 4 %). All LODs and the wreck share the same pieces, so every LOD must keep the cut lines: section angles -63, -46, 0, 27, 54, 90 and stations 3.69, 3.27, 2.85, 1.64, -2.66, -3.85.
@@ -182,8 +224,12 @@ Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `che
 
 - The co-pilot's fan spins while somebody is in the helicopter, set up as on `ru_the_mi8amtsh`. Its blades are part 7 (`fan` in `tools/pit.py`, `aRotationFan` in `tools/conf.py`).
 
+[↑ Table of contents](#table-of-contents)
+
 ## Taken from PR
 Piston engine sounds (A-1H, as on the H-34), boarding animations, effects and the H-34 interface icon, since PR has no Mi-4 icon. They are referenced, not included.
+
+[↑ Table of contents](#table-of-contents)
 
 ## Gondola gun
 Every Mi-4 has it. It fires as the 7.62 mm PKT of the PR vehicles; the real Mi-4 had the 12.7 mm A-12.7 there. The textures and the model, apart from the place of its sight, are those of the stock Berezin UBT (`berezin_ubt`), which no PR vehicle used. `mil_the_mi4_ubt` sets it up: the round (`762_54_g3`, 855 m/s), recoil, spread, overheating, 900 rounds per minute, boxes of 250 rounds and sounds of the PKT on the T-72 and BTR. Every version has one box in the gun and five spare; the CAS versions use the same setup under their own name, `mil_ahe_mi4_ubt`. The bullet leaves the muzzle (`fire.projectileStartPosition`), 15 cm under the sight, and the gun is raised by 0.18° in the mount, so the sight is zeroed at 200 m (`ZERO` in `tools/conf.py`). Calculated: 12 cm low at 10 m, within 7 cm from 50 to 200 m, about 40 cm low at 300 m.
@@ -194,6 +240,8 @@ Every Mi-4 has it. It fires as the 7.62 mm PKT of the PR vehicles; the real Mi-4
 - On the real aircraft the flight technician fired it, kneeling behind the gun, with a K-10T collimator sight.
 - The gunner is hidden, like a tank gunner: a soldier does not fit in the gondola. The stock camera `gpmg_camera_geom1_lod0` shows him the outside model.
 
+[↑ Table of contents](#table-of-contents)
+
 ## HUD
 The pilot has the small transport HUD (horizon, TRQ, SPD, ALT) in the colour of the Mi-8 and Mi-17 HUDs. Its number is **62604**, and stock PR does not have it: **without the menu files below the pilot sees no HUD at all.** `tools/hud.py` packs them into `mil_the_mi4_menu_server.zip`:
 - our file `menu/hud/hudsetup/vehicles/air/hudelementssoviettrans.con`;
@@ -201,6 +249,8 @@ The pilot has the small transport HUD (horizon, TRQ, SPD, ALT) in the colour of 
 - the stock `hudsetupvehicles.con`, `hudelementsammobackground.con`, `minimapguiindex.tweak` and `fullscreenhudguiindexesair.tweak` with lines added.
 
 For a test, mount the archive in `serverarchives.con` **before** `menu_server.zip`: `fileManager.mountArchive content/mil_the_mi4_menu_server.zip Menu`. To include the helicopter in PR, add the files and the lines to the menu itself. The release archives do not contain the HUD, and their `_server`/`_client` pair holds only `mil_the_mi4`. The CAS and Vietnamese versions are in the full release zip or in `objects/`.
+
+[↑ Table of contents](#table-of-contents)
 
 ## CAS versions (`mil_ahe_mi4`)
 Four armed versions share one folder, `objects/vehicles/air/mil_ahe_mi4`. `tools/cas.py` makes them from the finished transport, which it only reads: hull, collision, rotors, engine and wings are shared by name, as the Ka-29 CAS versions share `ka29t_*`. So **the CAS archives need the transport archives**.
@@ -225,6 +275,8 @@ Four armed versions share one folder, `objects/vehicles/air/mil_ahe_mi4`. `tools
 - 40 barrels on one weapon is more than anything in stock PR (32 at most), so test the April Fools version separately from the others. The magazine is 640 because the largest stock one is 1000.
 - `tools/cas_check.py` measures clearances, checks that no rack touches a porthole, and draws `preview/cas`. `tools/cas_level.py` prepares test_airfield in `test_install/cas`.
 
+[↑ Table of contents](#table-of-contents)
+
 ## Vietnamese versions (`nva_the_mi4`, `nva_ahe_mi4`)
 Transport, S-5, 9M14 and mixed, in folders of their own beside the `mil_` ones. There is no Vietnamese April Fools version. They fly and shoot exactly like the militia ones; only the paint differs.
 
@@ -232,5 +284,9 @@ Transport, S-5, 9M14 and mixed, in folders of their own beside the `mil_` ones. 
 - `tools/nva.py` makes the folders from the finished `mil_` files: it renames the templates and points the meshes to the new paint. All other textures (cockpit, cabin, rotors, glass, normals) stay in the `mil_` archives, the way `nva_the_mi17` is done in PR. **Do not edit the `nva_` files by hand: the next build overwrites them.**
 - Both hull paints are baked in one run from one UV layout (`bake` in `tools/bake.py`). Baked apart, the layout may differ and the paint lands in the wrong places.
 
+[↑ Table of contents](#table-of-contents)
+
 ## Claude Code skills
 `.claude/skills/pr-models` covers making vehicles from scratch, `.claude/skills/pr-textures` covers texture formats, UV, paint and rivets. Claude Code picks them up when you open this repository.
+
+[↑ Table of contents](#table-of-contents)
