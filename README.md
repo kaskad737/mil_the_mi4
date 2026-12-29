@@ -99,11 +99,11 @@ Triangles, counted in the finished files.
 
 | Version | Armament | LOD0 | LOD1 |
 |---|---|---|---|
-| Transport `mil_the_mi4` | gondola gun | 19426 | 10598 |
-| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 24036 | 12734 |
-| `mil_ahe_mi4_9m14` | 4 missiles | 23836 | 12146 |
-| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 24448 | 12466 |
-| `mil_ahe_mi4_aprilfools` | 40 pods | 40804 | 23750 |
+| Transport `mil_the_mi4` | gondola gun | 20127 | 11222 |
+| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 24737 | 13358 |
+| `mil_ahe_mi4_9m14` | 4 missiles | 24537 | 12770 |
+| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 25149 | 13090 |
+| `mil_ahe_mi4_aprilfools` | 40 pods | 41505 | 24374 |
 
 All five carry the gondola gun. The Vietnamese versions have the same counts.
 
@@ -111,17 +111,17 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 
 | Part | LOD0 | LOD1 | LOD2 | LOD3 | LOD4 |
 |---|---|---|---|---|---|
-| Hull, outside | 15609 | 9421 | 4267 | 1952 | 1136 |
+| Hull, outside | 16310 | 10045 | 4263 | 1920 | 1104 |
 | Main rotor, standing | 2562 | 566 | 139 | 44 | |
 | Tail rotor, standing | 272 | 160 | 24 | | |
 | Gondola gun | 983 | 451 | 239 | | |
-| Wreck | 7819 | 2997 | 1326 | 656 | |
+| Wreck | 8447 | 2997 | 1326 | 656 | |
 | Racks and shut door, S-5 | 2922 | 1032 | 306 | | |
 | Racks and shut door, 9M14, with the sight | 3946 | 1084 | 306 | | |
 | Racks and shut door, mixed, with the sight | 3946 | 1084 | 306 | | |
 | Racks and shut door, April Fools | 4498 | 2112 | 378 | | |
-| Pilots' cockpit | 12679 | | | | |
-| Cabin | 3322 | | | | |
+| Pilots' cockpit | 12963 | | | | |
+| Cabin | 3318 | | | | |
 
 **Textures**, about 7.2 MB, 0.5 MB more for the CAS versions and 2.8 MB more for the Vietnamese paint:
 
@@ -137,10 +137,12 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 | Vietnamese hull, colour | 2048×2048 | DXT1 |
 | Vietnamese racks, colour | 512×512 | DXT1 |
 
+- The skin takes its normals from the formula of the hull, so light runs evenly past windows, lids and patches. `shade.py` checks this with a striped reflection. About 4800 rivets are painted, one every 45 mm.
+- Triangles of small parts that lie inside other parts are removed after the unwrap.
 - UV charts fill 72–82 % of the three main sheets and are at least 6 px apart.
 - The hull is 17.0 m long, the main rotor 21.2 m across. The racks are 4.5 m wide, 23.7 m on the April Fools version.
 - The hull uses 3 materials on LOD0 to LOD2, and 1 from LOD3 on.
-- The hull changes LOD at 30, 60, 120 and 250 m. Each step keeps 45–60 % of the triangles (the median of 76 PR helicopters: 66, 53, 36 and 21 %), and the outline changes by 0.6–1.7 %. Rotors and the gun have distances of their own, so `stick.py` puts the machine together at every distance and checks that nothing floats.
+- The hull changes LOD at 30, 60, 120 and 250 m. Each step keeps 42–62 % of the triangles (the median of 76 PR helicopters: 66, 53, 36 and 21 %), and the outline changes by 0.7–1.7 %. Rotors and the gun have distances of their own, so `stick.py` puts the machine together at every distance and checks that nothing floats.
 - Seats: 13 on the transport (2 pilots, gunner, 10 passengers), 3 on the CAS versions.
 
 [↑ Table of contents](#table-of-contents)
@@ -162,8 +164,8 @@ Every triangle of the finished files, hidden lines removed. `python3 mil_the_mi4
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
-| Outside, triangles per LOD | 15609 / 9421 / 4267 / 1952 / 1136 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
-| Inside view | 12679 (pilots) + 3322 | 1919 + 1937 | 7369 |
+| Outside, triangles per LOD | 16310 / 10045 / 4263 / 1920 / 1104 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
+| Inside view | 12963 (pilots) + 3318 | 1919 + 1937 | 7369 |
 | Main texture | 2048×2048 DXT1, normals 512×512 DXT5 | | 2048×1024 |
 
 For reference, PR's Chinook has 11635 / 7629 / 4498 / 2166 / 467, so the Mi-4's first LOD is above it.

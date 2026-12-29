@@ -15,7 +15,7 @@ def meshes():
     c = Charts(); d = dict(
         out=[M.outside(c, i) for i in M.LEVELS], ins=[M.inside(c, i) for i in range(2)], wreck=[M.wreck(c, i) for i in M.WLEVELS],
         main=[M.mainrotor(c, i) for i in range(4)], mainb=[M.mainrotor(c, i, True) for i in range(4)], tail=[M.tailrotor(c, i) for i in range(3)], tailb=[M.tailrotor(c, i, True) for i in range(3)])
-    unwrap.rechart(c, d); d["pits"] = M.Mesh(c); d["pits"].g = list(d["ins"][0].g)          # the whole nose stays for shading only
+    unwrap.rechart(c, d); print("закрыто другими деталями, убрано треугольников:", M.buried(d["out"][0])); d["pits"] = M.Mesh(c); d["pits"].g = list(d["ins"][0].g)          # the whole nose stays for shading only
     print("кабина пилотов: треугольников %d, видно %d" % cull.cull(d["ins"][0], OFF))
     lv = [(m, i) for k in ("out", "wreck", "main", "mainb", "tail", "tailb") for i, m in enumerate(d[k])] + [(m, 0) for m in d["ins"]]; k = Path(__file__).parents[2] / "work/mi4uv"
     sc = tuple(c.pack(n, *z, lv, k) for n, z in (("ext", EXT), ("int", INT), ("pit", PIT))); print("развёртка занята: " + ", ".join(f"{n} {v:.0%}" for n, v in c.used.items()))

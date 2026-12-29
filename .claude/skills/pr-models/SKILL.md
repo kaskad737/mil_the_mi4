@@ -58,6 +58,10 @@ Adapted from [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills)
 - A flat panel with a gradient: look at vertex normals, hard edges and the diagonal of the quad. Split a non-planar polygon by hand.
 - A patch around a window takes the normals of the skin, not its own, or the shadow breaks at the cut-out.
 - Check with a striped reflection: `python3 mil_the_mi4/tools/shade.py <folder>` draws `zebra.png`. Stripes run smoothly on smooth skin and jump at a break. A normal picture with one sun does not show this.
+- Give skin that is put together from pieces with cut-outs its normals from the formula of the hull (`hull_normals` in `model.py`), not from the triangles. Light then runs past windows, lids and coarse LODs as on one whole panel.
+- Where separately made sheets meet, put one normal on the shared points (`weld`). Leave real edges alone: the limit is about 30° off the mean.
+- The stripes do not show the sign of a normal: one that points inward looks the same. Compare normals with the side of the triangle separately.
+- Remove triangles covered by other parts (`buried`) after the UV unwrap: before it a piece loses part of its shape and sticks out of its frame. Then run `holes.py`, `solid.py` and `ubt_check.py` again: some removed faces are visible from inside.
 
 **Silhouette**
 - A polygon falls short of its circle by `r × (1 − cos(π/n))`. Turn that into pixels at the viewing distance and choose `n` from it. If an outline is off by more than 1 pixel at 6 m, add a side.

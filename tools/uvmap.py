@@ -26,13 +26,15 @@ def gap(L, W, H, charts=(), far=12):
     root = np.array([find(a) for a in range(len(up))] + [-1]); K = np.full((H, W), -1)
     for i in img: K = np.where((K < 0) & (i >= 0), root[i], K)
     near = []; box = lambda ids: (lambda y, x: np.array([x.min(), y.min(), x.max(), y.max()]))(*np.nonzero(np.isin(K, ids))); R = np.array([(x, y, x + w - 1, y + h - 1) for x, y, w, h, *_ in charts]).reshape(-1, 4)
+    def own(i):          # the smallest chart that holds the piece: after hidden triangles are dropped one chart may fall into several pieces
+        b = box([i]); k = np.where((R[:, 0] <= b[0] + 2) & (R[:, 1] <= b[1] + 2) & (R[:, 2] >= b[2] - 2) & (R[:, 3] >= b[3] - 2))[0]; return int(k[np.argmin(np.prod(R[k, 2:] - R[k, :2] + 1, axis=1))]) if len(k) else -1
     for r in range(1, far + 1):
         for dy in range(0, r + 1):
             for dx in range(-r, r + 1):
                 if max(abs(dx), dy) != r: continue
                 a = K[:H - dy, max(0, -dx):W - max(0, dx)]; b = K[dy:, max(0, dx):W - max(0, -dx)]; k = (a >= 0) & (b >= 0) & (a != b)
                 if k.any(): near += [(r - 1, *sorted(p)) for p in np.unique(np.stack([a[k], b[k]], 1), axis=0)]
-        near = [q for q in set(near) if not (abs(R - box(q[1:])).max(1) <= 2).any()]
+        near = [q for q in set(near) if not (abs(R - box(q[1:])).max(1) <= 2).any() and (own(q[1]) < 0 or own(q[1]) != own(q[2]))]
         if near: break
     return len(set(root[:-1])), (near[0][0] if near else far), len(set(near))
 

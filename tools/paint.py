@@ -122,7 +122,7 @@ def rim(a, a0, a1, b, b0, b1, w=.008):
     return box2(a, a0 - w, a1 + w, b, b0 - w, b1 + w) - box2(a, a0 + w, a1 - w, b, b0 + w, b1 - w)
 
 
-MAINLEG = ("oleo", "oleo_cap", "varm", "varm_cap", "axle", "axle_cap", "brkt", "brkt2", "collar", "collar2"); NOSELEG = ("nleg", "nleg2", "nbr", "fork", "naxle", "ncol", "ndome", "nfoot", "nleg_cap", "nbr_cap", "fork_cap", "naxle_cap", "pitot", "pitot_cap"); GEAR = MAINLEG + NOSELEG + ("foot",)          # legs in the colour of the belly, as on the Polish museum machine
+MAINLEG = ("oleo", "oleo_cap", "varm", "varm_cap", "axle", "axle_cap", "brkt", "brktm", "brktb", "brktl", "brktc", "brktp", "brkth", "brkt2", "collar", "collar2"); NOSELEG = ("nleg", "nleg2", "nbr", "fork", "naxle", "ncol", "ndome", "nfoot", "nleg_cap", "nbr_cap", "fork_cap", "naxle_cap", "pitot", "pitot_cap"); GEAR = MAINLEG + NOSELEG + ("foot",)          # legs in the colour of the belly, as on the Polish museum machine
 
 GOND = ("gond", "gtub", "gbot", "grim", "gpost", "gpost2", "gsill", "gsill2", "gsillm", "gsill2m", "gsillt", "gpipe", "gpipe_cap", "gant")
 HATCH = ((-1, 1.36, 1.60, -.63, -.46), (-1, -.98, -.66, -.36, -.08), (-1, 1.035, 1.175, .25, .43), (1, 1.05, 1.45, -.30, .02), (1, -.98, -.62, -.36, -.05), (1, -2.58, -2.36, .12, .40), (-1, -2.58, -2.36, .10, .36))      # hatches: side, z, z, y, y. Nothing may stand in front of them, check.py measures it
@@ -187,7 +187,7 @@ def exterior(charts, meshes, tris, W, H):
     tone = np.random.default_rng(8).uniform(-1, 1, (400, 3)) * [.030, .022, .030] + np.random.default_rng(9).uniform(-.045, .045, (400, 1)); c = c * (1 + tone[pid] * np.isin(nm, ["body", "boom"])[:, None])          # panels of slightly different tone
     skin = np.isin(mat, ["skin"]); body = nm == "body"; bm = nm == "boom"; hull = body | bm
     # skin panels: joints and rivets
-    seams = np.zeros(len(P)); rows = []; RP = .062
+    seams = np.zeros(len(P)); rows = []; RP = .045; RK = .74          # real heads are about 8 mm every 25-30 mm; at this sharpness smaller ones would dissolve
     zs = [3.50, 1.64, .98, .20, -.55, -1.10, -2.30, -2.66, -3.30, -4.05] + list(np.arange(-4.95, -11.6, -.82)); along = np.where(ax > .5, y, x)
     for q in zs:
         on = hull; seams += line(z, q, .007) * on
@@ -241,7 +241,7 @@ def exterior(charts, meshes, tris, W, H):
     cut = np.clip(slot + vents + gr + port + dr, 0, 1) > .05; bad = np.zeros((H, W), bool); bad[m] = cut
     for _ in range(2): bad = bad | np.roll(bad, 1, 0) | np.roll(bad, -1, 0) | np.roll(bad, 1, 1) | np.roll(bad, -1, 1)
     bad |= edge_
-    RC = rivets.place(rows, P3, K, m, bad, px); print("заклёпок на развёртке:", len(RC)); dome, rhi, rlo, rid = (q[m] for q in rivets.draw(RC, P3, K, px))
+    RC = rivets.place(rows, P3, K, m, bad, px * RK); print("заклёпок на развёртке:", len(RC)); dome, rhi, rlo, rid = (q[m] for q in rivets.draw(RC, P3, K, px * RK))
     h += -.0035 * np.clip(seams, 0, 1) + .0026 * dome - .012 * (slot + vents * (np.cos(y * 2 * np.pi / .03) > 0)) - .010 * gr + .006 * np.clip(grr, 0, 1) + .008 * prim
     h += .0016 * (n1.fbm(P, 2.2, 2) - .5) * hull * 6          # dented skin
     c *= (1 - .42 * np.clip(seams, 0, 1))[:, None]
