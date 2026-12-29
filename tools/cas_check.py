@@ -63,13 +63,13 @@ def clear():
         I = [(cloud(stock(n, 0, (0, 0, 0)), .03), p) for n, p in items(k)]; A = [one + q for one, p in I for q in p]; p = np.concatenate([p for _, p in I]); al = np.concatenate(A); d = min(gap(a, hull) for a in A); R = cloud(rack(k, 0)); R = R[(R[:, 2] > -1.1) & (R[:, 1] < 1.2)]; far = np.hypot(rot[:, 0], rot[:, 2]) > 1.5
         near = min([gap(A[i], A[j]) for i in range(len(p)) for j in range(i) if np.linalg.norm(p[i] - p[j]) < 1.2 and (len(p) < 9 or i < 6)], default=9); touch = max(gap(a, R) for a in A); fix = gap(R[(abs(R[:, 0]) < 1.1) & (abs(R[:, 0]) > .7)], hull); up = rot[far, 1].min() - max(al[:, 1].max(), R[:, 1].max()); g = min(al[:, 1].min(), R[:, 1].min()) - ground
         ex = np.array([[-1.95, -.8, 3], [1.95, -.8, 3]]); e = min(np.hypot(al[:, 0] - x[0], al[:, 2] - x[2]).min() for x in ex); side = [(p[:, 0] < 0).sum(), (p[:, 0] > 0).sum()]
-        print(f"{k}: слева/справа {side}, до корпуса и шасси {d * 100:.0f} см, между собой {near * 100:.0f} см, от стойки {touch * 100:.1f} см, до земли {g * 100:.0f} см, под винтом {up * 100:.0f} см, до места выхода {e * 100:.0f} см, стойка крепится к борту {fix * 100:.1f} см")
+        print(f"{k}: left/right {side}, to hull and gear {d * 100:.0f} cm, to each other {near * 100:.0f} cm, off the rack {touch * 100:.1f} cm, to the ground {g * 100:.0f} cm, below the rotor {up * 100:.0f} cm, to the exit point {e * 100:.0f} cm, rack to hull {fix * 100:.1f} cm")
         hold = 0.          # every pod is held in front and behind, on its straight part
         for n, u in items(k):
             if n == cas.POD:
                 one = cloud(stock(n, 0, (0, 0, 0)), .015); hold = max([hold] + [gap(one[(one[:, 2] > a) & (one[:, 2] < b)] + q, R2) for q in u for R2 in (R[abs(R[:, 0] - q[0]) < .13],) for a, b in ((-.5, -.1), (.0, .4))])
-        print(f"   замки блоков: наибольший просвет {hold * 100:.1f} см")
-        for t_, q in (("блок держится не с двух концов", hold > .012), ("задевает корпус", d < .05), ("задевают друг друга", near < .02), ("висит в воздухе", touch > .02), ("низко", g < .3), ("винт", up < .5), ("выход", e < .6), ("стойка не достаёт до борта", fix > .02), ("стороны", side[0] != side[1])):
+        print(f"   pod locks: widest gap {hold * 100:.1f} cm")
+        for t_, q in (("pod not held at both ends", hold > .012), ("touches the hull", d < .05), ("touch each other", near < .02), ("hangs in the air", touch > .02), ("too low", g < .3), ("rotor", up < .5), ("exit", e < .6), ("rack does not reach the hull", fix > .02), ("sides", side[0] != side[1])):
             if q: bad.append((k, t_)); print("  !!", k, t_)
     # racks are held by the structure: nothing may touch a porthole or its rim
     for k in cas.ALL:
@@ -79,14 +79,14 @@ def clear():
             for z, y in Q:
                 w = q[np.hypot(q[:, 2] - z, q[:, 1] - y) < M.HOLE + .03]          # the rim is 3 cm wide
                 if len(w): h[s > 0] = min(h[s > 0], (w[:, 0] * s - np.array([float(M.hull_x(a, b)) for a, b in w[:, 1:]])).min())
-        print(f"{k}: перед окнами каркас отстоит от борта слева/справа на", ["не проходит" if d == 9 else f"{d * 100:.0f} см" for d in h]); bad.extend([(k, "каркас упирается в окно")] if min(h) < .05 else [])
+        print(f"{k}: in front of the windows the frame stands off the hull, left/right, by", ["does not pass" if d == 9 else f"{d * 100:.0f} cm" for d in h]); bad.extend([(k, "frame runs into a window")] if min(h) < .05 else [])
     # the missile sight must see past the machine
     s = np.concatenate([q[1] for q in PV.soup(SC[0], 1, 0, OFF) + rack(cas.MX, 0) + sum((stock(n_, 0, u) for n_, p in items(cas.MX) for u in p), [])]); o = np.array(cas.EYE); n = 0
     for yaw in range(-60, 61, 5):
         for pit in range(-10, 21, 5):
             a, q = np.radians(yaw), np.radians(pit); f = np.array([np.sin(a) * np.cos(q), -np.sin(q), np.cos(a) * np.cos(q)]); e1, e2 = s[:, 1] - s[:, 0], s[:, 2] - s[:, 0]; h = np.cross(f, e2); det = np.einsum("ij,ij->i", e1, h); det[abs(det) < 1e-12] = 1e-12; t0 = o - s[:, 0]; u = np.einsum("ij,ij->i", t0, h) / det; v = np.cross(t0, e1) @ f / det; t = np.einsum("ij,ij->i", e2, np.cross(t0, e1)) / det
             n += bool(((u >= 0) & (v >= 0) & (u + v <= 1) & (t > .01)).any())
-    print("прицел: закрытых направлений", n); bad.extend([("прицел закрыт", n)] if n else [])
+    print("sight: blocked directions", n); bad.extend([("sight blocked", n)] if n else [])
 
 
 E_ = conf.EYE
@@ -98,7 +98,7 @@ def shot(a): name, k, l, eye, at, w, h, kw = a; return name, view(whole(k, max(l
 
 
 if __name__ == "__main__":
-    import time; q0 = time.time(); setup(); print('загрузка %.0f с' % (time.time() - q0)); clear(); print('замеры %.0f с' % (time.time() - q0), flush=True); D = cas.ROOT / "mil_the_mi4/preview/cas"; D.mkdir(parents=True, exist_ok=True)
+    import time; q0 = time.time(); setup(); print('loading %.0f s' % (time.time() - q0)); clear(); print('measuring %.0f s' % (time.time() - q0), flush=True); D = cas.ROOT / "mil_the_mi4/preview/cas"; D.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(6) as ex:
         for n, i in ex.map(shot, J): (i if isinstance(i, Image.Image) else Image.fromarray(np.clip(i, 0, 255).astype(np.uint8))).save(D / f"{n}.png")
-    print("ИТОГ CAS:", bad or "чисто")
+    print("RESULT CAS:", bad or "clean")

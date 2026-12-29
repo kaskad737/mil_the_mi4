@@ -22,7 +22,7 @@ def add(t):
 
 
 z = zipfile.ZipFile(SRC); (W / "modified").mkdir(exist_ok=True); done = 0
-hm = next(n for n in z.namelist() if n.lower().endswith("heightmapprimary.raw")); H = np.frombuffer(z.read(hm), "<u2"); S = int(len(H) ** .5); H = H.reshape(S, S); con = next(z.read(n).decode("latin1") for n in z.namelist() if n.lower().endswith("heightdata.con")); sc = [float(q) for q in re.search(r"(?i)setScale (\S+)", con)[1].split("/")]; print("карта высот", S, "масштаб", sc)
+hm = next(n for n in z.namelist() if n.lower().endswith("heightmapprimary.raw")); H = np.frombuffer(z.read(hm), "<u2"); S = int(len(H) ** .5); H = H.reshape(S, S); con = next(z.read(n).decode("latin1") for n in z.namelist() if n.lower().endswith("heightdata.con")); sc = [float(q) for q in re.search(r"(?i)setScale (\S+)", con)[1].split("/")]; print("heightmap", S, "scale", sc)
 st = "".join(z.read(n).decode("latin1") for n in z.namelist() if n.lower().endswith(("staticobjects.con", "overgrowthcollision.con"))).replace("\r", ""); stat = [(m[1], *map(float, m[2].split("/"))) for m in re.finditer(r"(?m)^Object\.create (\S+)\n(?:.+\n)*?Object\.absolutePosition (\S+)", st)]
 with zipfile.ZipFile(W / "modified/server.zip", "w", zipfile.ZIP_DEFLATED) as o:
     for e in z.infolist():
@@ -32,7 +32,7 @@ with zipfile.ZipFile(W / "modified/server.zip", "w", zipfile.ZIP_DEFLATED) as o:
             for n, x, y, q in pos:
                 c, r = [int(v / sc[0] + S // 2) for v in (x, q)]; k = int(13 / sc[0]); h = H[r - k:r + k + 1, c - k:c + k + 1] * sc[1]
                 near = sorted((np.hypot(u - x, w - q), m) for m, u, _, w in others + [(m, a, b, g) for m, a, b, g in pos if m != n])[:2]; sn = sorted((np.hypot(u - x, w - q), m) for m, u, _, w in stat)[:2]
-                print(f"  {n}: {x:.0f}/{y:.2f}/{q:.0f}, земля {h.min():.2f}..{h.max():.2f}; ближайшая техника {near[0][0]:.0f} м {near[0][1]}; предмет {sn[0][0]:.0f} м {sn[0][1]}" if sn else (n, near))
+                print(f"  {n}: {x:.0f}/{y:.2f}/{q:.0f}, ground {h.min():.2f}..{h.max():.2f}; nearest vehicle {near[0][0]:.0f} m {near[0][1]}; object {sn[0][0]:.0f} m {sn[0][1]}" if sn else (n, near))
         o.writestr(e, d, compress_type=e.compress_type)
 assert done == 2
 for s in ("server", "client"):

@@ -2,7 +2,8 @@
 import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from meshlib import raster, norm, A, corner, impose
+from concurrent.futures import ThreadPoolExecutor
+from meshlib import raster, texel, noise, sky, norm, A, corner, impose
 import model as M, rivets, unwrap
 
 GREEN, BROWN, AQUA = A(80, 88, 63), A(112, 73, 52), A(120, 142, 144)      # side and patches from photos of No. 569, underside pale grey-blue as on the Hungarian and Albanian machines
@@ -27,12 +28,7 @@ VGREEN, VWHITE, VRED, VYEL = A(66, 72, 56), A(188, 189, 180), A(158, 38, 30), A(
 class Noise:
     def __init__(self, seed): self.t = np.random.default_rng(seed).random((32, 32, 32)).astype(np.float32)
     def __call__(self, P, f):
-        q = np.asarray(P) * f + 7.3; i = np.floor(q).astype(int); u = q - i; u = u * u * (3 - 2 * u); r = 0
-        for a in (0, 1):
-            for b in (0, 1):
-                for c in (0, 1):
-                    r = r + self.t[(i[:, 0] + a) & 31, (i[:, 1] + b) & 31, (i[:, 2] + c) & 31] * np.where(a, u[:, 0], 1 - u[:, 0]) * np.where(b, u[:, 1], 1 - u[:, 1]) * np.where(c, u[:, 2], 1 - u[:, 2])
-        return r
+        return noise(P, f, self.t)
     def fbm(self, P, f, n=4): return sum(self(P, f * 2 ** k) * .5 ** k for k in range(n)) / sum(.5 ** k for k in range(n))
 
 
@@ -42,17 +38,13 @@ sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 
 def texels(charts, meshes, sheet, W, H, SS=1):
     """Map: pixel -> point on the machine, normal, chart. The first chart placed wins."""
     names = [n for n, c in charts.d.items() if c["sheet"] == sheet]; ix = {n: i for i, n in enumerate(names)}
-    P = np.zeros((H, W, 3)); N = np.zeros((H, W, 3)); K = np.full((H, W), -1)
+    P = np.zeros((H, W, 3)); N = np.zeros((H, W, 3)); K = np.full((H, W), -1, np.int32)
     for m, off in meshes:
         for g in m.g:
             pts, st, F, ch = g[0], g[1], g[2], g[3]
             if ch not in ix: continue
             uv = charts.uv(ch, st) * [W, H]; p0 = pts + np.asarray(off.get(g[5], (0, 0, 0))); V, I = corner(p0, uv, F, 0, 60 if g[6] < 60 else g[6]); impose(V, p0, g[7])
-            i, b, _ = raster(np.concatenate([V[:, 7:9], np.zeros((len(V), 1))], 1)[I], W, H)
-            # chart edge: grow by a pixel
-            m0 = (i >= 0) & (K < 0)
-            if not m0.any(): continue
-            t = i[m0]; P[m0] = np.einsum("ij,ijk->ik", b[m0], V[I][t][..., :3]); N[m0] = norm(np.einsum("ij,ijk->ik", b[m0], V[I][t][..., 3:6])); K[m0] = ix[ch]
+            texel(V[:, 7:9][I], V[:, :6][I], ix[ch], P, N, K)
     return names, P, N, K
 
 
@@ -67,16 +59,9 @@ def dilate(a, mask, n=6):
 def ao(P, N, tris, n=90, res=640, reach=None, down=.55):
     """Share of open sky (or of nearby space when reach is set)."""
     i = np.arange(n) + .5; y = 1 - 2 * i / n; a = np.pi * (1 + 5 ** .5) * i; D = np.stack([np.cos(a) * np.sqrt(1 - y * y), y, np.sin(a) * np.sqrt(1 - y * y)], 1)
-    s, w = np.zeros(len(P)), np.zeros(len(P)); lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0); c = (lo + hi) / 2; R = np.linalg.norm(hi - lo) / 2
-    Q = P + N * .025
-    for d in D:
-        k = N @ d; ok = k > .05
-        if not ok.any(): continue
-        u = norm(np.cross(d, A(.3, .1, .95))); v = np.cross(d, u); f = lambda X: np.stack([((X - c) @ u / R + 1) * res / 2, ((X - c) @ v / R + 1) * res / 2, -((X - c) @ d)], -1)
-        _, _, z = raster(f(tris), res, res); q = f(Q[ok]); x = np.clip(q[:, 0].astype(int), 0, res - 1); yy = np.clip(q[:, 1].astype(int), 0, res - 1); z = z.reshape(res, res)[yy, x]
-        gap = q[:, 2] - z; free = gap < .055
-        if reach: free |= gap > reach
-        g = k[ok] * (1 if d[1] > 0 else down); w[ok] += g; s[ok] += g * free
+    lo, hi = tris.reshape(-1, 3).min(0), tris.reshape(-1, 3).max(0); c = (lo + hi) / 2; R = np.linalg.norm(hi - lo) / 2; J = []
+    for d in D: u = norm(np.cross(d, A(.3, .1, .95))); J.append((d, u, np.cross(d, u), 1. if d[1] > 0 else down))
+    with ThreadPoolExecutor(6) as ex: w, s = map(sum, zip(*ex.map(lambda q: sky(P, N, tris, c, R, res, q, reach), [J[i::6] for i in range(6)])))
     return s / np.maximum(w, 1e-6)
 
 
@@ -156,8 +141,14 @@ def leftside(P, N):
     mud = np.clip(sm(.15, -.95, y) * (.20 + .8 * (fine - .4)), 0, 1)[:, None]; return c * (1 - .12 * mud) + A(86, 74, 55) * .12 * mud
 
 
-def exterior(charts, meshes, tris, W, H):
-    names, P3, N3, K = texels(charts, meshes, "ext", W, H); edge_ = beside(charts, meshes, W, H, P3, N3, K); m = K >= 0; P, N, k = P3[m], N3[m], K[m]; x, y, z = P.T; ax = np.abs(x)
+def ground(charts, meshes, tris, W, H):
+    """The part of the exterior that does not depend on the paint scheme: points, normals, charts and shading of the pixels. Made once for both sheets."""
+    names, P3, N3, K = texels(charts, meshes, "ext", W, H); edge_ = beside(charts, meshes, W, H, P3, N3, K); m = K >= 0; P, k = P3[m], K[m]
+    return names, P3, N3, K, edge_, soften(slitlight(ao(P, N3[m], tris), charts, meshes, W, H, m, K, P), m, k)
+
+
+def exterior(charts, meshes, base, W, H):
+    names, P3, N3, K, edge_, shade = base; m = K >= 0; P, N, k = P3[m], N3[m], K[m]; x, y, z = P.T; ax = np.abs(x)
     full = names; names = [n.split("@")[0] for n in full]          # pieces of the barrel are painted as one
     n1, n2, n3 = Noise(4), Noise(9), Noise(21); mat = np.array([charts.d[n]["mat"] for n in full])[k]; nm = np.array(names)[k]
     big = n1.fbm(P * [1, 1, .8], .9, 3); fine = n2.fbm(P, 6, 4); grain = np.random.default_rng(1).normal(0, 1, len(P))
@@ -241,7 +232,7 @@ def exterior(charts, meshes, tris, W, H):
     cut = np.clip(slot + vents + gr + port + dr, 0, 1) > .05; bad = np.zeros((H, W), bool); bad[m] = cut
     for _ in range(2): bad = bad | np.roll(bad, 1, 0) | np.roll(bad, -1, 0) | np.roll(bad, 1, 1) | np.roll(bad, -1, 1)
     bad |= edge_
-    RC = rivets.place(rows, P3, K, m, bad, px * RK); print("заклёпок на развёртке:", len(RC)); dome, rhi, rlo, rid = (q[m] for q in rivets.draw(RC, P3, K, px * RK))
+    RC = rivets.place(rows, P3, K, m, bad, px * RK); print("rivets on the texture:", len(RC)); dome, rhi, rlo, rid = (q[m] for q in rivets.draw(RC, P3, K, px * RK))
     h += -.0035 * np.clip(seams, 0, 1) + .0026 * dome - .012 * (slot + vents * (np.cos(y * 2 * np.pi / .03) > 0)) - .010 * gr + .006 * np.clip(grr, 0, 1) + .008 * prim
     h += .0016 * (n1.fbm(P, 2.2, 2) - .5) * hull * 6          # dented skin
     c *= (1 - .42 * np.clip(seams, 0, 1))[:, None]
@@ -303,7 +294,7 @@ def exterior(charts, meshes, tris, W, H):
         cc = PALE * 1.04 * (1 + (fine[:, None] - .5) * .35); r = np.abs(y)
         for a0, a1, v in ((1.36, 1.46, (150, 36, 30)), (1.62, 1.9, (150, 36, 30))): t = (r > a0) & (r <= a1); cc[t] = A(*v) * (.85 + .3 * fine[t, None])
         col[q] = cc[q]; gl[q] = 50
-    occ = np.where(np.isin(mat, ["blade", "bladetip", "tblade", "landl"]) | np.isin(nm, ["wheel", "wheelfar", *rot]), 1, soften(slitlight(ao(P, N, tris), charts, meshes, W, H, m, K, P), m, k)); col *= (.40 + .60 * np.clip(occ * 1.08, 0, 1) ** .9)[:, None]; gl *= .5 + .5 * occ
+    occ = np.where(np.isin(mat, ["blade", "bladetip", "tblade", "landl"]) | np.isin(nm, ["wheel", "wheelfar", *rot]), 1, shade); col *= (.40 + .60 * np.clip(occ * 1.08, 0, 1) ** .9)[:, None]; gl *= .5 + .5 * occ
     C = np.zeros((H, W, 4)); C[..., :3] = GREEN * .8; C[..., 3] = 30; C[m, :3] = np.clip(col, 0, 255); C[m, 3] = np.clip(gl, 0, 255); Hh = np.zeros((H, W)); Hh[m] = h
     C, _ = dilate(C, m, 16); Hh, _ = dilate(Hh[..., None], m, 3); Hh = Hh[..., 0]
     # normals: relief slope in UV pixels

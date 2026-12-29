@@ -18,7 +18,7 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 3. **Shape**: smooth body sections, then openings, glass, landing gear, small parts, cabin, wreck.
 4. **LODs, UV, textures, collision.**
 5. **`.con` and `.tweak`** from the reference vehicle, physics.
-6. **Build and check**: `bash mil_the_mi4/tools/all.sh` (about 5 minutes; checks run in parallel).
+6. **Build and check**: `bash mil_the_mi4/tools/all.sh` (about 3 minutes; checks run in parallel).
 7. **Look at the pictures** next to the photos, from outside and from every seat, including backward and down. Automatic checks miss what is ugly or wrong.
 8. **Test in game**, collect remarks, fix, back to step 6.
 
@@ -195,6 +195,7 @@ From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_edit
 | See-through spot in a ball mount | lathe profile open at the back | end the profile at radius 0 |
 | Distant LOD of a rack heavier than the hull's | small holders kept on every LOD | drop them on the last LOD |
 | A check runs for many minutes | every point compared with every point | coarse cells first, exact distance only for the closest; run independent checks in parallel |
+| The build runs for many minutes | big arrays copied in Python loops; a cache that never hits because charts were listed from a set, in a new order every run | profile first, move only the inner loops to `raster.c`, compare with the old result; sort everything that goes into a cache key |
 | A teammate's fix vanished after a build | it was made in a generated `.con`/`.tweak` | port it to the generator, see below |
 | Rim of a window in curved skin shows its back | long patch triangles cut deeper than the rim | split inner edges along the surface (`relax()`), leave the border |
 | Long thin triangles fan out from one corner around a window or on a door | a hole was triangulated from its outline only | turn inner edges to the best smallest angle (`flip()`), it is free and leaves the outline alone; on a large panel add a ring of points around the hole and rows on the curve (`inset()`). Find such places with `slivers.py`, look at `wire.py` pictures, then compare all checks with the previous build |

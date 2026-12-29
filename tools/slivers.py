@@ -12,9 +12,9 @@ def rep(name,m,off={}):
         _,ix=np.unique(np.round(P,4),axis=0,return_inverse=True); val=np.bincount(ix.reshape(-1)[F].reshape(-1)).max()
         D[(g[3],g[4])].append((len(F),int(((asp>12)&(L>.12)).sum()),int((a<1e-8).sum()),val,round(float(asp.max())),T.mean((0,1)).round(2).tolist()))
     R=sorted(((sum(x[1] for x in v),sum(x[0] for x in v),max(x[3] for x in v),sum(x[2] for x in v),k[0],v[0][5]) for k,v in D.items()),reverse=True)
-    print("==",name,"треуг",sum(r[1] for r in R),"тонких",sum(r[0] for r in R)); [print("  тонких %d из %d, лучей в вершине %d, пустых %d  %s %s"%r) for r in R[:int((sys.argv[1:] or [20])[0])] if r[0] or r[2]>12]
+    print("==",name,"tri",sum(r[1] for r in R),"thin",sum(r[0] for r in R)); [print("  thin %d of %d, spokes at a vertex %d, empty %d  %s %s"%r) for r in R[:int((sys.argv[1:] or [20])[0])] if r[0] or r[2]>12]
 if __name__=="__main__":
     c,d,_=K.meshes()
     print({k:len(v) if hasattr(v,'__len__') else v for k,v in d.items()})
-    rep("снаружи LOD0",d["out"][0]); rep("снаружи LOD1",d["out"][1]); rep("снаружи LOD2",d["out"][2]); rep("пилоты",d["pits"]); rep("салон",d["ins"][1])
-    cc=Charts(); [rep("подвеска+дверь LOD%d"%l,cas.racks(cc,cas.MX,l)) for l in (0,1)]
+    rep("outside LOD0",d["out"][0]); rep("outside LOD1",d["out"][1]); rep("outside LOD2",d["out"][2]); rep("pilots",d["pits"]); rep("cabin",d["ins"][1])
+    cc=Charts(); [rep("racks+door LOD%d"%l,cas.racks(cc,cas.MX,l)) for l in (0,1)]

@@ -4,7 +4,7 @@ import os
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from meshlib import norm, corner, Charts
+from meshlib import norm, corner, Charts, warp
 import model as M
 
 AL = (-46., 54.)                           # section angles where the barrel is cut: below - bottom, above - top
@@ -160,10 +160,7 @@ class Warp:
     """Map old chart fractions -> new fractions through reference triangles."""
     def __init__(self, ST, F, U): self.a, self.b = ST[F], U[F]; self.d = np.linalg.inv(np.stack([self.a[:, 1] - self.a[:, 0], self.a[:, 2] - self.a[:, 0]], 2))
     def __call__(self, st):
-        s = np.asarray(st, float).reshape(-1, 2); o = np.empty_like(s)
-        for i in range(0, len(s), 256):
-            q = s[i:i + 256]; w = np.einsum("fij,qfj->qfi", self.d, q[:, None] - self.a[None, :, 0]); w = np.stack([1 - w.sum(-1), w[..., 0], w[..., 1]], -1); k = w.min(-1).argmax(1); r = np.arange(len(q)); o[i:i + 256] = np.einsum("qi,qij->qj", w[r, k], self.b[k])
-        return o.reshape(np.shape(st))
+        return warp(np.asarray(st, float).reshape(-1, 2), self.a[:, 0], self.d, self.b).reshape(np.shape(st))
 
 
 def wmed(v, w):
@@ -218,6 +215,6 @@ def fit(c, levels):
 def rechart(c, d):
     """Cut and flatten everything. d - LOD lists by name as in bake.meshes. All LODs and the wreck share the same pieces."""
     L = [m for k in ("out", "wreck", "ins") for m in d[k]]; [split(m) for m in L]
-    for n in {g[3] for m in L for g in m.g if "@" in g[3]}: c.d[n] = dict(c.d[n.split("@")[0]])
+    for n in sorted({g[3] for m in L for g in m.g if "@" in g[3]}): c.d[n] = dict(c.d[n.split("@")[0]])
     for n in ("body", "wheel", *PARTS): c.d.pop(n, None)
     lv = [(m, i + 100 * (k == "wreck")) for k in ("out", "main", "tail", "wreck", "mainb", "tailb") for i, m in enumerate(d[k])] + [(m, 0) for m in d["ins"]]; return fit(c, lv)          # the crumpled wreck is measured last

@@ -63,19 +63,19 @@ if __name__ == "__main__":
     for l in (0, 1, 2):
         s = V.soup(b, 1, l, OFF) + door
         for y in range(0, 360, 15):
-            for h in (-2.5, .6, 4): a = np.radians(y); J.append((f"салон наружу, LOD{l}, {y}/{h}", 2, s, (6 * np.sin(a), h, 6 * np.cos(a) - .3), (0, .3, .2)))
+            for h in (-2.5, .6, 4): a = np.radians(y); J.append((f"cabin outwards, LOD{l}, {y}/{h}", 2, s, (6 * np.sin(a), h, 6 * np.cos(a) - .3), (0, .3, .2)))
     q2 = [(-1.25, -1.6, -.4), (-1.25, 1.2, -.4), (-1.25, 1.2, -9.), (-1.25, -1.6, -9.)]; w2 = [(-1.25, -1.6, -.4), (-1.25, -1.6, -9.), (-.7, -1.6, -9.), (-.7, -1.6, -.4)]; Q = np.array([[p[0], p[1], p[2]] for p in (q, w2)] + [[p[0], p[2], p[3]] for p in (q, w2)], float); d2 = [("glass", Q, Q * 0, Q[..., :2] * 0)]
-    for n, l, e in (("пилот", 0, conf.EYE), ("второй пилот", 0, (.47, 1.69, 1.07)), ("пассажир Л", 1, V.px(1)), ("пассажир П", 1, V.px(6))):
+    for n, l, e in (("pilot", 0, conf.EYE), ("co-pilot", 0, (.47, 1.69, 1.07)), ("passenger L", 1, V.px(1)), ("passenger R", 1, V.px(6))):
         s = V.soup(b, 0, l, OFF) + d2
         for y in range(0, 360, 45):
-            for p in (-55, 0, 45): a, c = np.radians(y), np.radians(p); J.append((f"обшивка внутрь, {n}, {y}/{p}", 1, s, e, tuple(A(*e) + [np.sin(a) * np.cos(c), np.sin(c), np.cos(a) * np.cos(c)])))
+            for p in (-55, 0, 45): a, c = np.radians(y), np.radians(p); J.append((f"skin inwards, {n}, {y}/{p}", 1, s, e, tuple(A(*e) + [np.sin(a) * np.cos(c), np.sin(c), np.cos(a) * np.cos(c)])))
     with ProcessPoolExecutor(6) as ex: R = list(ex.map(job, J, chunksize=8))
-    for g in ("салон наружу, LOD0", "салон наружу, LOD1", "салон наружу, LOD2", "обшивка внутрь, пилот", "обшивка внутрь, второй", "обшивка внутрь, пассажир Л", "обшивка внутрь, пассажир П"):
-        k = [x for x in R if x[0].startswith(g)]; print(g, "точек:", sum(x[1] for x in k), sorted(k, key=lambda x: -x[1])[:3])
-    for n, s in (("снаружи LOD0", V.soup(b, 1, 0, OFF)), ("салон", V.soup(b, 0, conf.CABIN, OFF)), ("несущий винт", V.soup(r, 0, 0)), ("хвостовой винт", V.soup(t, 0, 0))):
-        print("висит в воздухе,", n, floating(*parts(s)) or "нет")
+    for g in ("cabin outwards, LOD0", "cabin outwards, LOD1", "cabin outwards, LOD2", "skin inwards, pilot", "skin inwards, co-pilot", "skin inwards, passenger L", "skin inwards, passenger R"):
+        k = [x for x in R if x[0].startswith(g)]; print(g, "points:", sum(x[1] for x in k), sorted(k, key=lambda x: -x[1])[:3])
+    for n, s in (("outside LOD0", V.soup(b, 1, 0, OFF)), ("cabin", V.soup(b, 0, conf.CABIN, OFF)), ("main rotor", V.soup(r, 0, 0)), ("tail rotor", V.soup(t, 0, 0))):
+        print("hangs in the air,", n, floating(*parts(s)) or "none")
     # the machine as it stands at every distance: each part switches LODs at its own one, and at every step the rotors must stay on their shafts
     far = lambda f, g: [int(x) for x in re.findall(rf"setSubGeometryLodDistance {g} \d (\d+)", (V.D / f).read_text())]; D = far(f"{V.N}.tweak", 1), far(f"{V.N}_mainrotor/{V.N}_mainrotor.tweak", 0), far(f"{V.N}_tailrotor/{V.N}_tailrotor.tweak", 0); seen = set()
     for d in sorted({0, *sum(D, [])}):
         k = tuple(sum(d >= x for x in q) for q in D)
-        if k not in seen: seen.add(k); print(f"висит в воздухе, вся машина с {d} м, LOD {k}:", floating(*parts(V.soup(b, 1, k[0], OFF) + V.soup(r, 0, k[1], at=M.HUB) + V.soup(t, 0, k[2], at=M.TAIL))) or "нет")
+        if k not in seen: seen.add(k); print(f"hangs in the air, whole machine from {d} m, LOD {k}:", floating(*parts(V.soup(b, 1, k[0], OFF) + V.soup(r, 0, k[1], at=M.HUB) + V.soup(t, 0, k[2], at=M.TAIL))) or "none")

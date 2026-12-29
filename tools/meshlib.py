@@ -8,7 +8,7 @@ import numpy as np
 from bf2map import staticmesh as S, colmesh as C
 
 HERE = Path(__file__).parent
-_so = Path(tempfile.gettempdir()) / f"mi4_raster_{os.getuid()}_{int((HERE/'raster.c').stat().st_mtime)}.so"
+_so = Path(tempfile.gettempdir()) / f"mi4_raster_{os.getuid()}_{hashlib.sha1((HERE / 'raster.c').read_bytes()).hexdigest()[:12]}.so"
 if not _so.exists():
     subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "-o", str(_so), str(HERE / "raster.c"), "-lm"], check=True)
 _lib = ctypes.CDLL(str(_so))
@@ -23,6 +23,39 @@ def raster(tri, W, H):
     _lib.raster(len(v), p(v), W, H, p(z), p(i), p(b0), p(b1))
     b = np.stack([b0, b1, 1 - b0 - b1], 1).reshape(H, W, 3)
     return i.reshape(H, W), b, z.reshape(H, W)
+
+
+ptr = lambda a: a.ctypes.data_as(ctypes.c_void_p)
+_lib.edges.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_double, ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
+_lib.noise.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_double, ctypes.c_void_p, ctypes.c_void_p]
+_lib.sky.argtypes = [ctypes.c_int, *[ctypes.c_void_p] * 2, ctypes.c_int, *[ctypes.c_void_p] * 2, ctypes.c_double, ctypes.c_int, *[ctypes.c_void_p] * 3, *[ctypes.c_double] * 2, *[ctypes.c_void_p] * 7]
+
+
+def texel(uv, V, ch, P, N, K):
+    """Writes point, normal and chart number into the free pixels under the triangles. uv (n,3,2) in pixels, V (n,3,6)."""
+    uv, V = np.ascontiguousarray(uv, np.float32), np.ascontiguousarray(V, np.float32); H, W = K.shape; return _lib.texel(len(uv), ptr(uv), ptr(V), W, H, ch, ptr(K), ptr(P), ptr(N))
+
+
+def noise(P, f, table):
+    P = np.ascontiguousarray(P, np.float64); o = np.empty(len(P)); _lib.noise(len(P), ptr(P), f, ptr(table), ptr(o)); return o
+
+
+def sky(P, N, T, c, R, res, dirs, reach):
+    """Sums over the directions [(d, u, v, gain)] -> weight, weight of the open ones."""
+    P, N, T, c = (np.ascontiguousarray(q, np.float64) for q in (P, N, T, c)); w, s = np.zeros(len(P)), np.zeros(len(P)); a = np.empty(len(T) * 9, np.float32); z, b0, b1 = (np.empty(res * res, np.float32) for _ in range(3)); i = np.empty(res * res, np.int32)
+    for d, u, v, g in dirs: d, u, v = (np.ascontiguousarray(q, np.float64) for q in (d, u, v)); _lib.sky(len(P), ptr(P), ptr(N), len(T), ptr(T), ptr(c), R, res, ptr(d), ptr(u), ptr(v), g, reach or 0., ptr(a), ptr(z), ptr(i), ptr(b0), ptr(b1), ptr(w), ptr(s))
+    return w, s
+
+
+def warp(q, org, d, b):
+    q, org, d, b = (np.ascontiguousarray(x, np.float64) for x in (q, org, d, b)); o = np.empty_like(q); _lib.warp(len(q), ptr(q), len(org), ptr(org), ptr(d), ptr(b), ptr(o)); return o
+
+
+def fit(occ, m):
+    """First free place for the mask, top row first -> (y, x) or None."""
+    m = np.ascontiguousarray(m, np.uint8); h, w = m.shape; H, W = occ.shape
+    if h > H or w > W: return None
+    j = np.broadcast_to(np.arange(w, dtype=np.int32), m.shape); rs = np.ascontiguousarray(np.maximum.accumulate(np.where(m > 0, 0, j + 1), 1), np.int32); k = _lib.fit(ptr(occ), H, W, ptr(m), ptr(rs), h, w); return divmod(k, W) if k >= 0 else None
 
 
 def norm(v):
@@ -44,7 +77,7 @@ class Charts:
             for g in m.g:
                 if g[3] in T: q = np.asarray(g[1], float)[g[2]]; q = self.bend(g[3], q); T[g[3]].append(q); L[g[3]] = min(L[g[3]], l)
         it = [n for n in it if T[n]]; T = {n: np.unique(np.concatenate(T[n]).round(4), axis=0) for n in it}
-        for n in it: assert T[n].min() > -.02 and T[n].max() < 1.02, ("кусок вылез за рамку", n, T[n].min(), T[n].max())
+        for n in it: assert T[n].min() > -.02 and T[n].max() < 1.02, ("chart sticks out of its frame", n, T[n].min(), T[n].max())
         far = {0: 1, 1: .9, 2: .8, 3: .45, 4: .3}       # charts that exist only on distant LODs are never seen up close
         job = [(n, self.d[n]["w"] * self.d[n]["dens"] * far.get(L[n], .3), self.d[n]["h"] * self.d[n]["dens"] * far.get(L[n], .3), T[n]) for n in it]
         key = hashlib.sha1(repr((W, H, PACKV, [(n, round(w, 4), round(h, 4), t.tobytes()) for n, w, h, t in job])).encode()).hexdigest(); f = Path(cache) / (sheet + "_uv.json") if cache else None
@@ -56,7 +89,7 @@ class Charts:
                     S = [lo + (hi - lo) * (k + 1) / 4 for k in range(3)]; ok = list(ex.map(place, [(q, W, H, job, o) for q in S for o in range(ORD)])); good = [k for k in range(3) if any(ok[ORD * k:ORD * k + ORD])]
                     if good: k = good[-1]; b = next(b for b in ok[ORD * k:ORD * k + ORD] if b); best = dict(key=key, s=S[k], r=b[0], used=b[1]); lo, hi = S[k], S[k + 1] if k < 2 else hi
                     else: hi = S[0]
-            assert best, "куски не помещаются: " + sheet
+            assert best, "charts do not fit: " + sheet
             if f: f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps(best))
         for n in it: self.d[n]["rect"] = best["r"][n]; self.d[n]["size"] = (W, H)
         self.used = getattr(self, "used", {}); self.used[sheet] = best["used"]; return best["s"]
@@ -96,14 +129,14 @@ def turned_st(st, r):
 
 def place(a):
     """Place all charts at scale s. -> ({name: (x, y, w, h, rotation)}, share of filled pixels) or None."""
-    s, W, H, job, order = a; Wc, Hc = W // CELL, H // CELL; occ = np.zeros((Hc, Wc), np.float32); out, used = {}, 0; J = []
+    s, W, H, job, order = a; Wc, Hc = W // CELL, H // CELL; occ = np.zeros((Hc, Wc), np.uint8); out, used = {}, 0; J = []
     for n, w, h, T in job: J.append((max(4, math.ceil(w * s)), max(4, math.ceil(h * s)), n, T))
     rnd = np.random.default_rng(order); key = lambda q: (max(q[0], q[1]) ** 2 + .02 * q[0] * q[1] if order % 2 else q[0] * q[1]) * (rnd.uniform(.6, 1.6) if order > 1 else 1); J.sort(key=key, reverse=True)
     if sum(q[0] * q[1] for q in J) > 1.9 * W * H: return None
     def mask(T, w, h, r):
         u, v = turned_st(T, r); w, h = (h, w) if r % 2 else (w, h); p = np.stack([.5 + u * (w - 1), .5 + v * (h - 1), 0 * u], -1); z, hh, ww = GAP, h + 2 * GAP, w + 2 * GAP; hh += -hh % CELL; ww += -ww % CELL; m = np.zeros((hh, ww), bool)
         i, *_ = raster(p + [z, z, 0], ww, hh); m |= i >= 0; e = np.concatenate([p[:, [0, 1]], p[:, [1, 2]], p[:, [2, 0]]])
-        for f in np.linspace(0, 1, max(2, int(max(w, h) * 1.2))): q = (e[:, 0] * (1 - f) + e[:, 1] * f)[:, :2] + z; m[np.clip(q[:, 1].astype(int), 0, hh - 1), np.clip(q[:, 0].astype(int), 0, ww - 1)] = True
+        e = np.ascontiguousarray(e[..., :2], np.float64); _lib.edges(len(e), ptr(e), max(2, int(max(w, h) * 1.2)), float(z), ww, hh, ptr(m))
         px = m.sum(); d = m.copy()
         for k in range(1, GAP + 1):
             d[k:] |= m[:-k]; d[:-k] |= m[k:]
@@ -112,16 +145,11 @@ def place(a):
         return d.reshape(hh // CELL, CELL, ww // CELL, CELL).any((1, 3)), w, h, px
     for w, h, n, T in J:
         big = w * h > 1500; R = [mask(T, w, h, r) for r in ((0, 1, 2, 3) if big else (0, 1))]; full = R[0][0].mean() > .93 or not big; best = None
-        if full: R = R[:2]; I = np.zeros((Hc + 1, Wc + 1)); I[1:, 1:] = occ.cumsum(0).cumsum(1)
-        else: F = np.fft.rfft2(occ)
+        if full: R = R[:2]
         for r, (m, a_, b_, px) in enumerate(R):
-            hh, ww = m.shape
-            if hh > Hc or ww > Wc: continue
-            if full: c = I[hh:, ww:] - I[:-hh or None, ww:] - I[hh:, :-ww or None] + I[:-hh or None, :-ww or None]
-            else: k = np.zeros_like(occ); k[:hh, :ww] = m; c = np.fft.irfft2(F * np.conj(np.fft.rfft2(k)), occ.shape)[:Hc - hh + 1, :Wc - ww + 1]
-            f = c < .4
-            if not f.any(): continue
-            y = int(f.any(1).argmax()); x = int(f[y].argmax()); q = (y + hh, x + ww) if W < 2 * H else (y + hh, x)
+            hh, ww = m.shape; f = fit(occ, m | full)
+            if f is None: continue
+            y, x = f; q = (y + hh, x + ww) if W < 2 * H else (y + hh, x)
             if best is None or q < best[0]: best = (q, x, y, r, m, a_, b_, px)
         if best is None: return None
         _, x, y, r, m, a_, b_, px = best; occ[y:y + m.shape[0], x:x + m.shape[1]] = np.maximum(occ[y:y + m.shape[0], x:x + m.shape[1]], m); out[n] = (x * CELL + GAP, y * CELL + GAP, a_, b_, r); used += int(px)

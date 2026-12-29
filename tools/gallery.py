@@ -21,4 +21,4 @@ if __name__ == "__main__":
     J = [(n, q, (-8.6, 1.5, 10.2) if n != cas.AF else (-10., 3.6, 20.), (.1, .1, -.8), 0) for n, q in V.items()] + [(n + "_side", q, (-6.2, .5, 2.6), (-.7, -.15, .5), 46) for n, q in V.items() if n != cas.AF] + [("gondola", V["mil_the_mi4"], (-.25, -1.35, 4.9), (.02, -1.08, 2.0), 27)]
     with ProcessPoolExecutor(4) as ex:
         for n, i in ex.map(shot, J): i.save(D / f"{n}.jpg", quality=90)
-    print("картинки:", len(J))
+    print("pictures:", len(J))

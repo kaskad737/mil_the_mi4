@@ -38,23 +38,23 @@ def zebra(a):
 
 
 if __name__ == "__main__":
-    K, P, N, UV = S = load(); fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); ar = np.linalg.norm(fn, axis=1) / 2; fn = norm(fn + 1e-15); n = norm(N); E = np.linalg.norm(P - np.roll(P, -1, 1), axis=2); print("треугольников", len(P))
+    K, P, N, UV = S = load(); fn = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); ar = np.linalg.norm(fn, axis=1) / 2; fn = norm(fn + 1e-15); n = norm(N); E = np.linalg.norm(P - np.roll(P, -1, 1), axis=2); print("triangles", len(P))
     # 1. light
     i, a, j, b = edges(P); dih = np.degrees(np.arccos(np.clip((fn[i] * fn[j]).sum(1), -1, 1))); L = E[i, a]; q = np.arange(len(i)); g = lambda x, y: np.degrees(np.arccos(np.clip((x * y).sum(1), -1, 1)))
     jump = np.maximum(g(n[i, a], n[j, (b + 1) % 3]), g(n[i, (a + 1) % 3], n[j, b])); f = (dih < 15) & (jump > 4) & (L > .03) & (ar[i] > 2e-4) & (ar[j] > 2e-4) & (K[i] == K[j]); val, top = np.zeros(len(P)), np.zeros(len(P)); np.add.at(val, i[f], L[f] * 100); np.maximum.at(top, i[f], jump[f])          # the skin hardly bends, but the light jumps
-    print("1. скачок света на почти ровном месте: см рёбер", round(val.sum())); [print("   см %s, треуг. %d, место %s" % x) for x in groups(val > 0, P, val, .5)[:14]]
+    print("1. light jumps on nearly flat skin: cm of edges", round(val.sum())); [print("   cm %s, tri. %d, place %s" % x) for x in groups(val > 0, P, val, .5)[:14]]
     # 2. facets: how far the straight edge is from the round outline, in pixels at 6 m
     smooth = (np.einsum("ijk,ijk->i", n[i], n[j]) > 2.7) & (dih > 3) & (dih < 70); h = np.minimum(2 * ar[i] / np.maximum(L, 1e-9), 2 * ar[j] / np.maximum(L, 1e-9)); sag = h / 2 * np.tan(np.radians(dih) / 4) * PX / 6; f = smooth & (sag > 1.0) & (L > .03)
-    print("2. углы вместо кривой, больше 1 пикселя с 6 м: рёбер", int(f.sum())); val = np.zeros(len(P)); np.maximum.at(val, i[f], sag[f]); w = val > 0; [print("   пикс. %.1f, рёбер %d, место %s" % x) for x in sorted(((float(val[w][q].max()), int(q.sum()), P[w].mean(1)[q].mean(0).round(2).tolist()) for q in [(np.floor(P[w].mean(1) / .5).astype(int) == u).all(1) for u in np.unique(np.floor(P[w].mean(1) / .5).astype(int), axis=0)]), reverse=True)[:14]]
+    print("2. corners instead of a curve, over 1 pixel from 6 m: edges", int(f.sum())); val = np.zeros(len(P)); np.maximum.at(val, i[f], sag[f]); w = val > 0; [print("   px %.1f, edges %d, place %s" % x) for x in sorted(((float(val[w][q].max()), int(q.sum()), P[w].mean(1)[q].mean(0).round(2).tolist()) for q in [(np.floor(P[w].mean(1) / .5).astype(int) == u).all(1) for u in np.unique(np.floor(P[w].mean(1) / .5).astype(int), axis=0)]), reverse=True)[:14]]
     # 3. nobody sees
     g = np.arange(400) + .5; ph = np.arccos(1 - 2 * g / 400); th = np.pi * (1 + 5 ** .5) * g; D = np.stack([np.cos(th) * np.sin(ph), np.cos(ph), np.sin(th) * np.sin(ph)], 1); v = np.zeros(len(P), bool)
     with ProcessPoolExecutor(8) as ex:
         for q in ex.map(seen, [(P, d, 1800) for d in D], chunksize=5): v[q] = True
-        h = ~v & (ar > 1e-8); print("3. не видно ни с одной из 400 сторон (непрозрачное, стекло снято): треугольников", int(h.sum()), f"{h.mean() * 100:.0f} %, площадь {ar[h].sum():.2f} м²"); [print("   треуг. %d, место %s" % (x[1], x[2])) for x in groups(h, P, np.ones(len(P)), .5)[:14]]
+        h = ~v & (ar > 1e-8); print("3. not visible from any of 400 sides (opaque, glass removed): triangles", int(h.sum()), f"{h.mean() * 100:.0f} %, area {ar[h].sum():.2f} m2"); [print("   tri. %d, place %s" % (x[1], x[2])) for x in groups(h, P, np.ones(len(P)), .5)[:14]]
         # 4. sharpness
         R = {"ext": 2048 * 2048, "int": 1024 * 1024, "pit": 2048 * 1024}; uv = np.abs((UV[:, 1, 0] - UV[:, 0, 0]) * (UV[:, 2, 1] - UV[:, 0, 1]) - (UV[:, 2, 0] - UV[:, 0, 0]) * (UV[:, 1, 1] - UV[:, 0, 1])) / 2; den = np.sqrt(uv * np.array([R.get(k, 1) for k in K]) / np.maximum(ar, 1e-12)); big = ar > 1e-4
-        for k in ("ext", "int"): q = big & (K == k); o = np.argsort(den[q]); cw = np.cumsum(ar[q][o]) / ar[q].sum(); print(f"4. пикселей на метр, {k}: по площади 5 % ниже {den[q][o][np.searchsorted(cw, .05)]:.0f}, середина {den[q][o][np.searchsorted(cw, .5)]:.0f}, 5 % выше {den[q][o][np.searchsorted(cw, .95)]:.0f}")
-        q = big[i] & big[j] & (K[i] == K[j]); r = np.maximum(den[i], den[j]) / np.maximum(np.minimum(den[i], den[j]), 1e-6); f = q & (r > 1.6); val = np.zeros(len(P)); np.add.at(val, i[f], L[f] * 100); print("   рядом чёткость отличается больше чем в 1,6 раза: см края", round(L[f].sum() * 100)); [print("   см %s, треуг. %d, место %s" % x) for x in groups(val > 0, P, val, .5)[:10]]
+        for k in ("ext", "int"): q = big & (K == k); o = np.argsort(den[q]); cw = np.cumsum(ar[q][o]) / ar[q].sum(); print(f"4. pixels per metre, {k}: by area 5 % below {den[q][o][np.searchsorted(cw, .05)]:.0f}, median {den[q][o][np.searchsorted(cw, .5)]:.0f}, 5 % above {den[q][o][np.searchsorted(cw, .95)]:.0f}")
+        q = big[i] & big[j] & (K[i] == K[j]); r = np.maximum(den[i], den[j]) / np.maximum(np.minimum(den[i], den[j]), 1e-6); f = q & (r > 1.6); val = np.zeros(len(P)); np.add.at(val, i[f], L[f] * 100); print("   neighbours differ in sharpness more than 1.6 times: cm of edge", round(L[f].sum() * 100)); [print("   cm %s, tri. %d, place %s" % x) for x in groups(val > 0, P, val, .5)[:10]]
         if len(sys.argv) > 1:
             from PIL import Image
             I = list(ex.map(zebra, [(S, *c) for c in (((-5, 1.2, 6.5), (0, .5, 2), 34), ((5, 1.2, 6.5), (0, .5, 2), 34), ((-6, .8, -.5), (-.9, .4, -.5), 34), ((6, .8, -.5), (.9, .4, -.5), 34), ((-6, 1.6, -9), (0, .8, -5), 40), ((0.1, 6, 4), (0, 1, 1), 40))])); Image.fromarray(np.concatenate([np.concatenate(I[q:q + 2], 1) for q in (0, 2, 4)])).save(sys.argv[1] + "/zebra.png")

@@ -56,4 +56,4 @@ for t, L in sh.items():
         for q in np.unique((uv * [W, H]).round().astype(int).reshape(-1, 6), axis=0):
             z = [tuple(map(int, q[i:i + 2])) for i in (0, 2, 4)]; e.polygon([(a / k, b / k) for a, b in z], fill=255)
             if l == 0: d.line(z + [z[0]], fill=255)
-    im = Image.fromarray(np.clip(c * 1.35, 0, 255).astype(np.uint8)).resize((W, H)); im.paste((255, 60, 200), mask=wire.point(lambda v: int(v * .75))); im.save(O / (t[:-4] + "_uv.png")); print(t, w, h, "под деталями %.0f %%" % (100 * (np.asarray(fill) > 0).mean()), "| кусков %d, наименьший промежуток %d пикс. (пар с ним %d)" % gap([u for _, u in L], w, h, charts(t)))
+    im = Image.fromarray(np.clip(c * 1.35, 0, 255).astype(np.uint8)).resize((W, H)); im.paste((255, 60, 200), mask=wire.point(lambda v: int(v * .75))); im.save(O / (t[:-4] + "_uv.png")); print(t, w, h, "under parts %.0f %%" % (100 * (np.asarray(fill) > 0).mean()), "| %d charts, smallest gap %d px (pairs with it %d)" % gap([u for _, u in L], w, h, charts(t)))

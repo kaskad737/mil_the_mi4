@@ -106,13 +106,13 @@ J = [("1_side", None, 0, 0, (-3.2, -.9, 4.6), (-.1, -.95, 1.7), 800, 480, {}), (
      ("5_eye0", None, 0, 0, None, None, 800, 480, g), ("6_eyedown", None, 0, P1, None, None, 800, 480, g), ("7_eyeright", None, Y1, 5, None, None, 800, 480, g), ("8_eye9m14", cas.MX, 0, -4, None, None, 800, 480, g)]
 
 if __name__ == "__main__":
-    setup(); bad = []; w = inside(); print("пулемёт выходит за стенки гондолы, м:", w); bad += ["стенки"] if w[0] > .02 else []; D = cas.ROOT / "mil_the_mi4/preview/ubt"; D.mkdir(parents=True, exist_ok=True)
+    setup(); bad = []; w = inside(); print("gun sticks out of the gondola walls, m:", w); bad += ["walls"] if w[0] > .02 else []; D = cas.ROOT / "mil_the_mi4/preview/ubt"; D.mkdir(parents=True, exist_ok=True)
     Q = [(k, y, p) for k in (None, cas.MX) for y in range(Y0, Y1 + 1, 5) for p in [P0, *range(0, P1, 5), P1]] + [(cas.AF, y, p) for y in (Y0, 0, Y1) for p in (P0, 0, 12, P1)]
-    e = reticle(); print("центр сетки от середины экрана, градусы вправо/вверх:", e); bad += ["прицел сбит"] if abs(e).max() > .1 else []
+    e = reticle(); print("reticle centre off the screen centre, degrees right/up:", e); bad += ["sight is off"] if abs(e).max() > .1 else []
     D_ = (10, 50, 100, 150, 200, 300)
-    for k, q in SETS.items(): h = [round(100 * float(miss(q, x))) for x in D_]; print("пуля выше/ниже перекрестия, см на", D_, "м:", h, k); bad += ["прицел не пристрелян " + k] if max(abs(i) for i in h[1:5]) > 10 or abs(h[0]) > 16 or abs(q[0][0] + OFF[0] - q[2][0]) > .01 else []
+    for k, q in SETS.items(): h = [round(100 * float(miss(q, x))) for x in D_]; print("bullet above/below the crosshair, cm at", D_, "m:", h, k); bad += ["sight not zeroed " + k] if max(abs(i) for i in h[1:5]) > 10 or abs(h[0]) > 16 or abs(q[0][0] + OFF[0] - q[2][0]) > .01 else []
     with ProcessPoolExecutor(6) as ex:
-        V = list(ex.map(below, [(y, p) for y in (Y0, -15, 0, 10, Y1) for p in (P0, 0, 8, 15, P1)])); lo = min(v[2] for v in V); print("обзор ниже перекрестия, градусы: прямо", next(v[2] for v in V if v[:2] == (0, 0)), "худший", min(V, key=lambda v: v[2])); bad += ["прицел закрыт стенкой"] if lo < 1 else []
-        X = list(ex.map(through, [(y, p, zn) for y in (Y0, -15, 0, 10, Y1) for p in (P0, 0, 10, P1) for zn in (.05, .1)])); print("камера сквозь стенку, пикселей: худший", max(X, key=lambda q: q[3])); bad += ["камера выходит из гондолы"] if max(q[3] for q in X) > 100 else []
-        F = ex.map(fire, Q, chunksize=8); I = ex.map(shot, J); own = [(k, y, p, round(float(d), 2)) for k, y, p, d in F if d < 50]; print("направлений", len(Q), "попадает в себя:", len(own), own[:30]); im = [i for _, i in I]
-    im = [np.asarray(i).clip(0, 255).astype(np.uint8) for i in im]; Image.fromarray(np.concatenate([np.concatenate(im[i:i + 2], 1) for i in range(0, 8, 2)])).save(D / "ubt.png"); print("ИТОГ УБТ:", bad + (["стреляет в себя"] if own else []) or "чисто")
+        V = list(ex.map(below, [(y, p) for y in (Y0, -15, 0, 10, Y1) for p in (P0, 0, 8, 15, P1)])); lo = min(v[2] for v in V); print("view below the crosshair, degrees: ahead", next(v[2] for v in V if v[:2] == (0, 0)), "worst", min(V, key=lambda v: v[2])); bad += ["sight blocked by the wall"] if lo < 1 else []
+        X = list(ex.map(through, [(y, p, zn) for y in (Y0, -15, 0, 10, Y1) for p in (P0, 0, 10, P1) for zn in (.05, .1)])); print("camera through the wall, pixels: worst", max(X, key=lambda q: q[3])); bad += ["camera leaves the gondola"] if max(q[3] for q in X) > 100 else []
+        F = ex.map(fire, Q, chunksize=8); I = ex.map(shot, J); own = [(k, y, p, round(float(d), 2)) for k, y, p, d in F if d < 50]; print("directions", len(Q), "hits itself:", len(own), own[:30]); im = [i for _, i in I]
+    im = [np.asarray(i).clip(0, 255).astype(np.uint8) for i in im]; Image.fromarray(np.concatenate([np.concatenate(im[i:i + 2], 1) for i in range(0, 8, 2)])).save(D / "ubt.png"); print("RESULT UBT:", bad + (["shoots itself"] if own else []) or "clean")

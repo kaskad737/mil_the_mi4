@@ -45,4 +45,4 @@ J = [("1_general", None, (-7.6, 2.3, 8.2), (-.2, .25, -1.6), 2000, 1200, dict(fo
 
 if __name__ == "__main__":
     import sys; CC.setup(); D.mkdir(parents=True, exist_ok=True); J = [j for j in J if not sys.argv[1:] or j[0] in sys.argv[1:]]          # names of single pictures may be given
-    with ProcessPoolExecutor(6) as ex: print("сетки:", *ex.map(job, J))
+    with ProcessPoolExecutor(6) as ex: print("wireframes:", *ex.map(job, J))

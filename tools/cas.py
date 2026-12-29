@@ -133,7 +133,7 @@ def racks(c, k, lv):
 
 
 def texture(c, ms, W=512):
-    lv = [(m, i) for q in ms.values() for i, m in enumerate(q)]; s = c.pack("ext", W, W, lv, ROOT / "work/mi4uv/cas"); print("стойки: пикселей на метр %.0f, занято %.0f %%" % (s, 100 * c.used["ext"]))
+    lv = [(m, i) for q in ms.values() for i, m in enumerate(q)]; s = c.pack("ext", W, W, lv, ROOT / "work/mi4uv/cas"); print("racks: %.0f pixels per metre, %.0f %% filled" % (s, 100 * c.used["ext"]))
     names, P3, N3, K = paint.texels(c, [(m, {}) for m, _ in lv], "ext", W, W); m = K >= 0; P, N, k = P3[m], N3[m], K[m]; nm = np.array(names)[k]
     f = paint.Noise(5); g = f.fbm(P, 3., 4)[:, None]; fine = f.fbm(P + 7, 16., 3)[:, None]; col = (paint.GREEN * .88 if paint.SCHEME == "mil" else paint.VGREEN * .92) * (1 + (g - .5) * .30 + (fine - .5) * .16); gl = np.full(len(P), 45.)
     bare = np.clip((fine[:, 0] - .60) * 9, 0, 1) * .55; bare[np.isin(nm, ["rail", "shoe"])] = .75; col = col * (1 - bare[:, None]) + np.array([98, 98, 94]) * (.8 + .4 * fine) * bare[:, None]; gl += 60 * bare
@@ -248,7 +248,7 @@ def main():
         a, t = rack_con(n); put(f"{d}{n}/{n}.con", a); put(f"{d}{n}/{n}.tweak", t); L.write_bundled(OUT / f"{d}{n}/meshes/{n}.bundledmesh", [ms[k]], mats)
         full, far = B.tris(ms[k][1]), B.tris(ms[k][2]); (OUT / f"{d}{n}/meshes/{n}.collisionmesh").write_bytes(C.dump(C.ColMesh((0, 10), [[[L.make_col(0, *full), L.make_col(1, *far), L.make_col(2, *far)]]])))
         if k in ROCKETS: n = k + "_armament"; a, t = armament(k); put(f"{d}{n}/{n}.con", a); put(f"{d}{n}/{n}.tweak", t)
-        print(k, "стойки, треугольников", [m.tris() for m in ms[k]])
+        print(k, "racks, triangles", [m.tris() for m in ms[k]])
     for side, ext in (("server", (".con", ".tweak", ".collisionmesh")), ("client", (".bundledmesh", ".dds"))):
         with zipfile.ZipFile(ROOT / f"mil_the_mi4/{A}_{side}.zip", "w", zipfile.ZIP_DEFLATED) as z:
             for p in sorted(OUT.rglob("*")):

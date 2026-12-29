@@ -35,11 +35,11 @@ def blend(tail_z=-13.0):
 def table():
     b = blend(); r = []
     f = lambda v: ("%.3g" % v if abs(v) < 1000 else "%d" % v) if not isinstance(v, tuple) else "/".join("%.3g" % x for x in v)
-    for n, k in (("Масса", "mass"), ("Инерция X/Y/Z", "inertia"), ("Тангаж, градусы на плече", "pitch"), ("Крен, градусы на плече", "roll"), ("Плечо, м", "arm"), ("Скорость ручки", "headspeed"), ("Боковые плоскости", "wing"), ("Киль", "rudder"),
-                 ("Сопротивление борта", "body"), ("Рулевой винт: момент", "tailT"), ("Рулевой винт: дифференциал", "tailD"), ("Раскрутка", "accel"), ("Обороты макс.", "maxrot"), ("Взрыв, урон", "expl")): r.append((n, f(MI8[k]), f(H34[k]), f(b[k])))
-    for n, k in (("Гравитация", "grav"), ("Момент несущего винта", "torque"), ("Дифференциал", "diff"), ("Усиление горизонтальной скорости", "hsm"), ("Угол атаки макс.", "aoamax"), ("Скорость атаки", "attack")): r.append((n, f(MTSH[k]) + " *", f(H34[k]), f(b[k])))
-    r.append(("Итог: отзывчивость по тангажу", f(moment(MI8, "pitch", 0)), f(moment(H34, "pitch", 0)), f(moment(b, "pitch", 0)))); r.append(("Итог: отзывчивость по крену", f(moment(MI8, "roll", 2)), f(moment(H34, "roll", 2)), f(moment(b, "roll", 2))))
-    r.append(("Итог: разворот на месте", f(yaw(MI8)), f(yaw(H34)), f(yaw(b)))); r.append(("Итог: запас тяги", f(lift(MTSH)) + " *", f(lift(H34)), f(lift(b)))); return r
+    for n, k in (("Mass", "mass"), ("Inertia X/Y/Z", "inertia"), ("Pitch, degrees times arm", "pitch"), ("Roll, degrees times arm", "roll"), ("Arm, m", "arm"), ("Stick speed", "headspeed"), ("Side wings", "wing"), ("Fin", "rudder"),
+                 ("Side drag", "body"), ("Tail rotor: torque", "tailT"), ("Tail rotor: differential", "tailD"), ("Spin-up", "accel"), ("Max revs", "maxrot"), ("Explosion, damage", "expl")): r.append((n, f(MI8[k]), f(H34[k]), f(b[k])))
+    for n, k in (("Gravity", "grav"), ("Main rotor torque", "torque"), ("Differential", "diff"), ("Horizontal speed magnifier", "hsm"), ("Max angle of attack", "aoamax"), ("Attack speed", "attack")): r.append((n, f(MTSH[k]) + " *", f(H34[k]), f(b[k])))
+    r.append(("Result: pitch response", f(moment(MI8, "pitch", 0)), f(moment(H34, "pitch", 0)), f(moment(b, "pitch", 0)))); r.append(("Result: roll response", f(moment(MI8, "roll", 2)), f(moment(H34, "roll", 2)), f(moment(b, "roll", 2))))
+    r.append(("Result: turn on the spot", f(yaw(MI8)), f(yaw(H34)), f(yaw(b)))); r.append(("Result: spare lift", f(lift(MTSH)) + " *", f(lift(H34)), f(lift(b)))); return r
 
 
 if __name__ == "__main__":

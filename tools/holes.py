@@ -34,27 +34,27 @@ def pilot(a):
     o = np.concatenate(o); i, n = np.unique(o, return_counts=True); return len(o), [(int(n[j]), np.round(P[i[j]].mean(0), 2).tolist()) for j in np.argsort(-n)[:6]]
 
 
-def job(a): return a[0], look(*a[1:], inside=not a[0].startswith('снаружи'))
+def job(a): return a[0], look(*a[1:], inside=not a[0].startswith('outside'))
 
 
 if __name__ == "__main__":
     b, r, t, *_ = V.scene(); g1 = {l: V.soup(b, 1, l, V.OFF) for l in (0, 1, 2)}; hub = V.soup(r, 0, 0, at=M.HUB) + V.soup(t, 0, 0, at=M.TAIL); J = []
     q = [(-1.25, -1.6, -.4), (-1.25, 1.2, -.4), (-1.25, 1.2, -9.), (-1.25, -1.6, -9.)]; w = [(-1.25, -1.6, -.4), (-1.25, -1.6, -9.), (-.7, -1.6, -9.), (-.7, -1.6, -.4)]     # plate behind the open door: the door is not a gap
     door = [("glass", np.array([[p[0], p[1], p[2]] for p in (q, w)] + [[p[0], p[2], p[3]] for p in (q, w)], float), np.zeros((4, 3, 3)), np.zeros((4, 3, 2)))]
-    for n, geo, e, cab in (("пилот", 0, conf.EYE, 0), ("второй пилот", 0, (.47, 1.69, 1.07), 0), ("пассажир Л", 1, V.px(1), 1), ("пассажир П", 1, V.px(6), 1), ("у двери", 1, V.DOOR, 1)):
+    for n, geo, e, cab in (("pilot", 0, conf.EYE, 0), ("co-pilot", 0, (.47, 1.69, 1.07), 0), ("passenger L", 1, V.px(1), 1), ("passenger R", 1, V.px(6), 1), ("at the door", 1, V.DOOR, 1)):
         s = V.soup(b, 0, conf.PIT, V.OFF) if geo == 0 else V.soup(b, 0, conf.CABIN, V.OFF) + door
         for y in range(0, 360, 45):
             for p in (-50, 0, 50): a, q = np.radians(y), np.radians(p); J.append((f"{n} {y} {p}", s, e, tuple(A(*e) + [np.sin(a) * np.cos(q), np.sin(q), np.cos(a) * np.cos(q)])))
     for l in (0, 1, 2):
         for y in range(0, 360, 30):
-            for h in (-1.6, 0.8, 5): a = np.radians(y); J.append((f"снаружи{l} {y} {h}", g1[l] + hub, (8.5 * np.sin(a), h, 8.5 * np.cos(a) - 1), (0, 0, -.6)))
+            for h in (-1.6, 0.8, 5): a = np.radians(y); J.append((f"outside{l} {y} {h}", g1[l] + hub, (8.5 * np.sin(a), h, 8.5 * np.cos(a) - 1), (0, 0, -.6)))
     out = {}
     with ProcessPoolExecutor(6) as ex:
         for n, o in ex.map(job, J, chunksize=4): out[n] = o
-    for grp in ("пилот", "второй", "пассажир Л", "пассажир П", "у двери", "снаружи0", "снаружи1", "снаружи2"):
-        q = {n: ((o != 1).sum() if not n.startswith("снаружи") else 0, (o == 2).sum() if n.startswith("снаружи") else 0) for n, o in out.items() if n.startswith(grp)}
-        print(grp, "| насквозь:", sum(v[0] for v in q.values()), "| изнанка:", sum(v[1] for v in q.values()), "| худшие:", sorted(((int(sum(v)), n) for n, v in q.items()), reverse=True)[:3])
+    for grp in ("pilot", "co-pilot", "passenger L", "passenger R", "at the door", "outside0", "outside1", "outside2"):
+        q = {n: ((o != 1).sum() if not n.startswith("outside") else 0, (o == 2).sum() if n.startswith("outside") else 0) for n, o in out.items() if n.startswith(grp)}
+        print(grp, "| see-through:", sum(v[0] for v in q.values()), "| back faces:", sum(v[1] for v in q.values()), "| worst:", sorted(((int(sum(v)), n) for n, v in q.items()), reverse=True)[:3])
     s = V.soup(b, 0, conf.PIT, V.OFF); hd = [tuple(e) for e in cull.EYES] + [tuple(p) for p in cull.heads()]
     with ProcessPoolExecutor(8) as ex: w = list(ex.map(pilot, [(s, e) for e in hd]))
-    k = max(range(len(w)), key=lambda i: w[i][0]); print("рама и доска, изнанка за стеклом | с кресел:", [x[0] for x in w[:2]], "| положений головы:", len(hd), "| худшее:", w[k][0], np.round(hd[k], 2).tolist(), w[k][1][:3])
+    k = max(range(len(w)), key=lambda i: w[i][0]); print("frame and panel, back faces behind the glass | from the seats:", [x[0] for x in w[:2]], "| head positions:", len(hd), "| worst:", w[k][0], np.round(hd[k], 2).tolist(), w[k][1][:3])
     np.savez_compressed(V.R.parent / "work/holes.npz", **{n.replace(" ", "_"): o.astype(np.uint8) for n, o in out.items()})

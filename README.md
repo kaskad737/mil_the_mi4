@@ -211,13 +211,13 @@ Requirements:
 
 These folders sit next to `mil_the_mi4`, not inside it. The game path is set at the top of `build.py`, `check.py`, `preview.py` and `install_test.py`: replace it with yours.
 
-From the folder that contains `mil_the_mi4` (about 5 minutes):
+From the folder that contains `mil_the_mi4` (about 3 minutes):
 ```
 bash mil_the_mi4/tools/all.sh
 ```
 This builds the archives and runs the checks: `check` (references, budgets, collision, cargo, painted hatches that another part covers), `holes` (gaps and back faces, also behind the pilots' glass from 74 head positions), `cas_check` and `ubt_check` (see below), `stick` (parts that poke through or float, the whole machine at every LOD distance), `solid` (close-ups looking for holes in parts), `shade` (breaks of light, facets, triangles nobody sees, jumps of texture sharpness), `preview`, `gallery` and `wire` (pictures).
 
-Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `check` means "result: clean".
+`RESULT: clean` from `check` means that no problem was found. The only Russian text in the code is what is painted on the instruments in the cockpit (`pitpaint.py`).
 
 [↑ Table of contents](#table-of-contents)
 
@@ -226,8 +226,8 @@ Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `che
 - `tools/unwrap.py` cuts the hull like the Lynx: straight sides, belly and tops. Both round ends open like a flower: an uncut disc in the middle and 8 wide petals (`body@N` nose, `body@S` stern around the tail boom joint); the nose tip is a flat nonagon, not a point. The front ends of the sides, belly and bonnet, the tail boom tip and the domes of the air intakes open into petals. Wheels are discs plus a tread strip. Faces stretched more than 1.5 times: 2 % of the outside area (26 % before; PR's Lynx 5 %, Z-9 4 %). All LODs and the wreck share the same pieces, so every LOD must keep the cut lines: section angles -63, -46, 0, 27, 54, 90 and stations 3.69, 3.27, 2.85, 1.64, -2.66, -3.85.
 - UV cuts must not show on the model: texels beside a cut repeat the nearest LOD 0 texel (`beside` in `tools/paint.py`), and rivets that a cut would split are left out.
 - Skin around portholes, windows and vents is patched on the vertices already there (`earcut`, `relax` in `tools/prims.py`). `flip` then turns the inner edges to avoid long thin triangles; it adds no vertices and never moves the outline, so no cracks appear. The cabin door gets extra inner points (`inset`): a ring around its window and rows on the curve below. `tools/slivers.py` lists the uneven places that remain, mostly tubes and struts.
-- `tools/cull.py` removes triangles that the pilots cannot see from their model, geom 0 LOD 0 (17950 -> 12679). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
-- `Charts.pack` in `tools/meshlib.py` packs UV charts by their real outline. The layout is stored in `work/mi4uv` and recalculated when the shape changes. Charts are at least 6 px apart (`GAP`); the PR guide on [texture bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html) asks for 3 px or more, and `uvmap.py` prints the smallest gap found in the finished files. UV pictures: `python3 mil_the_mi4/tools/uvmap.py` writes to `preview/uv`.
+- `tools/cull.py` removes triangles that the pilots cannot see from their model, geom 0 LOD 0 (18355 -> 12963). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
+- `Charts.pack` in `tools/meshlib.py` packs UV charts by their real outline. The layout is stored in `work/mi4uv` and recalculated when the shape changes. The slow loops (rasterising, pixel map, shading, noise, packing) are in `raster.c`, compiled by gcc on the first run. Charts are at least 6 px apart (`GAP`); the PR guide on [texture bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html) asks for 3 px or more, and `uvmap.py` prints the smallest gap found in the finished files. UV pictures: `python3 mil_the_mi4/tools/uvmap.py` writes to `preview/uv`.
 
 - The co-pilot's fan spins while somebody is in the helicopter, set up as on `ru_the_mi8amtsh`. Its blades are part 7 (`fan` in `tools/pit.py`, `aRotationFan` in `tools/conf.py`).
 

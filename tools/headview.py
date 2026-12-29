@@ -24,9 +24,9 @@ def job(a):
 
 def main():
     W, H = 900, 600; d = lambda e, x, y, z: tuple(A(*e) + A(x, y, z))
-    J = [("Красное: глаза пилотов, жёлтое: куда сдвигается голова", (-2.6, 3.0, -1.3), (0, 1.25, 1.25), 42, True, W, H, None), ("Сбоку", (-7, 1.2, 2.2), (0, .85, 2.2), 28, True, W, H, None),
-         ("Из красной точки левого кресла, прямо", E1, d(E1, .1, -.30, 1), 80, False, W, H, None), ("Та же точка, взгляд влево и вниз", E1, d(E1, -1, -.45, .5), 80, False, W, H, None),
-         ("Голова +20 см вверх, +30 см вперёд", E1 + A(0, .18, .3), d(E1 + A(0, .18, .3), .1, -.6, 1), 80, False, W, H, None), ("Голова 30 см вправо и назад, взгляд назад", E1 + A(.3, 0, -.3), d(E1 + A(.3, 0, -.3), .5, -.4, -1), 80, False, W, H, None)]
+    J = [("Red: the pilots' eyes, yellow: where the head moves", (-2.6, 3.0, -1.3), (0, 1.25, 1.25), 42, True, W, H, None), ("From the side", (-7, 1.2, 2.2), (0, .85, 2.2), 28, True, W, H, None),
+         ("From the red point of the left seat, ahead", E1, d(E1, .1, -.30, 1), 80, False, W, H, None), ("Same point, looking left and down", E1, d(E1, -1, -.45, .5), 80, False, W, H, None),
+         ("Head 20 cm up, 30 cm forward", E1 + A(0, .18, .3), d(E1 + A(0, .18, .3), .1, -.6, 1), 80, False, W, H, None), ("Head 30 cm right and back, looking back", E1 + A(.3, 0, -.3), d(E1 + A(.3, 0, -.3), .5, -.4, -1), 80, False, W, H, None)]
     with ProcessPoolExecutor(6) as ex: R = [Image.fromarray(x) for x in ex.map(job, J)]
     F = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 20); o = Image.new("RGB", (2 * W, 3 * (H + 32)), (24, 26, 30)); D = ImageDraw.Draw(o)
     for i, (im, j) in enumerate(zip(R, J)): x, y = i % 2 * W, i // 2 * (H + 32); D.text((x + 8, y + 4), j[0], fill=(240, 240, 240), font=F); o.paste(im, (x, y + 32))

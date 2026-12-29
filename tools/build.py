@@ -54,7 +54,7 @@ def main():
     c, d, T = K.bake(); N = conf.N; me = lambda sub, n: OUT / sub / "meshes" / n
     L.write_bundled(me("", N + ".bundledmesh"), [d["ins"], d["out"], d["wreck"]], pick("ext", "int", "pit", "glass", "wreck", "wreckint"))
     for w, a, b in (("mainrotor", "main", "mainb"), ("tailrotor", "tail", "tailb")): L.write_bundled(me(f"{N}_{w}", f"{N}_{w}.bundledmesh"), [d[a], d[b]], pick("ext", "disk"))
-    print("пулемёт гондолы, треугольников", ubt.build(me(conf.GUN, conf.GUN + ".bundledmesh"), preview.CZ + "objects_weapons_client.zip"))
+    print("gondola gun, triangles", ubt.build(me(conf.GUN, conf.GUN + ".bundledmesh"), preview.CZ + "objects_weapons_client.zip"))
     me("", N + ".collisionmesh").write_bytes(C.dump(collision(c, d)))
     s, h = Mesh(c), Mesh(c); b = Mesh(c); M.blade(b, 2, .42); s.g += M.turned(b, 4, "y").g; M.lathe(h, [(-.42, 0), (-.40, .2), (.1, .22), (.3, 0)], 6, "hub", (0, 1, 0), (0, 0, 0)); s.g += h.g
     me(f"{N}_mainrotor", f"{N}_mainrotor.collisionmesh").write_bytes(C.dump(rotcol(s, h)))
@@ -75,7 +75,7 @@ def texts():
         with zipfile.ZipFile(ROOT / f"mil_the_mi4/{N}_{side}.zip", "w", zipfile.ZIP_DEFLATED) as z:
             for p in sorted(OUT.rglob("*")):
                 if p.suffix in ext: z.write(p, p.relative_to(ROOT / "mil_the_mi4/objects").as_posix())
-    print("BUILD OK", sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file()) // 1024, "КБ")
+    print("BUILD OK", sum(p.stat().st_size for p in OUT.rglob("*") if p.is_file()) // 1024, "KB")
 
 
 if __name__ == "__main__": texts() if sys.argv[1:] == ["texts"] else main()

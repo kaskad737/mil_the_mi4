@@ -31,15 +31,15 @@ def convert():
 def check():
     """Every own template is created once, nothing points to a militia template, every texture is on disk."""
     bad = []; T = "\n".join(p.read_text() for b in PAIR.values() for p in (AIR / b).rglob("*") if p.suffix in (".con", ".tweak")); low = T.lower()
-    bad += ["ссылка на mil_: " + m for m in set(re.findall(r"\bs?_?mil_\w+", low)) if "mi4" in m]; made = re.findall(r"objecttemplate\.create \S+ (\S+)", low); known = set(made) | set(re.findall(r"objecttemplate\.activesafe \S+ (\S+)", low))
-    bad += ["создан дважды: " + n for n in set(made) if made.count(n) > 1]; bad += ["нет шаблона: " + n for n in set(re.findall(r"(?:addtemplate|addbarrelname|projectiletemplate) (\S+)", low)) if "nva_" in n and n not in known]
-    geo = set(re.findall(r"geometrytemplate\.create \S+ (\S+)", low)); bad += ["нет модели: " + n for n in set(re.findall(r"objecttemplate\.geometry (\S+)", low)) if "nva_" in n and n not in geo]; own = 0
+    bad += ["reference to mil_: " + m for m in set(re.findall(r"\bs?_?mil_\w+", low)) if "mi4" in m]; made = re.findall(r"objecttemplate\.create \S+ (\S+)", low); known = set(made) | set(re.findall(r"objecttemplate\.activesafe \S+ (\S+)", low))
+    bad += ["created twice: " + n for n in set(made) if made.count(n) > 1]; bad += ["no template: " + n for n in set(re.findall(r"(?:addtemplate|addbarrelname|projectiletemplate) (\S+)", low)) if "nva_" in n and n not in known]
+    geo = set(re.findall(r"geometrytemplate\.create \S+ (\S+)", low)); bad += ["no model: " + n for n in set(re.findall(r"objecttemplate\.geometry (\S+)", low)) if "nva_" in n and n not in geo]; own = 0
     for b in PAIR.values():
         for p in (AIR / b).rglob("*.bundledmesh"):
             for t in {t.decode() for g in S.parse(p.read_bytes(), bundled=True).geoms for l in g for a in l.materials for t in a.maps}:
-                if "mi4" in t: own += "/nva_" in t; bad += [] if (AIR.parents[2] / t).exists() else [f"нет текстуры {t} у {p.name}"]
-                bad += [f"старая окраска у {p.name}"] if t in PAINT else []
-    print("ИТОГ NVA:", sorted(set(bad)) or "чисто", "| своих шаблонов", len(set(made)), "| материалов со своей окраской", own); return bad
+                if "mi4" in t: own += "/nva_" in t; bad += [] if (AIR.parents[2] / t).exists() else [f"no texture {t} for {p.name}"]
+                bad += [f"old paint on {p.name}"] if t in PAINT else []
+    print("RESULT NVA:", sorted(set(bad)) or "clean", "| own templates", len(set(made)), "| materials with own paint", own); return bad
 
 
 if __name__ == "__main__":
