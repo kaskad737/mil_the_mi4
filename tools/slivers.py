@@ -16,5 +16,5 @@ def rep(name,m,off={}):
 if __name__=="__main__":
     c,d,_=K.meshes()
     print({k:len(v) if hasattr(v,'__len__') else v for k,v in d.items()})
-    rep("снаружи LOD0",d["out"][0]); rep("снаружи LOD1",d["out"][1]); rep("пилоты",d["pits"]); rep("салон",d["ins"][1])
+    rep("снаружи LOD0",d["out"][0]); rep("снаружи LOD1",d["out"][1]); rep("снаружи LOD2",d["out"][2]); rep("пилоты",d["pits"]); rep("салон",d["ins"][1])
     cc=Charts(); [rep("подвеска+дверь LOD%d"%l,cas.racks(cc,cas.MX,l)) for l in (0,1)]

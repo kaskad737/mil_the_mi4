@@ -12,6 +12,7 @@ on:
       - 'objects/**/*.dds'
       - 'objects/**/*.wav'
       - 'objects/**/*.ogg'
+      - 'menu/**'
 
 
 permissions:
@@ -44,12 +45,14 @@ jobs:
         run: |
           cd objects
           zip -r ../${VEHICLE}-${VER}.zip vehicles/air/
-          find vehicles/air/$VEHICLE -type f \( -iname "*.con" -o -iname "*.tweak" -o -iname "*.collisionmesh" \) | zip "../${VEHICLE}-${VER}_server.zip" -@ || true
-          find vehicles/air/$VEHICLE -type f \( -iname "*.bundledmesh" -o -iname "*.dds" -o -iname "*.wav" -o -iname "*.ogg" \) | zip "../${VEHICLE}-${VER}_client.zip" -@ || true
+          find vehicles/air -type f \( -iname "*.con" -o -iname "*.tweak" -o -iname "*.collisionmesh" \) | zip "../${VEHICLE}-${VER}_server.zip" -@ || true
+          find vehicles/air -type f \( -iname "*.bundledmesh" -o -iname "*.dds" -o -iname "*.wav" -o -iname "*.ogg" \) | zip "../${VEHICLE}-${VER}_client.zip" -@ || true
+          cd ../menu
+          zip -r "../${VEHICLE}-${VER}_menu_server.zip" hud
 
 
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$VER" "$VEHICLE-${VER}.zip" "${VEHICLE}-${VER}_client.zip" "${VEHICLE}-${VER}_server.zip" --title "$VER" --generate-notes
+          gh release create "$VER" "$VEHICLE-${VER}.zip" "${VEHICLE}-${VER}_client.zip" "${VEHICLE}-${VER}_server.zip" "${VEHICLE}-${VER}_menu_server.zip" --title "$VER" --generate-notes

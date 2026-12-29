@@ -1,3 +1,5 @@
+GeometryTemplate.setSubGeometryLodDistance 1 0 20
+GeometryTemplate.setSubGeometryLodDistance 1 1 45
 GeometryTemplate.compressVertexData 1
 GeometryTemplate.maxTextureRepeat 16
 ObjectTemplate.activeSafe GenericFireArm nva_the_mi4_ubt

@@ -45,7 +45,7 @@ class Charts:
                 if g[3] in T: q = np.asarray(g[1], float)[g[2]]; q = self.bend(g[3], q); T[g[3]].append(q); L[g[3]] = min(L[g[3]], l)
         it = [n for n in it if T[n]]; T = {n: np.unique(np.concatenate(T[n]).round(4), axis=0) for n in it}
         for n in it: assert T[n].min() > -.02 and T[n].max() < 1.02, ("кусок вылез за рамку", n, T[n].min(), T[n].max())
-        far = {0: 1, 1: .8, 2: .45, 3: .3, 4: .3}       # charts that exist only on distant LODs are never seen up close
+        far = {0: 1, 1: .9, 2: .8, 3: .45, 4: .3}       # charts that exist only on distant LODs are never seen up close
         job = [(n, self.d[n]["w"] * self.d[n]["dens"] * far.get(L[n], .3), self.d[n]["h"] * self.d[n]["dens"] * far.get(L[n], .3), T[n]) for n in it]
         key = hashlib.sha1(repr((W, H, PACKV, [(n, round(w, 4), round(h, 4), t.tobytes()) for n, w, h, t in job])).encode()).hexdigest(); f = Path(cache) / (sheet + "_uv.json") if cache else None
         best = json.loads(f.read_text()) if f and f.exists() else None

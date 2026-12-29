@@ -1,0 +1,69 @@
+rem Ah1z Gunner
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 60000
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 60001
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 60002
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 60003
+
+rem Apacher Gunner
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 60200
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 60201
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 60202
+
+rem F15 Gunner
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 56100
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 56101
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 56102
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 56103
+
+rem Flir HUD
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 64000
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 64001
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 64010
+
+rem Harrier
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 45204
+
+rem Havoc
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61500
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61501
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61502
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61503
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61504
+
+rem Mi24
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61600
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61601
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61602
+
+rem Mirage
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 49003
+
+rem Sa341
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 60501
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 60502
+
+rem Sa342
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 60500
+
+rem Su30
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 56500
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 56501
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 56502
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 56503
+
+rem Tiger
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 60300
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 60301
+
+rem Tornado
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 56000
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 56001
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 56002
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 56003
+
+rem Z10
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61000
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61001
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61002
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61003
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 61004

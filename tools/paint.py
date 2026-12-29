@@ -125,7 +125,7 @@ def rim(a, a0, a1, b, b0, b1, w=.008):
 MAINLEG = ("oleo", "oleo_cap", "varm", "varm_cap", "axle", "axle_cap", "brkt", "brkt2", "collar", "collar2"); NOSELEG = ("nleg", "nleg2", "nbr", "fork", "naxle", "ncol", "ndome", "nfoot", "nleg_cap", "nbr_cap", "fork_cap", "naxle_cap", "pitot", "pitot_cap"); GEAR = MAINLEG + NOSELEG + ("foot",)          # legs in the colour of the belly, as on the Polish museum machine
 
 GOND = ("gond", "gtub", "gbot", "grim", "gpost", "gpost2", "gsill", "gsill2", "gsillm", "gsill2m", "gsillt", "gpipe", "gpipe_cap", "gant")
-HATCH = ((-1, 1.36, 1.60, -.63, -.46), (-1, -.44, -.08, -.34, -.08), (-1, 1.14, 1.34, .24, .43), (1, 1.05, 1.45, -.30, .02), (1, -.98, -.62, -.36, -.05), (1, -2.58, -2.36, .12, .40), (-1, -2.58, -2.36, .10, .36))      # hatches: side, z, z, y, y
+HATCH = ((-1, 1.36, 1.60, -.63, -.46), (-1, -.98, -.66, -.36, -.08), (-1, 1.035, 1.175, .25, .43), (1, 1.05, 1.45, -.30, .02), (1, -.98, -.62, -.36, -.05), (1, -2.58, -2.36, .12, .40), (-1, -2.58, -2.36, .10, .36))      # hatches: side, z, z, y, y. Nothing may stand in front of them, check.py measures it
 
 
 def letters(txt, u, v, h):
@@ -141,7 +141,7 @@ def vietnam(P, N, hull, boom):
     def on(q, v): nonlocal c; q = np.clip(q, 0, 1)[:, None]; c = c * (1 - q) + v * (.92 + .16 * fine[:, None]) * q
     side = hull * (np.abs(x) > .12)
     on(box2(z, -3.10, -2.38, y, .985, 1.43, .003) * side, VRED); a, v = (z + 2.74), (y - 1.205); an = np.arctan2(a, v) / (2 * np.pi / 5); an = np.abs(an - np.round(an)) * 2 * np.pi / 5; rr = np.hypot(a, v); R, q = .155, .155 * .382; n_ = A(q * np.sin(np.pi / 5), q * np.cos(np.pi / 5) - R); s_ = rr * np.sin(an) * -n_[1] + (rr * np.cos(an) - R) * n_[0]; on((1 - sm(-.003, .003, s_ / np.hypot(*n_))) * (rr < .2) * side, VYEL)          # flag with a five-pointed star
-    on(letters("151D", u + 5.02 * np.sign(x), y - 1.085, .22) * boom * (np.abs(x) > .05), VWHITE * .85); on(letters("\u041c\u0438-4", u - 2.55 * np.sign(x), y - .775, .085) * side, VWHITE * .85); return c
+    on(letters("151D", u + 5.02 * np.sign(x), y - 1.085, .22) * boom * (np.abs(x) > .05), VWHITE * .85); return c
 
 
 def leftside(P, N):
@@ -237,7 +237,7 @@ def exterior(charts, meshes, tris, W, H):
     for s, a0, a1, b0, b1 in HATCH[:]: rows.append((np.maximum(np.maximum(a0 - z, z - a1), np.maximum(b0 - y, y - b1)) - .024, side & (L if s < 0 else Rr), RP))
     rows += [(y - 1.21, bm, RP)]
     rows += [(y - q - .028, nm == "fin", RP) for q in (1.62, 1.95, 2.45)] + [(ax - q - .026, nm == "stabL", RP) for q in (.40, .70)]
-    rows += [(z - q, nm == "gond", RP) for q in (1.07, 1.60, 1.98)] + [(ax - M.EMB - .034, (nm == "gtub") & (y < M.SILL - .02) & (y > M.OPEN[0] - .03), RP), (y - M.SILL, np.isin(nm, ["gsill2", "gsill2m"]) & (N[:, 2] > .4), RP), (y + .852, np.isin(nm, ["gsill", "gsillm"]) & (N[:, 2] > .4), RP), (ax - M.GX + .010, (nm == "gpost") & (N[:, 2] > .95), RP)] + [(z - 1.72, nm == "earL", RP)]
+    rows += [(z - q, nm == "gond", RP) for q in (.10, .62, 1.07, 1.60, 1.98)] + [(ax - M.EMB - .034, (nm == "gtub") & (y < M.SILL - .02) & (y > M.OPEN[0] - .03), RP), (y - M.SILL, np.isin(nm, ["gsill2", "gsill2m"]) & (N[:, 2] > .4), RP), (y + .852, np.isin(nm, ["gsill", "gsillm"]) & (N[:, 2] > .4), RP), (ax - M.GX + .010, (nm == "gpost") & (N[:, 2] > .95), RP)] + [(z - 1.72, nm == "earL", RP)]
     cut = np.clip(slot + vents + gr + port + dr, 0, 1) > .05; bad = np.zeros((H, W), bool); bad[m] = cut
     for _ in range(2): bad = bad | np.roll(bad, 1, 0) | np.roll(bad, -1, 0) | np.roll(bad, 1, 1) | np.roll(bad, -1, 1)
     bad |= edge_
@@ -292,7 +292,7 @@ def exterior(charts, meshes, tris, W, H):
             uv = charts.uv(g[3], g[1]) * [W, H]; i, b, _ = raster(np.concatenate([uv, np.zeros((len(uv), 1))], 1)[g[2]], W, H); mm = i >= 0
             ctr = np.asarray(off.get(g[5], (0, 0, 0))) if g[5] else g[0].mean(0); pp = g[0] - (0 if g[5] else ctr); r = np.hypot(pp[:, 1], pp[:, 2]); S3[mm] = np.einsum("ij,ij->i", b[mm], (r / (.355 if r.max() > .26 else .2367))[g[2]][i[mm]])          # a disc piece ends before the tread, so the full radius is told by size
     rr = S3[m]; an = np.arctan2(1, 1)
-    q = mat == "wheel"; tyre = A(44, 41, 37) * (1 + (fine[:, None] - .5) * .6) + A(26, 20, 12) * sm(.86, .97, rr)[:, None] * fine[:, None]; hub = (A(62, 118, 58) if SCHEME == "mil" else A(150, 154, 148)) * (1 - .5 * line(rr, .28, .03)[:, None]) * (1 - .55 * line(rr, .53, .035)[:, None])
+    q = mat == "wheel"; tyre = A(44, 41, 37) * (1 + (fine[:, None] - .5) * .6) + A(26, 20, 12) * sm(.86, .97, rr)[:, None] * fine[:, None]; hub = (AQUA if SCHEME == "mil" else A(150, 154, 148)) * (1 - .5 * line(rr, .28, .03)[:, None]) * (1 - .55 * line(rr, .53, .035)[:, None])
     w = sm(.54, .57, rr)[:, None]; col[q] = (hub * (1 - w) + tyre * w)[q]; gl[q] = (45 * (1 - w[:, 0]) + 10 * w[:, 0])[q]; h += q * .004 * line(rr, .80, .02)
     q = mat == "blade"; b = np.abs(z)
     if q.any():

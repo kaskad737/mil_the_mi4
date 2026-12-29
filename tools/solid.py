@@ -26,7 +26,7 @@ def one(a):
 
 if __name__ == "__main__":
     b, r, t, *_ = V.scene(); D = [(x, y, z) for x in (-1, 0, 1) for y in (-.8, 0, .8) for z in (-1, 0, 1) if x or y or z]; S = 260; T = 0
-    for l in (0, 1):
+    for l in (0, 1, 2):
         Q = M.DOOR; q = [(-.96, -.78, Q[0] + .06), (-.96, .80, Q[0] + .06), (-.96, .80, Q[1] - .06), (-.96, -.78, Q[1] - .06)]; door = [("glass", np.array([[q[0], q[1], q[2]], [q[0], q[2], q[3]]], float), np.zeros((2, 3, 3)), np.zeros((2, 3, 2)))]       # open door: plate
         s = V.soup(b, 1, l, OFF) + V.soup(r, 0, l, at=M.HUB) + V.soup(t, 0, l, at=M.TAIL) + door; J = [(n, s, c, z, d, S) for n, (c, z) in SPOTS.items() for d in D]
         with ProcessPoolExecutor(6) as ex: R = list(ex.map(one, J, chunksize=8))

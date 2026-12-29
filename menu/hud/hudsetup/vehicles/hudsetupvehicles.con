@@ -1,0 +1,177 @@
+rem ** Set up Vehicle HUD's **
+
+rem --- basic ---
+run HudElementsVehicleBasic.con
+run HudElementsVehicleWeaponInfo.con
+run HudElementsAmmoBackground.con
+
+rem --- air vehciels ---
+run air/HudElementsAircraftArgJetPilotAa.con
+run air/HudElementsAircraftChJetPilotAa.con
+run air/HudElementsAircraftRuJetPilotAa.con
+run air/HudElementsAircraftUsJetPilotAa.con
+run air/HudElementsAircraftArgJetPilotCas.con
+run air/HudElementsAircraftChJetPilotCas.con
+run air/HudElementsAircraftRuJetPilotCas.con
+run air/HudElementsAircraftUsJetPilotCas.con
+run air/HudElementsA10Pilot.con
+run air/HudElementsA1HPilot.con
+run air/HudElementsA4CPilot.con
+run air/HudElementsAH6Pilot.con
+run air/HudElementsAh1zCoPilot.con
+run air/HudElementsAh1zPilot.con
+run air/HudElementsApacheCoPilot.con
+run air/HudElementsApachePilot.con
+run air/HudElementsBF109Pilot.con
+run air/HudElementsEC635Pilot.con
+run air/HudElementsF15CoPilot.con
+run air/HudElementsF15Pilot.con
+run air/HudElementsF16Pilot.con
+run air/HudElementsF35Pilot.con
+run air/HudElementsFlir.con
+run air/HudElementsGenericTrans.con
+run air/HudElementsSovietTrans.con
+run air/HudElementsSovietCas.con
+run air/HudElementsMi4Malyutka.con
+run air/HudElementsHarrierPilot.con
+run air/HudElementsHavocCoPilot.con
+run air/HudElementsHavocPilot.con
+run air/HudElementsJ10Pilot.con
+run air/HudElementsKa29TCoPilot.con
+run air/HudElementsKiowaHydraPilot.con
+run air/HudElementsMH6Pilot.con
+run air/HudElementsMi17Pilot.con
+run air/HudElementsMi8Cas.con
+run air/HudElementsMi24CoPilot.con
+run air/HudElementsMig29Pilot.con
+run air/HudElementsMirage3eaPilot.con
+run air/HudElementsOH58DPilot.con
+run air/HudElementsP51DPilot.con
+run air/HudElementsSA341.con
+run air/HudElementsSA342.con
+run air/HudElementsSokolPilot.con
+run air/HudElementsStukaPilot.con
+run air/HudElementsSu25Pilot.con
+run air/HudElementsSu30CoPilot.con
+run air/HudElementsSu30Pilot.con
+run air/HudElementsTigerUHTCoPilot.con
+run air/HudElementsTigerUHTPilot.con
+run air/HudElementsTornadoCoPilot.con
+run air/HudElementsTornadoPilot.con
+run air/HudElementsUh1c.con
+run air/HudElementsUh1d.con
+run air/HudElementsUh1n.con
+run air/HudElementsUh60.con
+run air/HudElementsZ10CoPilot.con
+run air/HudElementsZ10Pilot.con
+run air/HudElementsZ8Pilot.con
+run air/HudElementsWw2PlaneInstruments.con
+
+rem --- land vehicles ---
+
+run land/HudElementsArmorCommander.con
+run land/HudElementsDVE.con
+run land/HudElementsCommandPost.con
+run land/HudElementsGenericAPCPassengerHUD.con
+run land/HudElementsLVTP7.con
+run land/HudElementsLeo2A6Commander.con
+run land/HudElementsM1A2Commander.con
+run land/HudElementsRUVehicleCommander.con
+run land/HudElementsRUVehicleCommander2.con
+run land/HudElementsRadar.con
+run land/HudElementsT90Commander.con
+run land/HudElementsTankDriver.con
+run land/HudElementsWZ551ADriver.con
+run land/HudElementsTankAmmoIndicator.con
+
+rem --- tank gunners ----
+
+run land/HudElementsAAVP7A1Gunner.con
+run land/HudElementsAMX10RCGunner.con
+run land/HudElementsZTL11Gunner.con
+run land/HudElementsCR2Gunner.con
+run land/HudElementsDTMG.con
+run land/HudElementsLeclercGunner.con
+run land/HudElementsLeo2A5Gunner.con
+run land/HudElementsLeo2A6Gunner.con
+run land/HudElementsM1A2Gunner.con
+run land/HudElementsM48.con
+run land/HudElementsM4A3.con
+run land/HudElementsM10.con
+run land/HudElementsMerkavaGunner.con
+run land/HudElementsKzf2.con
+run land/HudElementsPanther.con
+run land/HudElementsPanzerIII.con
+run land/HudElementsPanzerIV.con
+run land/HudElementsPT76Gunner.con
+run land/HudElementsSherman.con
+run land/HudElementsStugIII.con
+run land/HudElementsT26.con
+run land/HudElementsT34.con
+run land/HudElementsT34_85.con
+run land/HudElementsT55Gunner.con
+run land/HudElementsT62Gunner.con
+run land/HudElementsT72Gunner.con
+run land/HudElementsT72AVTurmsGunner.con
+run land/HudElementsT90Gunner.con
+run land/HudElementsTigerGunner.con
+run land/HudElementsType98Gunner.con
+
+rem --- apc gunners ---
+
+run land/HudElementsBMP1Gunner.con
+run land/HudElementsBMP2Gunner.con
+run land/HudElementsBMP2MGunner.con
+run land/HudElementsBMP3Gunner.con
+run land/HudElementsBRDM2Gunner.con
+run land/HudElementsBTR60Gunner.con
+run land/HudElementsBTR80Gunner.con
+run land/HudElementsBTR80AGunner.con
+run land/HudElementsCV90Gunner.con
+run land/HudElementsCV90Commander.con
+run land/HudElementsFennekVWRNNGunner.con
+run land/HudElementsLAV25Gunner.con
+run land/HudElementsLAV3Gunner.con
+run land/HudElementsM2A2Gunner.con
+run land/HudElementsM8.con
+run land/HudElementsMTLBGunner.con
+run land/HudElementsNamerGunner.con
+run land/HudElementsPantherCLVGunner.con
+run land/HudElementsPumaGunner.con
+run land/HudElementsRosomakGunner.con
+run land/HudElementsSCIMGunner.con
+run land/HudElementsWarriorGunner.con
+run land/HudElementsScorpionGunner.con
+run land/HudElementsSdKfz231Gunner.con
+run land/HudElementsSdKfz233Gunner.con
+run land/HudElementsShturmGunner.con
+run land/HudElementsSpandrelGunner.con
+run land/HudElementsStormerGunner.con
+run land/HudElementsStrykerGunner.con
+run land/HudElementsTigrArbaletGunner.con
+run land/HudElementsVbciGunner.con
+run land/HudElementsVN3.con
+run land/HudElementsWZ550Gunner.con
+run land/HudElementsWZ551Gunner.con
+run land/HudElementsWZ551BGunner.con
+run land/HudElementsZBIKGunner.con
+run land/HudElementsZBL08Gunner.con
+
+rem --- aav gunners ---
+
+run land/HudElementsAvengerGunner.con
+run land/HudElementsFennekSWPGunner.con
+run land/HudElementsGaskinGunner.con
+run land/HudElementsGopherGunner.con
+run land/HudElementsM163.con
+run land/HudElementsShilkaGunner.con
+run land/HudElementsTunguskaGunner.con
+run land/HudElementsType95AAGunner.con
+run land/HudElementsZSU57.con
+
+rem --- sea vehicles ---
+run sea/HudElementsShipCaptain.con
+run sea/HudElementsType21CCTV.con
+run sea/HudElementsType21NavalGun.con
+run sea/HudElementsType21Radar.con
+run sea/HudElementsType21SeaCat.con

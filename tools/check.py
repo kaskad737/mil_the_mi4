@@ -23,7 +23,7 @@ def scan(z):
         l = n.lower(); f.add(l); f.add(pre + l)
         if l.endswith((".con", ".tweak", ".ai", ".inc")) and "server" in z.name.lower(): d |= {m.lower() for m in DEF.findall(Z.read(n).decode("latin1").replace("\r", ""))}
     return f, d
-zs = [z for m in ("pr", "bf2", "xpack") for z in (G / m).rglob("*.zip") if "levels" not in str(z).lower() and N not in z.name.lower() and "mil_ahe_mi4" not in z.name.lower()]          # our own installed copy must not hide a missing template
+zs = [z for m in ("pr", "bf2", "xpack") for z in (G / m).rglob("*.zip") if "levels" not in str(z).lower() and not re.search("(mil|nva)_(the|ahe)_mi4", z.name.lower())]          # our own installed copy, militia or Vietnamese, must not hide a missing template
 files, defs = set(), set()
 with ThreadPoolExecutor(6) as ex:
     for f, d in ex.map(scan, zs): files |= f; defs |= d
@@ -80,6 +80,21 @@ def cloud(m, names):
 a = Mesh(Charts()); M.bits(a, 0); b = Mesh(Charts()); M.gear(b, 0); a = cloud(a, ("stepr", "stepb", "stepl", "stepl2")); b = cloud(b, ("nbr", "nleg", "fork", "naxle")); d = min(np.linalg.norm(b[None] - q[:, None], axis=2).min() for q in np.array_split(a, max(1, len(a) // 200)))
 print("подножка до носовой стойки: %.1f см" % (d * 100))
 if d < .05: err("подножка задевает стойку")
+def hatches():
+    """Painted hatches must open: nothing within 35 cm in front of them, 2 cm around. Hull parts and the racks of every CAS version. -> [(hatch, part, share of the hatch covered)]"""
+    import cas, paint
+    out = []; c = Charts(); full = M.outside(c, 0); L = [("", full)] + [(k, cas.racks(c, k, 0)) for k in cas.ALL]
+    for s, a0, a1, b0, b1 in paint.HATCH:
+        for who, m in L:
+            for g in m.g:
+                n = g[3].split("@")[0]
+                if n == "body" or not len(g[2]) or g[5]: continue
+                T = np.asarray(g[0], float)[g[2]]; T = T[(T[..., 2].max(1) > a0 - .02) & (T[..., 2].min(1) < a1 + .02) & (T[..., 1].max(1) > b0 - .02) & (T[..., 1].min(1) < b1 + .02) & (T[..., 0].mean(1) * s > .3)]
+                if not len(T): continue
+                P = (np.random.default_rng(0).dirichlet((1, 1, 1), 1500) @ T).reshape(-1, 3); P = P[(P[:, 2] > a0 - .02) & (P[:, 2] < a1 + .02) & (P[:, 1] > b0 - .02) & (P[:, 1] < b1 + .02)]
+                if len(P): d = P[:, 0] * s - np.array([M.hull_x(y, z) for y, z in P[:300, 1:]] + [0] * max(0, len(P) - 300))[:len(P)]; d = d[:300]; q = (d > .004) & (d < .35); out += [((s, a0, b0), who, n, int(q.sum()))] if q.any() else []
+    return out
+for q in hatches(): err("крышку загораживает деталь", q)
 def geometry(files):
     """An object must name the same model in its .con and .tweak: the later line wins in game (version 22 showed the stock gun because of it)."""
     seen, out = {}, []

@@ -1,6 +1,7 @@
 """Nothing pokes through and nothing floats. Reads the finished files. python3 mil_the_mi4/tools/stick.py"""
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
+import re
 import conf, model as M, preview as V
 from bake import OFF
 from holes import near, norm, A, raster
@@ -59,7 +60,7 @@ def floating(T, L, cell=.02):
 if __name__ == "__main__":
     b, r, t, tex, gun = V.scene(); J = []
     q = [(-1.0, -.72, -1.18), (-1.0, .74, -1.18), (-1.0, .74, -2.2), (-1.0, -.72, -2.2)]; q3 = [(-1.0, -.72, -1.1), (-1.0, -.72, -2.3), (-.3, -.86, -2.3), (-.3, -.86, -1.1)]; Q = np.array([[p[0], p[1], p[2]] for p in (q, q3)] + [[p[0], p[2], p[3]] for p in (q, q3)], float); door = [("glass", Q, Q * 0, Q[..., :2] * 0)]
-    for l in (0, 1):
+    for l in (0, 1, 2):
         s = V.soup(b, 1, l, OFF) + door
         for y in range(0, 360, 15):
             for h in (-2.5, .6, 4): a = np.radians(y); J.append((f"салон наружу, LOD{l}, {y}/{h}", 2, s, (6 * np.sin(a), h, 6 * np.cos(a) - .3), (0, .3, .2)))
@@ -69,7 +70,12 @@ if __name__ == "__main__":
         for y in range(0, 360, 45):
             for p in (-55, 0, 45): a, c = np.radians(y), np.radians(p); J.append((f"обшивка внутрь, {n}, {y}/{p}", 1, s, e, tuple(A(*e) + [np.sin(a) * np.cos(c), np.sin(c), np.cos(a) * np.cos(c)])))
     with ProcessPoolExecutor(6) as ex: R = list(ex.map(job, J, chunksize=8))
-    for g in ("салон наружу, LOD0", "салон наружу, LOD1", "обшивка внутрь, пилот", "обшивка внутрь, второй", "обшивка внутрь, пассажир Л", "обшивка внутрь, пассажир П"):
+    for g in ("салон наружу, LOD0", "салон наружу, LOD1", "салон наружу, LOD2", "обшивка внутрь, пилот", "обшивка внутрь, второй", "обшивка внутрь, пассажир Л", "обшивка внутрь, пассажир П"):
         k = [x for x in R if x[0].startswith(g)]; print(g, "точек:", sum(x[1] for x in k), sorted(k, key=lambda x: -x[1])[:3])
-    for n, s in (("снаружи LOD0", V.soup(b, 1, 0, OFF)), ("снаружи LOD1", V.soup(b, 1, 1, OFF)), ("салон", V.soup(b, 0, conf.CABIN, OFF)), ("несущий винт", V.soup(r, 0, 0)), ("хвостовой винт", V.soup(t, 0, 0))):
+    for n, s in (("снаружи LOD0", V.soup(b, 1, 0, OFF)), ("салон", V.soup(b, 0, conf.CABIN, OFF)), ("несущий винт", V.soup(r, 0, 0)), ("хвостовой винт", V.soup(t, 0, 0))):
         print("висит в воздухе,", n, floating(*parts(s)) or "нет")
+    # the machine as it stands at every distance: each part switches LODs at its own one, and at every step the rotors must stay on their shafts
+    far = lambda f, g: [int(x) for x in re.findall(rf"setSubGeometryLodDistance {g} \d (\d+)", (V.D / f).read_text())]; D = far(f"{V.N}.tweak", 1), far(f"{V.N}_mainrotor/{V.N}_mainrotor.tweak", 0), far(f"{V.N}_tailrotor/{V.N}_tailrotor.tweak", 0); seen = set()
+    for d in sorted({0, *sum(D, [])}):
+        k = tuple(sum(d >= x for x in q) for q in D)
+        if k not in seen: seen.add(k); print(f"висит в воздухе, вся машина с {d} м, LOD {k}:", floating(*parts(V.soup(b, 1, k[0], OFF) + V.soup(r, 0, k[1], at=M.HUB) + V.soup(t, 0, k[2], at=M.TAIL))) or "нет")

@@ -13,7 +13,7 @@ EXT, INT, PIT = (2048, 2048), (1024, 1024), (2048, 1024)
 
 def meshes():
     c = Charts(); d = dict(
-        out=[M.outside(c, i) for i in range(5)], ins=[M.inside(c, i) for i in range(2)], wreck=[M.wreck(c, i) for i in range(4)],
+        out=[M.outside(c, i) for i in M.LEVELS], ins=[M.inside(c, i) for i in range(2)], wreck=[M.wreck(c, i) for i in M.WLEVELS],
         main=[M.mainrotor(c, i) for i in range(4)], mainb=[M.mainrotor(c, i, True) for i in range(4)], tail=[M.tailrotor(c, i) for i in range(3)], tailb=[M.tailrotor(c, i, True) for i in range(3)])
     unwrap.rechart(c, d); d["pits"] = M.Mesh(c); d["pits"].g = list(d["ins"][0].g)          # the whole nose stays for shading only
     print("кабина пилотов: треугольников %d, видно %d" % cull.cull(d["ins"][0], OFF))

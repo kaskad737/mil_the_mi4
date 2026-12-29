@@ -61,7 +61,7 @@ def tweak(ref):
     kids = [("mainrotor", M.HUB, None), ("tailrotor", M.TAIL, None), ("HeatObject", (0, .3, 2.9), None), ("Copilot", COP, None), ("Gunner", UBT, None), ("passengers", None, None), ("Rotorhead1", (0, -p["arm"], 0), None),
             ("WingL", (-p["wingx"], p["wingy"], 0), (0, 0, -25)), ("WingR", (p["wingx"], p["wingy"], 0), (0, 0, 25)), ("Rudder", (0, 0, p["rudderz"]), (0, 0, -90)), ("BodyWing", None, (0, p["bodyrot"], -90)),
             ("TailEngine", (0, 0, p["tailz"]), (-90, 0, 0)), ("EntryPoint_Door", (-1.2, -.5, -1.68), None), ("EntryPoint_Left", (-1.2, -.7, 1.3), None), ("EntryPoint_Right", (1.2, -.7, 1.3), None)]
-    t = f"rem Mi-4 (militia). Physics is a blend of ru_the_mi8 and us_the_h-34, see tools/physics.py\n" + lods(1, (50, 100, 200, 500)) + lods(2, (50, 100, 200))
+    t = f"rem Mi-4 (militia). Physics is a blend of ru_the_mi8 and us_the_h-34, see tools/physics.py\n" + lods(1, (30, 60, 120, 250)) + lods(2, (50, 100, 200))
     t += "GeometryTemplate.compressVertexData 1\nGeometryTemplate.maxTextureRepeat 8\n"
     t += f"{O}activeSafe PlayerControlObject {N}\n{O}setNetworkableInfo BasicInfo\n{O}saveInSeparateFile 1\n{O}castsDynamicShadow 1\n{O}cullRadiusScale 5\n" + armor
     t += f"rem ---BeginComp:Radio ---\n{O}createComponent Radio\n{O}Radio.spottedMessage heli_spotted\nrem ---EndComp ---\n" + hud + warn
@@ -134,7 +134,7 @@ def ubt(ref):
     S = "objects/weapons/armament/coaxial_mgs/sounds/"; r("objects/weapons/stationary/hmg_m2hb/sounds/m2hb_fire_1p.wav", S + "pkt_coax_1p_fire.wav"); r("objects/weapons/stationary/hmg_m2hb/sounds/m2hb_fire_3p.wav", S + "pkt_coax_3p_fire.wav"); r("objects/weapons/stationary/50cal_m2hb/sounds/m2_reload_1p.ogg", S + "coax_reload.ogg"); r("objects/weapons/stationary/50cal_m2hb/sounds/m2_reload.ogg", S + "coax_reload_3p.ogg"); r("0/1/0.9/1.1/1/1/0/0.98/1.04/", "0/1/0.9/1.1/1/1/0/0.985/1.03/"); r("0/1/0.9/1.1/1/1/0/0.975/1.04/", "0/1/0.9/1.1/1/1/0/0.97/1.03/"); r("minDistance 2\nObjectTemplate.halfVolumeDistance 10", "minDistance 3\nObjectTemplate.halfVolumeDistance 10")
     r("fireInCameraDof 1", f"fireInCameraDof 0\n{O}fire.projectileStartPosition {v(*START)}"); r("nrOfMags 5", f"nrOfMags {MAGS}")
     r("hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh\n", "hasCollisionPhysics 0\n"); r('"mg" "mmg" "1" "600"', '"mg" "mmg" "1" "900"'); r("delayToUse 10", "delayToUse 5"); r("setPosition 0/0.126563/0.773858", "setPosition 0/0.1/0.53"); r(f"{O}addTemplate e_shellejection_556\n{O}setPosition 0.147246/0.159118/-0.30328\n", ""); t = t.replace("../../common/", "../../../../weapons/common/").replace("../../../weapons/common/overheat", "../../../../weapons/common/overheat").replace("../../../../../", "../../../../")
-    return f"GeometryTemplate.create BundledMesh {GUN}\n\n{O}create GenericFireArm {GUN}\n{O}saveInSeparateFile 1\n{O}geometry {N}_ubt\n\ninclude {GUN}.tweak\n", G + t
+    return f"GeometryTemplate.create BundledMesh {GUN}\n\n{O}create GenericFireArm {GUN}\n{O}saveInSeparateFile 1\n{O}geometry {N}_ubt\n\ninclude {GUN}.tweak\n", "GeometryTemplate.setSubGeometryLodDistance 1 0 20\nGeometryTemplate.setSubGeometryLodDistance 1 1 45\n" + G + t
 
 
 def gunner(ref):

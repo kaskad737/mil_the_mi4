@@ -47,14 +47,15 @@ def split(m):
     for g in m.g:
         if g[3] not in ("body", "wheel", *PARTS): out.append(g); continue
         P, ST, F = g[0], np.asarray(g[1], float), g[2]; k, pt = piece(ST[F].mean(1)) if g[3] == "body" else (np.searchsorted(PARTS.get(g[3], WS), ST[F][..., int(g[3] != "wheel")].mean(1)).astype(str), tail(g[3], ST[F].mean(1))); names = np.unique(k)
-        V, _ = corner(P, ST, F, 0, g[6]); q = np.round(V[:, :3].astype(float) * 2000).astype(int); d = {}
+        mm = lambda p: np.round(np.asarray(p, np.float32).astype(float) * 2000).astype(int)          # both sides through float32: a point on the edge of rounding must get one key
+        V, _ = corner(P, ST, F, 0, g[6]); q = mm(V[:, :3]); d = {}
         for a, n in zip(map(tuple, q), V[:, 3:6]): d.setdefault(a, []).append(n)
         own = {}
         for n in names:
             for e in np.unique(pt[k == n]):
-                for a in set(map(tuple, np.round(P[np.unique(F[(k == n) & (pt == e)])] * 2000).astype(int))): own[a] = own.get(a, 0) + 1
+                for a in set(map(tuple, mm(P[np.unique(F[(k == n) & (pt == e)])]))): own[a] = own.get(a, 0) + 1
         sm = np.full((len(P), 3), np.nan) if g[7] is None else np.array(g[7], float).copy()
-        for i, a in enumerate(map(tuple, np.round(P * 2000).astype(int))):
+        for i, a in enumerate(map(tuple, mm(P))):
             if np.isnan(sm[i, 0]) and own.get(a, 0) > 1:
                 n = np.array(d[a]); r = norm(n.mean(0))
                 if (n @ r).min() > .995: sm[i] = r

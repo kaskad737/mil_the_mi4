@@ -45,7 +45,7 @@ def shot(a):
     if dark: tex = dict(ext=(tex["ext"][0] * [.45, .43, .42, 1], tex["ext"][1]), int=(tex["int"][0] * [.4, .4, .4, 1], None))
     else:
         if geo == 1: s += soup(r, blur, min(lod, 3), at=M.HUB) + soup(t, blur, min(lod, 2), at=M.TAIL)
-        if lod < 2: s += g
+        if lod < 3: s += g
     return name, view(s, eye, at, w, h, tex=tex, **kw)
 
 

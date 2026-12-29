@@ -26,7 +26,7 @@ def main():
         s = rd(f); assert s.count(a) == 1, f; out[f] = s.replace(a, a + (b or "".join(re.sub(r"\d+", str(q), a) for q in (conf.HUD, CAS))))
     a = "hudBuilder.setNodeLogicShowVariable \tOR GuiIndex 60501\n"
     for f in ("hud/hudsetup/fullscreenhudguiindexesair.tweak", "hud/hudsetup/spawninterface/minimapguiindex.tweak"): s = out.get(f) or rd(f); assert s.count(a) == 1, f; out[f] = s.replace(a, a + a.replace("60501", str(AT)))          # the sight fills the screen, as on the Gazelle
-    for f in (NEW, NEWC, NEWA): p = ROOT / "menu" / f; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(out[f].replace("\n", "\r\n").encode("latin1"))
+    for f in out: p = ROOT / "menu" / f; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(out[f].replace("\n", "\r\n").encode("latin1"))
     with zipfile.ZipFile(ROOT / f"{conf.N}_menu_server.zip", "w", zipfile.ZIP_DEFLATED) as o:
         for f, s in out.items(): o.writestr(names.get(f, f), s.replace("\n", "\r\n").encode("latin1"))
     print("HUD OK", conf.HUD, list(out))

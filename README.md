@@ -2,7 +2,7 @@
 
 Transport helicopter: 2 pilots, a gunner in the belly gondola with a 7.62 mm PKT machine gun, and 10 passengers. The door on the left is open and has no gun. It carries **only the light supply crate** (`helilight` group, like the UH-1). There is no large crate as on the Mi-8.
 
-The crate comes from the shared PR device `supply_drop_helilight_gb`. A militia version, `supply_drop_helilight_mil`, is in `objects/weapons`, but the release archives pack only `vehicles/air/mil_the_mi4`, so the helicopter does not use it yet.
+The crate comes from the shared PR device `supply_drop_helilight_gb`. A militia version, `supply_drop_helilight_mil`, is in `objects/weapons`, but the release archives pack only `vehicles/air`, so the helicopter does not use it yet.
 
 ## Table of contents
 
@@ -49,7 +49,7 @@ Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types
 | ![9M14](preview/nva/9m14.jpg) | ![Mixed](preview/nva/mixed.jpg) |
 | **`nva_ahe_mi4_9m14`**: 4 Malyutka missiles | **`nva_ahe_mi4_mixed`**: 2 rocket pods and 2 Malyutkas |
 
-**Status (29 December 2026):** the helicopters load in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game. New in it: the gap at the windshield frame is closed, each rocket pod hangs on two hooks, the mesh around windows, vents and on the cabin door is even, and the Vietnamese versions are dark green all over. Missile guidance, the April Fools version, landing on the new shock absorbers, cargo and wreck are not confirmed in game either.
+**Status (29 December 2026):** the helicopters load in game on Test Airfield, and issues found on in-game screenshots have been fixed. The current build is verified by scripts but not yet seen in game. New in it: rotors stay on their shafts at every distance, LODs change in smaller steps, the stern of the gondola follows photos, no painted hatch is covered by another part, and the releases contain all versions and the HUD. Missile guidance, the April Fools version, landing on the new shock absorbers, cargo and wreck are not confirmed in game either.
 
 [↑ Table of contents](#table-of-contents)
 
@@ -57,8 +57,8 @@ Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types
 | Path | What |
 |---|---|
 | `objects/` | the game files: transport, CAS versions, gondola gun; `mil_` is the militia, `nva_` Vietnam |
-| `menu/` | HUD files, packed by `tools/hud.py` |
-| `.github/workflows/` | release workflow that packs `objects/` into archives |
+| `menu/` | HUD files written by `tools/hud.py`: three new ones and four stock PR files with lines added |
+| `.github/workflows/` | release workflow that packs `objects/` and `menu/` into archives |
 | `preview/` | pictures drawn from the finished files, outside the game; wireframes in `preview/wireframe` |
 | `tools/` | model source code, build and checks |
 | `.claude/skills/` | `pr-models` and `pr-textures` skills for Claude Code |
@@ -69,22 +69,26 @@ Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types
 Leave your working game folder alone: changed mod files may keep you off regular servers.
 
 1. Copy the game to a separate folder.
-2. Download the server and client archives from [Releases](https://github.com/kaskad737/mil_the_mi4/releases) and rename them to `mil_the_mi4_server.zip` and `mil_the_mi4_client.zip`, or pack them yourself from `objects/`:
+2. Download the `_server`, `_client` and `_menu_server` archives from [Releases](https://github.com/kaskad737/mil_the_mi4/releases) and rename them to `mil_the_mi4_server.zip`, `mil_the_mi4_client.zip` and `mil_the_mi4_menu_server.zip`. They hold all nine helicopters. Or pack them yourself from the repository root:
    ```
+   (cd menu && zip -r ../mil_the_mi4_menu_server.zip hud)
    cd objects
    find . -type f \( -name '*.con' -o -name '*.tweak' -o -name '*.collisionmesh' \) | zip ../mil_the_mi4_server.zip -@
    find . -type f \( -name '*.bundledmesh' -o -name '*.dds' \) | zip ../mil_the_mi4_client.zip -@
    ```
-   Put both into `mods/pr/content/` of the copy.
-3. Add this as a separate last line of `mods/pr/serverarchives.con`:
+   Put all three into `mods/pr/content/` of the copy.
+3. In `mods/pr/serverarchives.con` add this line **before** the line with `menu_server.zip`, otherwise the pilots have no HUD:
+   `fileManager.mountArchive content/mil_the_mi4_menu_server.zip Menu`
+
+   and this one as a separate last line:
    `fileManager.mountArchive content/mil_the_mi4_server.zip Objects`
 4. Add this as a separate last line of `mods/pr/clientarchives.con`:
    `fileManager.mountArchive content/mil_the_mi4_client.zip Objects`
 
    The existing last line may have no line break. Press Enter first, otherwise the two commands merge.
-5. Use the template `mil_the_mi4` in a vehicle spawner on the map.
+5. Use a template in a vehicle spawner on the map, for example `mil_the_mi4`. All names are under [Versions](#versions).
 
-The build also makes separate archives for each folder: `mil_the_mi4`, `mil_ahe_mi4`, `nva_the_mi4` and `nva_ahe_mi4`, each `_server` and `_client`. Mount them in this order: the CAS archives need the transport, and **the Vietnamese archives need the militia ones**.
+The local build makes separate archives for each folder instead: `mil_the_mi4`, `mil_ahe_mi4`, `nva_the_mi4` and `nva_ahe_mi4`, each `_server` and `_client`. Mount them in this order: the CAS archives need the transport, and **the Vietnamese archives need the militia ones**.
 
 [↑ Table of contents](#table-of-contents)
 
@@ -95,11 +99,11 @@ Triangles, counted in the finished files.
 
 | Version | Armament | LOD0 | LOD1 |
 |---|---|---|---|
-| Transport `mil_the_mi4` | gondola gun | 19390 | 5424 |
-| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 24000 | 7560 |
-| `mil_ahe_mi4_9m14` | 4 missiles | 23800 | 6972 |
-| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 24412 | 7292 |
-| `mil_ahe_mi4_aprilfools` | 40 pods | 40768 | 18576 |
+| Transport `mil_the_mi4` | gondola gun | 19426 | 10598 |
+| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 24036 | 12734 |
+| `mil_ahe_mi4_9m14` | 4 missiles | 23836 | 12146 |
+| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 24448 | 12466 |
+| `mil_ahe_mi4_aprilfools` | 40 pods | 40804 | 23750 |
 
 All five carry the gondola gun. The Vietnamese versions have the same counts.
 
@@ -107,17 +111,17 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 
 | Part | LOD0 | LOD1 | LOD2 | LOD3 | LOD4 |
 |---|---|---|---|---|---|
-| Hull, outside | 15573 | 4247 | 972 | 552 | 284 |
-| Main rotor, standing | 2562 | 566 | 123 | 16 | |
+| Hull, outside | 15609 | 9421 | 4267 | 1952 | 1136 |
+| Main rotor, standing | 2562 | 566 | 139 | 44 | |
 | Tail rotor, standing | 272 | 160 | 24 | | |
 | Gondola gun | 983 | 451 | 239 | | |
-| Wreck | 7783 | 2977 | 508 | 324 | |
+| Wreck | 7819 | 2997 | 1326 | 656 | |
 | Racks and shut door, S-5 | 2922 | 1032 | 306 | | |
 | Racks and shut door, 9M14, with the sight | 3946 | 1084 | 306 | | |
 | Racks and shut door, mixed, with the sight | 3946 | 1084 | 306 | | |
 | Racks and shut door, April Fools | 4498 | 2112 | 378 | | |
 | Pilots' cockpit | 12679 | | | | |
-| Cabin | 3286 | | | | |
+| Cabin | 3322 | | | | |
 
 **Textures**, about 7.2 MB, 0.5 MB more for the CAS versions and 2.8 MB more for the Vietnamese paint:
 
@@ -135,7 +139,8 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 
 - UV charts fill 72–82 % of the three main sheets and are at least 6 px apart.
 - The hull is 17.0 m long, the main rotor 21.2 m across. The racks are 4.5 m wide, 23.7 m on the April Fools version.
-- The hull uses 3 materials on LOD0 and LOD1, and 1 from LOD2 on.
+- The hull uses 3 materials on LOD0 to LOD2, and 1 from LOD3 on.
+- The hull changes LOD at 30, 60, 120 and 250 m. Each step keeps 45–60 % of the triangles (the median of 76 PR helicopters: 66, 53, 36 and 21 %), and the outline changes by 0.6–1.7 %. Rotors and the gun have distances of their own, so `stick.py` puts the machine together at every distance and checks that nothing floats.
 - Seats: 13 on the transport (2 pilots, gunner, 10 passengers), 3 on the CAS versions.
 
 [↑ Table of contents](#table-of-contents)
@@ -157,8 +162,8 @@ Every triangle of the finished files, hidden lines removed. `python3 mil_the_mi4
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
-| Outside, triangles per LOD | 15573 / 4247 / 972 / 552 / 284 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
-| Inside view | 12679 (pilots) + 3286 | 1919 + 1937 | 7369 |
+| Outside, triangles per LOD | 15609 / 9421 / 4267 / 1952 / 1136 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
+| Inside view | 12679 (pilots) + 3322 | 1919 + 1937 | 7369 |
 | Main texture | 2048×2048 DXT1, normals 512×512 DXT5 | | 2048×1024 |
 
 For reference, PR's Chinook has 11635 / 7629 / 4498 / 2166 / 467, so the Mi-4's first LOD is above it.
@@ -180,7 +185,7 @@ Response and thrust reserve are calculated from the files and only make sense co
 
 Edit physics in `tools/physics.py`, seats and texts in `tools/conf.py`.
 
-**Shock absorbers.** The wheels are `Spring` objects with the numbers of PR's Lynx AH9A: strength 40 and damping 4 on the main gear, 50 and 8 on the nose gear (`SPRING` in `tools/conf.py`). As on the Lynx, the legs move with them. The piston, fork and axle belong to the wheel part; the braces and the hose are skinned between the hull and the wheel, so they turn and stretch. Distant LODs (2 and further) are static.
+**Shock absorbers.** The wheels are `Spring` objects with the numbers of PR's Lynx AH9A: strength 40 and damping 4 on the main gear, 50 and 8 on the nose gear (`SPRING` in `tools/conf.py`). As on the Lynx, the legs move with them. The piston, fork and axle belong to the wheel part; the braces and the hose are skinned between the hull and the wheel, so they turn and stretch. Distant LODs (3 and further) are static.
 
 **`mil_the_mi4.con` and the `.tweak` files are generated.** A fix made only in `objects/` is lost at the next build, so make it in `tools/conf.py` too. Wheel height in game is `WHEEL_DROP` there (a softer spring sags more, so change it together with `SPRING`), the supply device is `CRATE`.
 
@@ -208,7 +213,7 @@ From the folder that contains `mil_the_mi4` (about 5 minutes):
 ```
 bash mil_the_mi4/tools/all.sh
 ```
-This builds the archives and runs the checks: `check` (references, budgets, collision, cargo), `holes` (gaps and back faces, also behind the pilots' glass from 74 head positions), `cas_check` and `ubt_check` (see below), `stick` (parts that poke through or float), `solid` (close-ups looking for holes in parts), `preview`, `gallery` and `wire` (pictures).
+This builds the archives and runs the checks: `check` (references, budgets, collision, cargo, painted hatches that another part covers), `holes` (gaps and back faces, also behind the pilots' glass from 74 head positions), `cas_check` and `ubt_check` (see below), `stick` (parts that poke through or float, the whole machine at every LOD distance), `solid` (close-ups looking for holes in parts), `shade` (breaks of light, facets, triangles nobody sees, jumps of texture sharpness), `preview`, `gallery` and `wire` (pictures).
 
 Messages printed by the scripts are in Russian. `ИТОГ: чисто` from `check` means "result: clean".
 
@@ -234,7 +239,7 @@ Piston engine sounds (A-1H, as on the H-34), boarding animations, effects and th
 ## Gondola gun
 Every Mi-4 has it. It fires as the 7.62 mm PKT of the PR vehicles; the real Mi-4 had the 12.7 mm A-12.7 there. The textures and the model, apart from the place of its sight, are those of the stock Berezin UBT (`berezin_ubt`), which no PR vehicle used. `mil_the_mi4_ubt` sets it up: the round (`762_54_g3`, 855 m/s), recoil, spread, overheating, 900 rounds per minute, boxes of 250 rounds and sounds of the PKT on the T-72 and BTR. Every version has one box in the gun and five spare; the CAS versions use the same setup under their own name, `mil_ahe_mi4_ubt`. The bullet leaves the muzzle (`fire.projectileStartPosition`), 15 cm under the sight, and the gun is raised by 0.18° in the mount, so the sight is zeroed at 200 m (`ZERO` in `tools/conf.py`). Calculated: 12 cm low at 10 m, within 7 cm from 50 to 200 m, about 40 cm low at 300 m.
 - It turns 30° to each side, 4° up and 50° down (the real mount: 30° and 55°). The gunner's eye swings around the pivot 40 cm behind it and must stay inside the gondola, because the game does not draw faces seen from behind. `tools/ubt_check.py` measures this, checks that the gun stays inside the walls and never hits the helicopter, and draws the gunner's view to `preview/ubt`.
-- The gondola follows photos of the Mi-4A in the Vantaa museum and of the Mi-4AV: glass only in front (a wide flat pane and two narrow ones swept back) and solid riveted sides. Under the glass there is an open gun port. Size is scaled from the distance between the nose legs on front photos.
+- The gondola follows photos of the Mi-4A in the Vantaa museum and of the Mi-4AV: glass only in front (a wide flat pane and two narrow ones swept back) and solid riveted sides. Its lower edge is flat and the stern rounds up like a boat, ending near the second porthole. Under the glass there is an open gun port. Size is scaled from the distance between the nose legs on front photos.
 - The gun stands on a small tripod, bolted to the ledge of the port. The tripod is a fixed part of the hull and the gun turns above it.
 - The ring sight stands on top of the receiver, 15 cm above the barrel, so the gunner looks through the glass, over the rail. On the stock model it hangs on the left side and cannot be moved, so `tools/ubt.py` makes our own copy of the mesh with the sight moved. Textures and sounds stay stock. The camera sits exactly behind the centre of the sight; `ubt_check.py` measures this and how far below the aiming point the gunner can see.
 - On the real aircraft the flight technician fired it, kneeling behind the gun, with a K-10T collimator sight.
@@ -248,7 +253,7 @@ The pilot has the small transport HUD (horizon, TRQ, SPD, ALT) in the colour of 
 - our files for the CAS versions, `hudelementssovietcas.con` and `hudelementsmi4malyutka.con`;
 - the stock `hudsetupvehicles.con`, `hudelementsammobackground.con`, `minimapguiindex.tweak` and `fullscreenhudguiindexesair.tweak` with lines added.
 
-For a test, mount the archive in `serverarchives.con` **before** `menu_server.zip`: `fileManager.mountArchive content/mil_the_mi4_menu_server.zip Menu`. To include the helicopter in PR, add the files and the lines to the menu itself. The release archives do not contain the HUD, and their `_server`/`_client` pair holds only `mil_the_mi4`. The CAS and Vietnamese versions are in the full release zip or in `objects/`.
+For a test, mount the archive in `serverarchives.con` **before** `menu_server.zip`: `fileManager.mountArchive content/mil_the_mi4_menu_server.zip Menu`. To include the helicopter in PR, add the files and the lines to the menu itself. The releases contain this archive as `_menu_server`. The four stock files are copies from the installed PR: after a PR update run `tools/hud.py` again.
 
 [↑ Table of contents](#table-of-contents)
 

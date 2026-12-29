@@ -1,0 +1,59 @@
+hudBuilder.createSplitNode		IngameHudRight VehicleAmmoBackground
+hudBuilder.setNodeShowVariable 		VehicleIconShow
+
+hudBuilder.createSplitNode		VehicleAmmoBackground AmmoBackground
+hudBuilder.setNodeShowVariable 		SecondaryAmmoShow
+hudBuilder.setNodeLogicShowVariable 	NOT SecondaryEternalShow 0
+
+hudBuilder.createSplitNode		AmmoBackground AmmoBackground2
+rem DVE
+hudBuilder.setNodeLogicShowVariable 	EQUAL GuiIndex 35070
+rem Tank Driver
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 35010
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 35011
+rem Ru Vehicle Commander
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 35045
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 35046
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 35047
+rem Armor Commander
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 35020
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 35021
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 35022
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 35023
+rem M1A2 Commander
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 35030
+rem Z8
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 63000
+rem UH60
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 62200
+rem UH1
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 62100
+rem Sokol
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 59600
+rem Mi17
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 63500
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 44
+rem Generic Trans
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 62600
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 62601
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 62602
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 62604
+hudBuilder.setNodeLogicShowVariable 	OR GuiIndex 59710
+
+hudBuilder.createPictureNode 		AmmoBackground2 AmmoBackgroundBack 760 580 400 39
+hudBuilder.setPictureNodeTexture 	Ingame/Bars/ammoBackground.tga
+
+hudBuilder.createTextNode		AmmoBackground2 AmmoBackgroundAmmoCount 788 585 30 16
+hudBuilder.setTextNodeStyle		Fonts/digitalNumbers.dif 2
+hudBuilder.setTextNodeStringVariable	SecondaryAmmoString
+hudBuilder.setNodeRGBVariables		SecondaryAmmoColorRed SecondaryAmmoColorGreen SecondaryAmmoColorBlue
+hudBuilder.setNodeLogicShowVariable 	NOT SecondaryAmmoBlink 1
+hudBuilder.setNodeInTime 		0.2
+hudBuilder.setNodeOutTime 		0.2
+hudBuilder.addNodeAlphaShowEffect
+
+hudBuilder.createTextNode		AmmoBackground2 AmmoBackgroundWeaponInfoSecondaryName 644 585 150 10
+hudBuilder.setTextNodeStyle				Fonts/vehicleHudFont_6.dif 2
+hudBuilder.setTextNodeStringVariable	SecondaryWeaponNameString
+hudBuilder.setNodeRGBVariables			SecondaryWeaponR SecondaryWeaponG SecondaryWeaponB
+hudBuilder.setNodeAlphaVariable     	SecondaryWeaponA

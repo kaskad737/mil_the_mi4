@@ -39,13 +39,44 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 | Lynx AH-9A | 9426 / 6123 / 2414 / 607 / 130 | 6875 |
 | Z-9B | 7654 / 5625 / 3109 / 1131 / 172 | 9703 |
 | Z-9WA | 9649 / 6916 / 3456 / 1361 / 172 | 7539 |
-| **Mi-4 example** | 15252 / 4194 / 938 / 550 / 284 | 12669 (pilots) + 3217 |
+| **Mi-4 example** | 15609 / 9421 / 4267 / 1952 / 1136 | 12679 (pilots) + 3322 |
 
 - Best references to compare with: Z-9 (`ch_the_z9b`, `ch_ahe_z9wa`) and Lynx (`gb_the_lynx`, `gb_the_lynx_ah9a`), for shape, UV and LODs.
 - A usual helicopter has 5.5–9 thousand, the top end is 11–12 thousand (MV-22 at 16959 is an exception). Our example is above that by its owner's choice. Spend polygons where the silhouette shows: body curves, glass, gear, rotor hub. Keep distant LODs cheap.
+- **LOD steps.** Each LOD keeps about half of the previous one: the medians of 76 PR helicopters are 66, 53, 36 and 21 %. Our Mi-4 kept 27 and 23 % and the switch was easy to notice; now it keeps 45–60 % and the outline changes by 0.6–1.7 %. No PR vehicle has more than five LODs. Make an in-between LOD from its neighbour: drop the small parts (`middle`), or take the coarse level with rounder sections (`FAR` in `model.py`).
+- **Rotors and guns have LOD distances of their own**, so put the whole machine together at every distance. Checking parts one by one missed a tail rotor 11 cm off the fin from 40 m and a main rotor 68 cm above its shaft from 200 m.
 - The pilots' model is the easiest place to save: drop every triangle that cannot be seen from either pilot seat. Players move the camera, so test many head positions (ours: 72, up to 30 cm sideways, forward and back, 20 cm up, full turn, at least 12 cm from the glass). Keep the nose whole, or a ragged edge shows when leaning. `cull.py`: 17918 -> 12669.
 - The wreck has its own LODs; Chinook has 6910 in the first.
 - Make a feature real geometry when it casts depth at close range (grilles, louvres, hatches with a lip). Rivets and panel lines stay in the texture.
+
+## Hard surfaces and acceptance
+Adapted from [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) (MIT; hardsurface-modeling, retopology-uv, texture-baking, asset-qa) to our scripts. Blender is not needed. For UV and baking see `pr-textures`.
+
+**Before details.** Settle the main shapes from the front, the side and three-quarter at game distance, one known dimension and the contact points. Panels and fasteners come after that.
+
+**Light**
+- A flat panel with a gradient: look at vertex normals, hard edges and the diagonal of the quad. Split a non-planar polygon by hand.
+- A patch around a window takes the normals of the skin, not its own, or the shadow breaks at the cut-out.
+- Check with a striped reflection: `python3 mil_the_mi4/tools/shade.py <folder>` draws `zebra.png`. Stripes run smoothly on smooth skin and jump at a break. A normal picture with one sun does not show this.
+
+**Silhouette**
+- A polygon falls short of its circle by `r × (1 − cos(π/n))`. Turn that into pixels at the viewing distance and choose `n` from it. If an outline is off by more than 1 pixel at 6 m, add a side.
+- Save triangles where nobody can see them: `shade.py` counts these. Make sure first that they do not show through glass.
+
+**Details**
+- A control sits on a base, an opening has a rim and a recessed inside, and parts made the same way share one edge radius.
+- **A cover must be able to open.** Nothing may stand in front of a painted hatch: `hatches()` in `check.py` asks for 35 cm in front and 2 cm around. On the Mi-4 the air intake covered one hatch and a rack mount covered another.
+
+**Acceptance: what a finding really means**
+| Finding | Check before editing |
+|---|---|
+| Nearly coplanar faces with the same direction | they flicker if visible and different in colour: move them apart or delete the lower one |
+| Faces back to back | often just two parts touching. Delete only if no hole opens |
+| Floating part | where it is attached; look from several sides and at every LOD distance |
+| Open edge | an intended sheet or a hole. On a distant LOD the gondola stern stopped short of the belly and one could see through it from behind: run the last section into the neighbouring part on EVERY LOD |
+| Normals pointing inward | parts on wheels and levers use their own coordinates: move them into place before measuring |
+
+In a report give the place, the size in centimetres or triangles, and what the check cannot see.
 
 ## `.bundledmesh`
 - geom 0 inside view, geom 1 outside, geom 2 wreck. Each camera picks the inside LOD with `cockpitSubGeom` and `cockpitLod`. Keep the PR order: lod0 pilots' cockpit, lod1 cabin. Do not swap them: the shared views on F (`pov_camera_*`) always show lod0.
@@ -110,6 +141,7 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 | `uvmap.py` | UV over textures, fill ratio, smallest gap between charts | as is |
 | `preview.py`, `show.py` | pictures from the FINISHED files | change views |
 | `wire.py` | wireframes: outside from all sides, cockpit from both seats | change `J` |
+| `shade.py` | breaks of light, facets on the outline, triangles nobody sees, jumps of sharpness, striped picture | as is |
 | `slivers.py` | thin triangles and crowded vertices per part | as is |
 | `nva.py` | the same vehicle for another faction, made from the finished files | change names and paint |
 | `hud.py` | HUD files and the menu archive | change numbers and texts |
@@ -164,6 +196,7 @@ From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_edit
 | Long thin triangles fan out from one corner around a window or on a door | a hole was triangulated from its outline only | turn inner edges to the best smallest angle (`flip()`), it is free and leaves the outline alone; on a large panel add a ring of points around the hole and rows on the curve (`inset()`). Find such places with `slivers.py`, look at `wire.py` pictures, then compare all checks with the previous build |
 | Gaps on LOD1 | two parts built from different section lists | take sections from the same list as that LOD's shell |
 | Bench vanished, gap at the door sill | open strip, plate facing down | build thin parts as closed boxes, add them to `SPOTS` |
+| Key error in `unwrap.split` | the same point rounds differently in float32 and float64 | bring both sides to float32 |
 | Half the wreck missing | an edit cut off a line | after a build compare triangle counts and length of every LOD |
 | Wreck in the ground | height without landing gear not considered | match the wreck's bottom with the ground |
 
@@ -175,7 +208,7 @@ From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_edit
 ## Working with others
 - `git fetch` before copying a build into the repository, and read what changed in `objects/`. Never overwrite it blindly.
 - `.con` and `.tweak` come from `conf.py`. Port a hand-made fix there, then compare the generated file with a three-way merge (`git merge-file`): they must be identical.
-- A push to `master` that touches `objects/` publishes a release. Its archives contain only `vehicles/air/mil_the_mi4`: do not reference files elsewhere in `objects/` until `release.yml` packs them.
+- A push to `master` that touches `objects/` publishes a release. Its archives contain all of `vehicles/air` and `menu/` (the HUD): do not reference files elsewhere in `objects/` until the workflow in `.github/workflows` packs them.
 
 ## Test in game
 1. Get permission to write to `mods\pr`; confirm that the backup exists.

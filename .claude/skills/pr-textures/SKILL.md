@@ -41,7 +41,8 @@ description: Textures for Project Reality (BF2) vehicles to PR team guidelines -
 - Mirrored parts may share a chart, but then both sides get the same paint. Keep hull sides unique if camouflage is asymmetric.
 - Parts seen only on distant LODs get low density.
 - An added raised part can reuse the UV of the skin below: paint lines up and costs no space. Its steep walls and end faces collapse to a line there and show wood-like streaks: give them their own small chart with plain dark paint.
-- Example density outside: 187 px per metre. Check with `uvmap.py`.
+- Example density outside: 185 px per metre. Check with `uvmap.py`.
+- A good average hides a collapsed chart: look at the lowest 5 % of the area and at edges where the two sides differ more than 1.6 times in sharpness. `shade.py` prints both.
 
 ## Hiding the cuts
 - Dashed lines along cuts came from texels of distant LODs lying inside the hull next to the edge: texture filtering mixed them in. Beside a cut, repeat the nearest LOD 0 texel (`beside` in `paint.py`).
@@ -71,6 +72,14 @@ Collect photos of several real machines before painting. A photo of one airframe
 - At 512×512, seams and rivets nearly vanish from `_b`. Bake fine relief into colour too: lighter top edges, darker lower ones.
 - Vary panel tone by a few percent, then add seams, streaks, mud below, soot behind the exhaust, and a few chips. Keep chips and mud small. In the cockpit do not chip walls, frames or padding down to yellow primer: at close range it looks like dirt.
 - Do not calculate hull shadow on parts with their own coordinates (rotors): the hub turns black.
+
+## Baking
+From [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) (MIT), kept to what applies without Blender.
+- Pair up the source of the relief with its own surface only. In tight assemblies rays hit the neighbour: bake one part at a time.
+- All dents look raised: check the green channel first, then the geometry.
+- Look at the baked images themselves, at flat areas and at edges. A file that is not empty can still be a blank bake.
+- Clean up close but seams from afar: too little padding for the smaller mip levels.
+- Try a small part at low resolution before the full bake.
 
 ## Check
 - Build the preview from the finished `.dds` files, with real alpha and bilinear normals. A preview with flat colours hides broken glass and wrong UV.
