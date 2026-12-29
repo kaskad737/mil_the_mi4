@@ -14,13 +14,14 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 
 ## Workflow
 1. **References in the mod.** Find 2–3 similar PR vehicles and one of the same faction. Read triangles per LOD, texture sizes, materials, object tree, seats, cargo and physics from the files, not from memory.
-2. **Photos of the real machine** from several sides (Wikimedia Commons, scale-modeller walkarounds) and a three-view drawing. Write down dimensions and a list of visible details. Do not invent a detail that no photo shows. Study left and right sides separately and do not mix photos of different airframes.
+2. **Photos of the real machine** from several sides (Wikimedia Commons, scale-modeller walkarounds) and a three-view drawing. Write down dimensions and a list of visible details. Do not invent a detail that no photo shows. Study left and right sides separately and do not mix photos of different airframes. **Count the face of the machine on a photo from the front**: panes, posts, wipers, doors and their rails. Solve the corners of the glazing and its windows from several photos at once with `camfit.py`.
 3. **Shape**: smooth body sections, then openings, glass, landing gear, small parts, cabin, wreck.
 4. **LODs, UV, textures, collision.**
 5. **`.con` and `.tweak`** from the reference vehicle, physics.
-6. **Build and check**: `bash mil_the_mi4/tools/all.sh` (about 3 minutes; checks run in parallel).
+6. **Build and check**: `bash mil_the_mi4/tools/all.sh` (about 5 minutes together with the checks, the pictures, the model sheet and the OBJ export).
 7. **Look at the pictures** next to the photos, from outside and from every seat, including backward and down. Automatic checks miss what is ugly or wrong.
-8. **Test in game**, collect remarks, fix, back to step 6.
+8. **Acceptance by [`audit.md`](audit.md)** before anybody else sees the model: numbers next to PR, 30 close views, outline over a photo, flicker, collision, and the model sheet with everything a reviewer asks for. The file also lists PR norms and mistakes that ordinary checks missed.
+9. **Test in game**, collect remarks, fix, back to step 6.
 
 ## Names and folders
 - `<faction>_<class>_<name>`: `mil_the_mi4`, `ru_the_mi8`, `us_the_uh60`. `the` transport helicopter, `ahe` attack helicopter, `jep` light vehicle, `trk` truck, `apc`, `ifv`, `tnk`. Lower case, no spaces. Compare with the closest PR vehicle.
@@ -34,19 +35,20 @@ Working example: a militia Mi-4 helicopter, `mil_the_mi4/tools/`. No Blender: sh
 | Chinook | 11635 / 7629 / 4498 / 2166 / 467 | 4915 |
 | Mi-8AMTSh | 9056 / 6270 / 2598 / 665 | 8600 + 7838 |
 | Mi-8 | 6568 / 4143 / 1676 / 246 | 7369 |
-| UH-60 | 6056 | |
+| UH-60 | 6056 / 3494 / 1288 / 188 | 5985 |
 | Lynx | 5976 / 3954 / 1721 / 440 / 100 | 4777 |
 | Lynx AH-9A | 9426 / 6123 / 2414 / 607 / 130 | 6875 |
 | Z-9B | 7654 / 5625 / 3109 / 1131 / 172 | 9703 |
 | Z-9WA | 9649 / 6916 / 3456 / 1361 / 172 | 7539 |
-| **Mi-4 example** | 15609 / 9421 / 4267 / 1952 / 1136 | 12679 (pilots) + 3322 |
+| **Mi-4 example** | 16129 / 10223 / 4387 / 1887 / 289 | 12871 (pilots) + 3411 |
 
 - Best references to compare with: Z-9 (`ch_the_z9b`, `ch_ahe_z9wa`) and Lynx (`gb_the_lynx`, `gb_the_lynx_ah9a`), for shape, UV and LODs.
 - A usual helicopter has 5.5–9 thousand, the top end is 11–12 thousand (MV-22 at 16959 is an exception). Our example is above that by its owner's choice. Spend polygons where the silhouette shows: body curves, glass, gear, rotor hub. Keep distant LODs cheap.
-- **LOD steps.** Each LOD keeps about half of the previous one: the medians of 76 PR helicopters are 66, 53, 36 and 21 %. Our Mi-4 kept 27 and 23 % and the switch was easy to notice; now it keeps 45–60 % and the outline changes by 0.6–1.7 %. No PR vehicle has more than five LODs. Make an in-between LOD from its neighbour: drop the small parts (`middle`), or take the coarse level with rounder sections (`FAR` in `model.py`).
+- **LOD steps.** Each LOD keeps about half of the previous one: the medians of 76 PR helicopters are 66, 53, 36 and 21 %. Our Mi-4 kept 27 and 23 % and the switch was easy to notice; now it keeps 63, 43, 43 and 15 % and the outline changes by 0.8–1.6 %, 8 % at the last switch (Lynx: 12.5 %). No PR vehicle has more than five LODs. **The last LOD has less than 300 triangles and one material**: the [PR documentation](https://realitymod.gitlab.io/public/RealityDocs/modding/objects/optimization/cull-and-lod-distances.html) asks for it, `thin()` in `meshlib.py` does it. Make an in-between LOD from its neighbour: drop the small parts (`middle`), or take the coarse level with rounder sections (`FAR` in `model.py`).
 - **Rotors and guns have LOD distances of their own**, so put the whole machine together at every distance. Checking parts one by one missed a tail rotor 11 cm off the fin from 40 m and a main rotor 68 cm above its shaft from 200 m.
-- The pilots' model is the easiest place to save: drop every triangle that cannot be seen from either pilot seat. Players move the camera, so test many head positions (ours: 72, up to 30 cm sideways, forward and back, 20 cm up, full turn, at least 12 cm from the glass). Keep the nose whole, or a ragged edge shows when leaning. `cull.py`: 17918 -> 12669.
-- The wreck has its own LODs; Chinook has 6910 in the first.
+- The pilots' model is the easiest place to save: drop every triangle that cannot be seen from either pilot seat. Players move the camera, so test many head positions (ours: 72, up to 30 cm sideways, forward and back, 20 cm up, full turn, at least 12 cm from the glass). Keep the nose whole, or a ragged edge shows when leaning. `cull.py`: 18893 -> 12871.
+- The wreck has its own LODs; Chinook has 6910 in the first, our Mi-4 8235 / 3015 / 1266 / 298.
+- Collision of the hull in PR (48 helicopters, medians): bullets 4143, vehicles 92, soldiers 180. On weapon racks the layers for vehicles and soldiers are plain boxes.
 - Make a feature real geometry when it casts depth at close range (grilles, louvres, hatches with a lip). Rivets and panel lines stay in the texture.
 
 ## Hard surfaces and acceptance
@@ -160,6 +162,22 @@ In a report give the place, the size in centimetres or triangles, and what the c
 | `gallery.py`, `closeups.py`, `wire.py` | pictures for the README; a picture without a script goes stale unnoticed | change the list |
 | `ubt_check.py` | gun stays inside its walls, never hits its own vehicle, gunner's view | change the gun and limits |
 | `install_test.py`, `cas_level.py` | files for a test on a map | change name and places |
+| `audit.py` | every number of the model next to seven PR helicopters; empty and double triangles in every mesh | change names |
+| `tour.py`, `look.py` | 30 close views with textures; a magnifier, which with `--back` paints back faces red and names the part | change `VIEWS` |
+| `photofit.py` | finds the camera of a photo from 6 or more points and draws the outline of the model over it | as is |
+| `camfit.py`, `canopy.json` | points of the real machine from several photos at once with unknown cameras; pixels of a photo to metres on a pane or door | your own file of points |
+| `lods.py` | triangle tables for the README and the jump of the outline at every LOD switch | as is |
+| `flicker.py` | nearly coincident surfaces that flicker at their distance | as is |
+| `colfit.py` | does the collision match the visible shape, is the doorway open for bullets | change the doorway |
+| `sheet.py` | the model sheet: `MODEL_SHEET.md` with all numbers and the pictures in `preview/sheet` | change names and views |
+| `export.py` | OBJ and PNG archive for other programs, paint in layers | change names |
+| `uvmatch.py` | does every triangle of the finished files read the pixels painted for it | change the names of the sheets |
+| `bent.py` | twisted quads: teeth, wedges and folds that no other check sees | change the list of meshes |
+| `uvself.py` | a piece of the UV that covers itself: paint torn into wedges | change the names of the sheets |
+| `slits.py` | walks around every part from close by and marks pixels where a back face comes first: gaps of millimetres, open ends | change the list `HARMLESS` |
+| `touch.py` | parts of different assemblies that cut each other: the foot of a handrail in a fairing | change the lists of assemblies `SETS` |
+| `camo.py` | small parts against the colour of the skin beside them: a rail of the wrong colour on a patch | change the names of the parts |
+| `everypart.py` | every part on a picture of its own; `--cas`, `--fools`, `--pit`, `--cabin`, `--only=` | as is |
 
 From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_editor:mil_the_mi4/tools`. Copy `tools/` into the new model's folder.
 
@@ -208,6 +226,31 @@ From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_edit
 | Long thin triangles fan out from one corner around a window or on a door | a hole was triangulated from its outline only | turn inner edges to the best smallest angle (`flip()`), it is free and leaves the outline alone; on a large panel add a ring of points around the hole and rows on the curve (`inset()`). Find such places with `slivers.py`, look at `wire.py` pictures, then compare all checks with the previous build |
 | Gaps on LOD1 | two parts built from different section lists | take sections from the same list as that LOD's shell |
 | Bench vanished, gap at the door sill | open strip, plate facing down | build thin parts as closed boxes, add them to `SPOTS` |
+| The top of a cushion is a bright patch, bezels and knobs show facets | normals were made for every face on its own; the flat end and the rounding do not know each other | smooth along the chain (`corner()`), common normals by area for the end and the rounding (`pad()`) |
+| A landing leg enters its fairing in a ragged line | a round dome on a sloping side | put the fairing on the axis of the leg, with a flat lower face below the line where the leg leaves the hull |
+| A belt or the end of a pipe vanishes when seen from behind | a single sheet, an open end | a closed section (`band()`), `cap=True`; the look from the seats in `slits.py` |
+| After a change of the roof pipes and straps end in mid-air | what hung from the ceiling stayed at the old height | go through everything fixed to the part that moved |
+| One post in the middle of the face where the real machine has two; slivers and gaps at its foot | the glazing was made from memory and side photos, nobody counted the panes from the front | count them on a front photo, solve the corners with `camfit.py`; build a part on the axis in one piece |
+| Screws on a narrow strap run together into stripes | one screw is as wide as the strap on the sheet | give a strap with screws twice the density (`dens=2` in `strap`) |
+| One version has a black, striped or foreign-coloured part, another version is right | the sheet was laid out again after painting, because a LOD or a part was added | lay out once, then paint, then write the meshes; `uvmatch.py` |
+| Sharp teeth, a wedge of light or a fold on a smooth part | a twisted quad: the ends of a strip are turned against each other, or columns of the grid cross | straighten the ends; `bent.py` |
+| A black needle sticks out of the floor or a wall | a tube runs along a slanting wall, half sunk in it | keep it off by its radius or let it enter at a steep angle |
+| A light strip or a dotted line runs along a post, a sill or the edge of a pane | the sheet beside it does not start on the same edge, or the two sheets of a wall were moved apart | the same points for neighbours, both sheets in one plane; `slits.py` |
+| Paint tears into wedges around a window or a corner | a piece of the UV covers itself along a fold line | send each corner of a face to its own side of the fold; `uvself.py` |
+| Faces of a small part lie across each other on the UV | the unwrapper flattened faces together that do not touch | build the part from flat faces (`solid()`); `flat()` flattens connected pieces only; `uvself.py` |
+| A ball or a rounding looks cut like a gem | its profile is wider than a true ball, the bend passes the smoothing limit | radii of the profile from the sine |
+| A coloured dot or strokes in the middle of a cap, a foreign tip on a narrow face | the tip of the piece holds no pixel of its own, or the piece beside it took its margin | `rims()` and `beside()` in `paint.py` |
+| White stripes on the side of a console or a box | a pattern of two coordinates fell on a face where one of them is constant | paint it on the front face only (a condition on the normal) |
+| Teeth, cut ends and half caps at a joint of pipes | several pipes end at one axis, each with its own cut | a knuckle or an eye thicker than the pipes, their ends inside it |
+| A strip of the sill shows through a shut door | versions with an open and with a shut doorway share one hull | sill flush with the skin; the line `through the shut door` of `cas_check.py` |
+| The wall of an inset window has another colour than the skin around it | a paint rule looks at the normal of the face | paint it like the skin beside it; `camo.py` |
+| A pipe is flat at its bend | the ring is turned along the chord towards the longer neighbour | the ring lies in the plane that halves the angle and is stretched (`tube()`) |
+| A white dotted line along a post of the glazing | the inner sheet of the frame is shifted as a whole and leaves a slit of less than a millimetre | shift only the rims of the windows (`panel()`) |
+| Seams and rivets do not match across a joint | the fairing was a separate shell with its own seams | make it part of the skin on shared vertices; neighbouring parts share one list of joints (`zs`, `belt`, `rail`, `lids`), a seam ends only at another seam |
+| A tube enters its bracket crookedly, its flat end shows | the axes of tube and socket were worked out separately | one axis for both, the end of the tube inside; a bracket with a foot and a neck instead of a box (`strutfoot`) |
+| Steps or a slit where the boom meets the hull | two rings with a different number of corners | the first ring of the neighbour is the points of the hull itself (`boom` in `model.py`) |
+| Bullets do not pass an open door | the collision was built from a closed side | bullet collision with a doorway, shut for soldiers, as in PR; compare with `colfit.py` |
+| The rotor stands too high, the boom is too thin | sizes taken from a drawing by eye | outline of the model over a side photo, `photofit.py` |
 | Key error in `unwrap.split` | the same point rounds differently in float32 and float64 | bring both sides to float32 |
 | Half the wreck missing | an edit cut off a line | after a build compare triangle counts and length of every LOD |
 | Wreck in the ground | height without landing gear not considered | match the wreck's bottom with the ground |

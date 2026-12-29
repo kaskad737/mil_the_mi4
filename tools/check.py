@@ -77,7 +77,7 @@ def cloud(m, names):
     for g in m.g:
         if g[3].split("@")[0] in names: T = np.asarray(g[0])[g[2]]; w = np.random.default_rng(0).dirichlet((1, 1, 1), 60); o.append((w @ T).reshape(-1, 3))
     return np.concatenate(o)
-a = Mesh(Charts()); M.bits(a, 0); b = Mesh(Charts()); M.gear(b, 0); a = cloud(a, ("stepr", "stepb", "stepl", "stepl2")); b = cloud(b, ("nbr", "nleg", "fork", "naxle")); d = min(np.linalg.norm(b[None] - q[:, None], axis=2).min() for q in np.array_split(a, max(1, len(a) // 200)))
+a = Mesh(Charts()); M.bits(a, 0); b = Mesh(Charts()); M.gear(b, 0); a = cloud(a, ("stepr", "stepb", "stepl")); b = cloud(b, ("nbr", "nleg", "fork", "naxle")); d = min(np.linalg.norm(b[None] - q[:, None], axis=2).min() for q in np.array_split(a, max(1, len(a) // 200)))
 print("step to nose leg: %.1f cm" % (d * 100))
 if d < .05: err("step touches the leg")
 def hatches():

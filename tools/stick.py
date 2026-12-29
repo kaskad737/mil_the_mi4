@@ -57,6 +57,9 @@ def floating(T, L, cell=.02):
     big = f(L[np.argmax(np.bincount(L)[L])]); return [(T[L == l].reshape(-1, 3).min(0).round(2).tolist(), T[L == l].reshape(-1, 3).max(0).round(2).tolist()) for l in root if f(l) != big]
 
 
+def hang(s): return floating(*parts(s))
+
+
 if __name__ == "__main__":
     b, r, t, tex, gun = V.scene(); J = []
     q = [(-1.0, -.72, -1.18), (-1.0, .74, -1.18), (-1.0, .74, -2.2), (-1.0, -.72, -2.2)]; q3 = [(-1.0, -.72, -1.1), (-1.0, -.72, -2.3), (-.3, -.86, -2.3), (-.3, -.86, -1.1)]; Q = np.array([[p[0], p[1], p[2]] for p in (q, q3)] + [[p[0], p[2], p[3]] for p in (q, q3)], float); door = [("glass", Q, Q * 0, Q[..., :2] * 0)]
@@ -72,10 +75,11 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(6) as ex: R = list(ex.map(job, J, chunksize=8))
     for g in ("cabin outwards, LOD0", "cabin outwards, LOD1", "cabin outwards, LOD2", "skin inwards, pilot", "skin inwards, co-pilot", "skin inwards, passenger L", "skin inwards, passenger R"):
         k = [x for x in R if x[0].startswith(g)]; print(g, "points:", sum(x[1] for x in k), sorted(k, key=lambda x: -x[1])[:3])
-    for n, s in (("outside LOD0", V.soup(b, 1, 0, OFF)), ("cabin", V.soup(b, 0, conf.CABIN, OFF)), ("main rotor", V.soup(r, 0, 0)), ("tail rotor", V.soup(t, 0, 0))):
-        print("hangs in the air,", n, floating(*parts(s)) or "none")
+    A_ = [("outside LOD0", V.soup(b, 1, 0, OFF)), ("cabin", V.soup(b, 0, conf.CABIN, OFF)), ("main rotor", V.soup(r, 0, 0)), ("tail rotor", V.soup(t, 0, 0))]
     # the machine as it stands at every distance: each part switches LODs at its own one, and at every step the rotors must stay on their shafts
     far = lambda f, g: [int(x) for x in re.findall(rf"setSubGeometryLodDistance {g} \d (\d+)", (V.D / f).read_text())]; D = far(f"{V.N}.tweak", 1), far(f"{V.N}_mainrotor/{V.N}_mainrotor.tweak", 0), far(f"{V.N}_tailrotor/{V.N}_tailrotor.tweak", 0); seen = set()
     for d in sorted({0, *sum(D, [])}):
         k = tuple(sum(d >= x for x in q) for q in D)
-        if k not in seen: seen.add(k); print(f"hangs in the air, whole machine from {d} m, LOD {k}:", floating(*parts(V.soup(b, 1, k[0], OFF) + V.soup(r, 0, k[1], at=M.HUB) + V.soup(t, 0, k[2], at=M.TAIL))) or "none")
+        if k not in seen: seen.add(k); A_.append((f"whole machine from {d} m, LOD {k}:", V.soup(b, 1, k[0], OFF) + V.soup(r, 0, k[1], at=M.HUB) + V.soup(t, 0, k[2], at=M.TAIL)))
+    with ProcessPoolExecutor(8) as ex:
+        for (n, _), o in zip(A_, ex.map(hang, [s for _, s in A_])): print("hangs in the air,", n, o or "none")

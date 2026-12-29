@@ -1,5 +1,6 @@
 GeometryTemplate.setSubGeometryLodDistance 0 0 35
 GeometryTemplate.setSubGeometryLodDistance 0 1 130
+GeometryTemplate.setSubGeometryLodDistance 0 2 250
 GeometryTemplate.compressVertexData 1
 GeometryTemplate.maxTextureRepeat 16
 ObjectTemplate.activeSafe SimpleObject mil_ahe_mi4_s5_racks

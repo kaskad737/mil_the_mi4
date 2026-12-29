@@ -90,9 +90,9 @@ rem -------------------------------------
 ObjectTemplate.addTemplate S_nva_ahe_mi4_9m14_Ambient
 ObjectTemplate.addTemplate S_nva_ahe_mi4_9m14_AmbientDamaged
 ObjectTemplate.addTemplate nva_the_mi4_mainrotor
-ObjectTemplate.setPosition 0/2.74/0
+ObjectTemplate.setPosition 0/2.52/0
 ObjectTemplate.addTemplate nva_the_mi4_tailrotor
-ObjectTemplate.setPosition 0.44/2.93/-12.92
+ObjectTemplate.setPosition 0.44/2.5/-12.7
 ObjectTemplate.addTemplate HeatObject
 ObjectTemplate.setPosition 0/0.3/2.9
 ObjectTemplate.addTemplate nva_ahe_mi4_9m14_Copilot

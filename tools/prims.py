@@ -2,6 +2,8 @@
 import numpy as np
 from meshlib import A, norm
 
+FREE = dict(ext=.020, int=.026, pit=.0112)          # sheet -> metres at density 1 that make three free pixels and a rest for rounding: the flat faces of one part keep this distance on the UV
+
 
 def grid(m, P, chart, size, sheet="ext", mat="skin", dens=1., part=0, skip=None, flip=False, s=None, t=None, crease=45, draw=None, cx=False):
     """P[i][j] - point grid. s, t - UV fractions. skip(i,j) - cut out a cell."""
@@ -23,19 +25,21 @@ def grid(m, P, chart, size, sheet="ext", mat="skin", dens=1., part=0, skip=None,
 
 
 def tube(m, pts, r, seg, chart, sheet="ext", mat="metal", dens=.6, part=0, cap=False, crease=130, flat=1., mouth=None):
+    """Pipe through the points. A ring at a bend lies in the plane that halves the bend and is stretched in it, as in a mitre joint: a ring turned towards one side squeezes the pipe on the other one.
+    cap - closed ends; "own" gives every end its own place on the UV, for painted bars whose ends lie on different colours."""
     pts = np.asarray(pts, float); r = np.broadcast_to(np.asarray(r, float), (len(pts),))
-    L = np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()
-    d = np.gradient(pts, axis=0); loop = len(pts) > 3 and np.allclose(pts[0], pts[-1])
-    if loop: d[0] = d[-1] = pts[1] - pts[-2]          # closed frame: both ends meet in one ring
-    d = norm(d); up = norm(np.cross(pts[:-1] - pts.mean(0), pts[1:] - pts.mean(0)).sum(0)) if loop else A(0, 1, 0) if abs(d[0][1]) < .8 else A(1, 0, 0); e1 = None
+    L = np.linalg.norm(np.diff(pts, axis=0), axis=1); assert L.min() > 1e-5, ("the same point twice: its ring would have no direction", chart); L = L.sum()
+    loop = len(pts) > 3 and np.allclose(pts[0], pts[-1]); s = norm(np.diff(pts, axis=0)); a, b = np.concatenate([s[-1:] if loop else s[:1], s]), np.concatenate([s, s[:1] if loop else s[-1:]])          # directions before and behind every point; in a closed frame both ends meet in one ring
+    along, d = a, norm(a + b); aside = norm(b - a); wide = 1 / np.maximum((d * a).sum(1), .66) - 1; up = norm(np.cross(pts[:-1] - pts.mean(0), pts[1:] - pts.mean(0)).sum(0)) if loop else A(0, 1, 0) if abs(d[0][1]) < .8 else A(1, 0, 0); e1 = None
     a = np.linspace(0, 2 * np.pi, seg + 1); G = []
-    for p, q, w in zip(pts, d, r):
-        e1 = norm(np.cross(up, q) if loop or e1 is None else e1 - q * (e1 @ q)); e2 = np.cross(q, e1)          # the section is carried along the tube, so it does not twist at bends
-        G.append(p + w * (np.cos(a)[:, None] * e1 + flat * np.sin(a)[:, None] * e2))
+    turned = lambda v, a, b: v - (b @ v) / (1 + a @ b) * (a + b)          # v, square to a, after the shortest turn from a to b
+    for i, (p, q, w, u, k) in enumerate(zip(pts, d, r, aside, wide)):
+        e1 = norm(np.cross(up, q) if loop or not i else turned(turned(e1, d[i - 1], along[i]), along[i], q)); e2 = np.cross(q, e1); o = w * (np.cos(a)[:, None] * e1 + flat * np.sin(a)[:, None] * e2)          # the section is carried along the tube, from ring to pipe to ring, so it does not twist at bends. Carried straight from ring to ring it collapses into a line where two square bends follow each other
+        G.append(p + o + k * (o @ u)[:, None] * u)
     grid(m, G, chart, (L, 2 * np.pi * r.mean()), sheet, mat, dens, part, crease=crease, flip=True)
     if cap:
         for k, fl in ((0, False), (-1, True)):
-            disc(m, G[k][:-1], pts[k], chart + "_cap", (2 * r[k], 2 * r[k]), sheet, mat, dens, part, not fl)
+            disc(m, G[k][:-1], pts[k], chart + "_cap" + ("01"[k] if cap == "own" else ""), (2 * r[k], 2 * r[k]), sheet, mat, dens, part, not fl)
     if mouth:       # tube cut: dark hole with a rim
         i = pts[-1] + (G[-1] - pts[-1]) * .82; grid(m, [G[-1], i], chart + "_lip", (.03, 2 * np.pi * r[-1]), sheet, mat, dens, part, flip=True)
         disc(m, i[:-1], pts[-1], chart + "_mouth", (2 * r[-1], 2 * r[-1]), sheet, mouth, dens, part, False)
@@ -63,7 +67,7 @@ def box(m, c, size, chart, sheet="ext", mat="metal", dens=.6, part=0, R=None, fa
     fs = {"x": ((-1, 0, 0), (0, 0, 1), (0, 1, 0)), "X": ((1, 0, 0), (0, 0, -1), (0, 1, 0)), "y": ((0, -1, 0), (1, 0, 0), (0, 0, 1)),
           "Y": ((0, 1, 0), (1, 0, 0), (0, 0, -1)), "z": ((0, 0, -1), (-1, 0, 0), (0, 1, 0)), "Z": ((0, 0, 1), (1, 0, 0), (0, 1, 0))}
     dims = [(2 * abs(np.dot(h, fs[f][1])), 2 * abs(np.dot(h, fs[f][2]))) for f in faces]
-    W = sum(d[0] for d in dims); H = max(d[1] for d in dims); m.c.add(chart, W, H, sheet, mat, dens); x = 0
+    e_ = FREE.get(sheet, 0.) / dens; W = sum(d[0] for d in dims) + e_ * (len(dims) - 1); H = max(d[1] for d in dims); m.c.add(chart, W, H, sheet, mat, dens); x = 0
     P, ST, F = [], [], []
     for f, d in zip(faces, dims):
         if True:
@@ -75,7 +79,7 @@ def box(m, c, size, chart, sheet="ext", mat="metal", dens=.6, part=0, R=None, fa
                 ST.append([(x + (a1 + 1) / 2 * d[0]) / W, (1 - (a2 + 1) / 2) * d[1] / H])
             q = np.array(P[b:]); nn = np.cross(q[1] - q[0], q[2] - q[0]); fl = nn @ (R @ n) < 0
             F += [[b, b + 1, b + 2], [b, b + 2, b + 3]] if not fl else [[b, b + 2, b + 1], [b, b + 3, b + 2]]
-        x += d[0]
+        x += d[0] + e_
     m.add(P, ST, F, chart, sheet, part, 30)
 
 
@@ -84,12 +88,12 @@ def solid(m, faces, chart, sheet="ext", mat="metal", dens=1., part=0):
     faces = [np.asarray(f, float) for f in faces]; mid = np.concatenate(faces).mean(0); Q = []
     for f in faces:
         n = np.cross(f, np.roll(f, -1, 0)).sum(0); f = f[::-1] if n @ (f.mean(0) - mid) < 0 else f; e = np.roll(f, -1, 0) - f; u = norm(e[np.linalg.norm(e, axis=1).argmax()]); n = norm(np.cross(f - f.mean(0), np.roll(f, -1, 0) - f.mean(0)).sum(0)); q = np.stack([f @ u, f @ np.cross(n, u)], 1); q -= q.min(0); Q.append((f, q))
-    Q.sort(key=lambda a: -a[1][:, 1].max().round(5)); L = max(max(q[:, 0].max() for _, q in Q), 1.3 * np.sqrt(sum(np.prod(q.max(0)) for _, q in Q))); x = y = h = X = 0.; O = []
+    Q.sort(key=lambda a: -a[1][:, 1].max().round(5)); e_ = FREE.get(sheet, 0.) / dens; L = max(max(q[:, 0].max() for _, q in Q), 1.3 * np.sqrt(sum(np.prod(q.max(0)) for _, q in Q))); x = y = h = X = 0.; O = []
     for f, q in Q:
         w, k = q.max(0)
         if x and x + w > L + 1e-6: y += h; x = h = 0.
-        O.append((f, q + [x, y])); x += w; h = max(h, k); X = max(X, x)
-    Q, x, H = O, X, y + h
+        O.append((f, q + [x, y])); X = max(X, x + w); x += w + e_; h = max(h, k + e_)
+    Q, x, H = O, X, y + h - e_
     m.c.add(chart, x, H, sheet, mat, dens); P, S, F = [], [], []
     for f, q in Q: b = sum(map(len, P)); P.append(f); S.append(q / [x, H]); F += [[b, b + i, b + i + 1] for i in range(1, len(f) - 1)]
     m.add(np.concatenate(P), np.concatenate(S), F, chart, sheet, part, 30)
@@ -216,9 +220,11 @@ def rounded(Q, r, n=3):
     return np.array(o)
 
 
-def relax(U, P, S, F, sf, tol=.009):
-    """Split inner patch edges that cut a convex surface deeper than tol. The border stays untouched, otherwise a gap appears."""
-    U, P, S, F = [tuple(u) for u in U], list(P), list(S), [tuple(f) for f in F]
+def relax(U, P, S, F, sf, tol=.009, rim=.03):
+    """Split inner patch edges that cut a convex surface deeper than tol. The border stays untouched, otherwise a gap appears. No new point comes closer than rim to the border: the border is a straight chord under
+    the convex surface, so every edge beside it looks too deep, and halving it would pile up flat triangles on the border for ever."""
+    U, P, S, F = [tuple(u) for u in U], list(P), list(S), [tuple(f) for f in F]; edges = lambda: [frozenset((f[i], f[(i + 1) % 3])) for f in F for i in range(3)]; E = edges(); B = np.array([[U[k] for k in e] for e in set(E) if E.count(e) == 1], float); D = B[:, 1] - B[:, 0]
+    away = lambda u: np.linalg.norm(u - B[:, 0] - np.clip(((u - B[:, 0]) * D).sum(1) / np.maximum((D * D).sum(1), 1e-12), 0, 1)[:, None] * D, axis=1).min()
     for _ in range(200):
         E = {}
         for t, f in enumerate(F):
@@ -227,7 +233,7 @@ def relax(U, P, S, F, sf, tol=.009):
         for e, ts in E.items():
             if len(ts) != 2: continue
             a, b = e; u = tuple((np.array(U[a]) + U[b]) / 2); q = sf(*u); d = np.linalg.norm(q[0] - (P[a] + P[b]) / 2)
-            if d > best[0]: best = (d, (a, b, ts, u, q))
+            if d > best[0] and away(np.array(u)) > rim: best = (d, (a, b, ts, u, q))
         if best[1] is None: break
         a, b, ts, u, q = best[1]; n = len(P); U.append(u); P.append(np.array(q[0])); S.append(q[1:]); new = []
         for t in ts: f = F[t]; new += [tuple(n if v == b else v for v in f), tuple(n if v == a else v for v in f)]
@@ -243,11 +249,11 @@ def pierced(m, G, holes, surf, st, side, chart, size, skip=None, s=None, t=None,
         lo = [j for j in J if G[a:b + 1, j, 1].max() <= h[:, 1].min() - .012]; hi = [j for j in J if G[a:b + 1, j, 1].min() >= h[:, 1].max() + .012]
         c, d = (max(lo), min(hi)) if max(lo) < min(hi) else (max(hi), min(lo)); R.append((a, b, c, d, [h], (2, 1), surf, A(side, 0, 0))); cut |= {(i, j) for i in range(a, b) for j in range(c, d)}
     for q in areas: R.append(q); cut |= {(i, j) for i in range(q[0], q[1]) for j in range(q[2], q[3])}      # (rows, columns, outlines, projection, surface, facing)
-    grid(m, G, chart, size, skip=lambda i, j: (i, j) in cut or bool(skip and skip(i, j)), s=s, t=t, **kw); g = m.g[-1]
+    grid(m, G, chart, size, skip=lambda i, j: (i, j) in cut or bool(skip and skip(i, j)), s=s, t=t, **kw); g = m.g[-1]; tt = np.broadcast_to(np.asarray(t, float), (n, k))
     for a, b, c, d, hs, pr, sf, out in R:
         rim = [(i, c) for i in range(a, b)] + [(b, j) for j in range(c, d)] + [(i, d) for i in range(b, a, -1)] + [(a, j) for j in range(d, c, -1)]
         U, F = earcut([(G[i, j, pr[0]], G[i, j, pr[1]]) for i, j in rim], hs); H = [sf(*p) for h in hs for p in h]
-        P = np.array([G[i, j] for i, j in rim] + [q[0] for q in H]); S = np.array([(s[i], t[j]) for i, j in rim] + [q[1:] for q in H])
+        P = np.array([G[i, j] for i, j in rim] + [q[0] for q in H]); S = np.array([(s[i], tt[i, j]) for i, j in rim] + [q[1:] for q in H])
         if pr == (2, 0): P, S, F = relax(U, P, S, F, sf)      # the hood is strongly convex
         x = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]) @ out; F = np.where((x < 0)[:, None], F[:, ::-1], F)
         g[2] = np.concatenate([g[2], F + len(g[0])]); g[0] = np.concatenate([g[0], P]); g[1] = np.concatenate([g[1], S])
@@ -260,12 +266,23 @@ def fan(m, ring, c, out, chart="_glass", draw="glass", part=0, two=False):
     if two: m.add(P, ST, F, chart, draw, part, 80, not v)
 
 
-def panel(m, q, holes, chart, out, inner=False, glass=True, n=3, r=.06, gasket=True, back=True):
-    """Cockpit wall q (bottom-front, bottom-rear, top-rear, top-front) with windows of any shape; holes in fractions (u back, v up)."""
+def panel(m, q, holes, chart, out, inner=False, glass=True, n=3, r=.06, gasket=True, back=True, edge=(), foot=None):
+    """Cockpit wall q (bottom-front, bottom-rear, top-rear, top-front) with windows of any shape; holes in fractions (u back, v up), their corners get the radius r in n steps, n = 0 takes the outline as it is. edge - points of the neighbours on the outline, in fractions.
+    foot - the line where the wall meets the skin, points from front to rear: the outer sheet ends there, the inner one goes on to the lower side of q."""
     q = [np.asarray(x, float) for x in q]; w = max(np.linalg.norm(q[1] - q[0]), np.linalg.norm(q[2] - q[3])); h = (np.linalg.norm(q[3] - q[0]) + np.linalg.norm(q[2] - q[1])) / 2; m.c.add(chart, w, h, "ext", "skin", 1.1); m.c.add("frame_in", .4, .4, "int", "frame", .6)
-    b = lambda u, v: (1 - v) * ((1 - u) * q[0] + u * q[1]) + v * ((1 - u) * q[3] + u * q[2]); H = [rounded(np.array(x) * [w, h], r, n) / [w, h] for x in holes]; H = [x + (x.mean(0) - x) * (.008 / np.linalg.norm((x - x.mean(0)) * [w, h], axis=1))[:, None] for x in H] if gasket and not inner else H; U, F = earcut([(0, 0), (1, 0), (1, 1), (0, 1)], H, (w, h)); P = np.array([b(*u) for u in U]); ST = np.stack([U[:, 0], 1 - U[:, 1]], 1)
-    nn = np.cross(q[1] - q[0], q[3] - q[0]); fl = nn @ np.asarray(out, float) < 0; nn = norm(nn) * (-1 if fl else 1); m.add(P, ST, F, chart, "ext", 0, 30, fl)
-    if inner or back: m.add(P - (nn * .004 if not inner else 0), ST, F, "frame_in", "int", 0, 30, not fl)
+    b = lambda u, v: (1 - v) * ((1 - u) * q[0] + u * q[1]) + v * ((1 - u) * q[3] + u * q[2]); H = [rounded(np.array(x) * [w, h], r, n) / [w, h] if n else np.array(x, float) for x in holes]; H = [x + (x.mean(0) - x) * (.008 / np.linalg.norm((x - x.mean(0)) * [w, h], axis=1))[:, None] for x in H] if gasket and not inner else H
+    nn = np.cross(q[1] - q[0], q[3] - q[0]); fl = nn @ np.asarray(out, float) < 0; nn = norm(nn) * (-1 if fl else 1); rim = [(0, 0), (1, 0)]
+    def sheet(low, fix, *a):          # the inner and the outer sheet lie in one plane: each is seen from its own side only. A few millimetres apart they left slits along the posts and the rims of the windows, and the sky shone through them
+        U, F = earcut(sorted([*low, (1, 1), (0, 1), *edge], key=lambda e: np.arctan2(e[1] - .5, e[0] - .5)), H, (w, h)); m.add(np.array([fix.get(tuple(u), b(*u)) for u in U]), np.stack([U[:, 0], 1 - U[:, 1]], 1), F, *a)
+    if foot is not None:
+        at = {}
+        for p in np.asarray(foot, float):
+            u = np.array([.5, .1])
+            for _ in range(20): k, v = u; J = np.stack([(1 - v) * (q[1] - q[0]) + v * (q[2] - q[3]), (1 - k) * (q[3] - q[0]) + k * (q[2] - q[1])], 1); u = u + np.linalg.lstsq(J, p - b(k, v), rcond=None)[0]
+            at[tuple(float(x) for x in u)] = p
+        sheet(list(at), at, chart, "ext", 0, 30, fl)
+    else: sheet(rim, {}, chart, "ext", 0, 30, fl)
+    if inner or back: sheet(rim, {}, "frame_in", "int", 0, 30, not fl)
     for x in H:
         R = np.array([b(*u) for u in x]); c = R.mean(0)
         if glass: fan(m, R, c, nn, two=inner)

@@ -1,11 +1,10 @@
 """Meshes, UV layout and Refractor 2 file writing (.bundledmesh / .collisionmesh) for custom vehicles."""
-import ctypes, math, os, struct, subprocess, tempfile
+import ctypes, heapq, math, os, struct, subprocess, tempfile
 from pathlib import Path
 import hashlib, json
-from concurrent.futures import ProcessPoolExecutor
-from pathlib import Path
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 import numpy as np
-from bf2map import staticmesh as S, colmesh as C
+from bf2map import dds, staticmesh as S, colmesh as C
 
 HERE = Path(__file__).parent
 _so = Path(tempfile.gettempdir()) / f"mi4_raster_{os.getuid()}_{hashlib.sha1((HERE / 'raster.c').read_bytes()).hexdigest()[:12]}.so"
@@ -27,7 +26,9 @@ def raster(tri, W, H):
 
 ptr = lambda a: a.ctypes.data_as(ctypes.c_void_p)
 _lib.edges.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_double, ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
+_lib.touch.argtypes = [ctypes.c_int, *[ctypes.c_void_p] * 2, ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_double, ctypes.c_void_p]
 _lib.noise.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_double, ctypes.c_void_p, ctypes.c_void_p]
+_lib.seen.argtypes = [ctypes.c_int, *[ctypes.c_void_p] * 2, ctypes.c_int, *[ctypes.c_void_p] * 2, ctypes.c_int, ctypes.c_void_p]
 _lib.sky.argtypes = [ctypes.c_int, *[ctypes.c_void_p] * 2, ctypes.c_int, *[ctypes.c_void_p] * 2, ctypes.c_double, ctypes.c_int, *[ctypes.c_void_p] * 3, *[ctypes.c_double] * 2, *[ctypes.c_void_p] * 7]
 
 
@@ -58,8 +59,108 @@ def fit(occ, m):
     j = np.broadcast_to(np.arange(w, dtype=np.int32), m.shape); rs = np.ascontiguousarray(np.maximum.accumulate(np.where(m > 0, 0, j + 1), 1), np.int32); k = _lib.fit(ptr(occ), H, W, ptr(m), ptr(rs), h, w); return divmod(k, W) if k >= 0 else None
 
 
+def dxt(a, alpha=False):
+    """Blocks of one mip level: DXT1, or DXT5 when alpha is on. The fit is closer than that of bf2map.dds and keeps dark greys free of green and purple stains."""
+    a = dds._full(np.asarray(a, np.float32)); h, w = a.shape[:2]; b = np.ascontiguousarray(a[..., :3].reshape(h // 4, 4, w // 4, 4, 3).transpose(0, 2, 1, 3, 4).reshape(-1, 48)); o = np.empty((len(b), 8), np.uint8); n = 4096
+    with ThreadPoolExecutor(6) as ex: list(ex.map(lambda i: _lib.dxt(len(b[i:i + n]), ptr(b[i:i + n]), ptr(o[i:i + n])), range(0, len(b), n)))
+    return np.stack([dds._alpha(a[..., 3]), o.view("<u8")[:, 0]], 1).tobytes() if alpha else o.tobytes()
+
+
+def touch(P, N, T, reach, n=96):
+    """Contact shade 0..1 that the triangles T of a part throw on points of the skin closer than reach."""
+    D = sphere(n); P, N, T = (np.ascontiguousarray(q, np.float64) for q in (P, N, T)); o = np.empty(len(P)); _lib.touch(len(P), ptr(P), ptr(N), len(T), ptr(T), n, ptr(D), reach, ptr(o)); return o
+
+
+def sphere(n):
+    """n unit vectors spread evenly all around."""
+    i = np.arange(n) + .5; y = 1 - 2 * i / n; a = np.pi * (1 + 5 ** .5) * i; return np.ascontiguousarray(np.stack([np.cos(a) * np.sqrt(1 - y * y), y, np.sin(a) * np.sqrt(1 - y * y)], 1))
+
+
+def seen(jobs, T, n=2000):
+    """For every job (points of one face, its unit normal): is any point visible from outside past the triangles T? A closed direction needs a face turned to the viewer: the game does not draw faces from behind."""
+    e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; c = T.mean(1); Q = np.ascontiguousarray(np.concatenate([T[:, 0], e1, e2, np.cross(e1, e2)], 1)); B = np.ascontiguousarray(np.concatenate([c, np.linalg.norm(T - c[:, None], axis=2).max(1)[:, None]], 1)); D = sphere(n)[np.random.default_rng(1).permutation(n)]
+    def one(a): P, d = (np.ascontiguousarray(q, np.float64) for q in a); return bool(_lib.seen(len(P), ptr(P), ptr(d), len(Q), ptr(Q), ptr(B), n, ptr(D)))
+    with ThreadPoolExecutor(8) as ex: return np.array(list(ex.map(one, jobs)), bool)
+
+
+def areas(on, K):
+    """Connected areas of the mask inside single UV charts: label map (-1 outside)."""
+    on, K = np.ascontiguousarray(on, np.uint8), np.ascontiguousarray(K, np.int32); o = np.empty(K.shape, np.int32); _lib.areas(*K.shape, ptr(on), ptr(K), ptr(o)); return o
+
+
+def weld(P, part=None, extra=None):
+    """Vertex numbers of the triangles P: equal place (and part, and UV in extra) means equal number."""
+    k = [np.round(P.reshape(-1, 3) * 5000)] + ([] if part is None else [np.repeat(part, 3)[:, None]]) + ([] if extra is None else [np.round(extra.reshape(-1, 2) * 20000)]); return np.unique(np.concatenate(k, 1).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1, 3)
+
+
+def pairs(v):
+    """Edges of a welded mesh: number of triangles at every half-edge, and the pairs of triangles that share an edge alone: triangle, corner, triangle, corner, both run the same way."""
+    a, b = v, np.roll(v, -1, 1); s = (np.minimum(a, b).astype(np.int64) * (v.max() + 1) + np.maximum(a, b)).reshape(-1); _, i, c = np.unique(s, return_inverse=True, return_counts=True); o = np.argsort(i, kind="stable"); st = np.concatenate([[0], np.cumsum(c)[:-1]])[c == 2]; p, q = o[st], o[st + 1]
+    return c[i], (p // 3, p % 3, q // 3, q % 3, a.reshape(-1)[p] == a.reshape(-1)[q])
+
+
+def stitch(m, tol=1.5e-4, end=.002):
+    """Where a corner of one face lies inside the open edge of another, that edge gets a vertex too: otherwise single pixels flash through the joint. Returns the number of added triangles."""
+    added = 0
+    for _ in range(3):          # a face may be cut along several edges
+        T = np.concatenate([g[0][g[2]] for g in m.g]); part = np.concatenate([np.full(len(g[2]), g[5]) for g in m.g]); own = np.concatenate([np.stack([np.full(len(g[2]), i), np.arange(len(g[2]))], 1) for i, g in enumerate(m.g)])
+        cnt = pairs(weld(T, part))[0].reshape(-1, 3); t, k = np.nonzero(cnt == 1); X = T[t, k]; D = T[t, (k + 1) % 3] - X; L = np.linalg.norm(D, axis=1); w = L > 2 * end; t, k, X, D, L = t[w], k[w], X[w], D[w], L[w]; q = np.concatenate([X, X + D]); pq = np.concatenate([part[t]] * 2); done = set(); new = {}
+        _, i = np.unique(np.concatenate([np.round(q * 5000), pq[:, None]], 1), axis=0, return_index=True); q, pq = q[i], pq[i]
+        for i in range(len(t)):
+            if t[i] in done: continue
+            e = q - X[i]; s = e @ D[i] / L[i]; z = np.nonzero((np.linalg.norm(e - s[:, None] * D[i] / L[i], axis=1) < tol) & (s > end) & (s < L[i] - end) & (pq == part[t[i]]))[0]
+            if len(z): done.add(t[i]); new.setdefault(own[t[i], 0], []).append((own[t[i], 1], k[i], np.sort(s[z]) / L[i]))
+        if not new: break
+        for i, c in new.items():
+            g = m.g[i]; P, S, F, N, kill = [g[0]], [g[1]], [], [] if g[7] is None else [np.asarray(g[7], float)], []; n = len(g[0])
+            for f, a, s in c:
+                a, b, o = (g[2][f][(a + j) % 3] for j in range(3)); mix = lambda q: q[a] + s[:, None] * (q[b] - q[a]); P.append(mix(g[0])); S.append(mix(g[1])); N += [mix(np.asarray(g[7], float))] if N else []; r = [a, *range(n, n + len(s)), b]; n += len(s); F += [[x, y, o] for x, y in zip(r, r[1:])]; kill.append(f)
+            added += len(F) - len(kill); g[0], g[1], g[2] = np.concatenate(P), np.concatenate(S), np.concatenate([np.delete(g[2], kill, 0), np.array(F, int)]); g[7] = np.concatenate(N) if N else None
+    return added
+
+
 def norm(v):
     return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
+
+
+def thin(m, target, keep=()):
+    """Last LOD: corners are pulled into a neighbour, always where the shape changes least (quadric error), until target triangles are left. The mesh may be coarser than the UV pieces: a corner that
+    leaves its piece keeps its old place on the texture. From where this LOD is seen a pixel of the screen covers dozens of texels, so the shift does not show. keep - charts of parts that only lose what costs nothing."""
+    X = np.concatenate([g[0][g[2]] for g in m.g]); G = np.concatenate([np.full(len(g[2]), i) for i, g in enumerate(m.g)]); ST = np.concatenate([np.asarray(g[1], float)[g[2]] for g in m.g]); N = np.concatenate([(np.full((len(g[2]), 3, 3), np.nan) if g[7] is None else np.asarray(g[7], float)[g[2]]) for g in m.g])
+    v = weld(X); V = np.zeros((v.max() + 1, 3)); V[v.reshape(-1)] = X.reshape(-1, 3); live = (v[:, 0] != v[:, 1]) & (v[:, 1] != v[:, 2]) & (v[:, 0] != v[:, 2]); at = [set() for _ in V]; [at[a].add(t) for t in np.nonzero(live)[0] for a in v[t]]; own = np.array([g[3] in keep for g in m.g]); fast = {int(a) for t in np.nonzero(live & own[G])[0] for a in v[t]}; H = np.concatenate([V, np.ones((len(V), 1))], 1); Q = np.zeros((len(V), 4, 4)); mat = [(m.c.d.get(g[3]) or m.c.d[g[3].split("@")[0]])["mat"] for g in m.g]
+    def plane(p, n, w, on): q = np.append(n, -n @ p); q = np.outer(q, q) * w; [Q.__setitem__(a, Q[a] + q) for a in on]
+    for t in np.nonzero(live)[0]:
+        a, b, c = V[v[t]]; n = np.cross(b - a, c - a); s = np.linalg.norm(n); plane(a, n / max(s, 1e-12), s / 2, v[t])
+        for k in range(3):          # open edges and edges of the glass hold their line
+            i, j = v[t][k], v[t][(k + 1) % 3]; o = [x for x in at[i] & at[j] if x != t]
+            if not o or any(mat[G[x]] != mat[G[t]] for x in o): e = V[j] - V[i]; plane(V[i], norm(np.cross(e, n)), e @ e * .5, (i, j))
+    def cost(a, b): return float(H[b] @ (Q[a] + Q[b]) @ H[b])
+    def allowed(a, b):
+        both = at[a] & at[b]; ring = lambda x: {int(y) for t in at[x] for y in v[t]} - {x}
+        if len(ring(a) & ring(b)) > len(both): return False
+        for t in at[a] - both:
+            p = V[v[t]]; q = V[[b if x == a else x for x in v[t]]]; n, k = np.cross(p[1] - p[0], p[2] - p[0]), np.cross(q[1] - q[0], q[2] - q[0])
+            if n @ k < .35 * np.linalg.norm(n) * np.linalg.norm(k) or np.linalg.norm(k) < 1e-3: return False
+        return True
+    heap = [(cost(a, b), int(a), int(b)) for t in np.nonzero(live)[0] for k in range(3) for a, b in ((v[t][k], v[t][(k + 1) % 3]), (v[t][(k + 1) % 3], v[t][k]))]; heapq.heapify(heap); n = int(live.sum())
+    while n > target and heap:
+        c, a, b = heapq.heappop(heap)
+        if not at[a] or not at[a] & at[b]: continue
+        now = cost(a, b)
+        if now > c + 1e-12: heapq.heappush(heap, (now, a, b)); continue
+        if a in fast and now > 1e-9 or not allowed(a, b): continue
+        own = {}          # places of the target corner on the texture, by piece and petal
+        for t in at[b]: j = list(v[t]).index(b); own.setdefault((G[t], int(ST[t, j, 1] // 2)), (ST[t, j].copy(), N[t, j].copy()))
+        for t in list(at[a]):
+            if t in at[b]: live[t] = False; n -= 1; [at[x].discard(t) for x in v[t]]; continue
+            j = list(v[t]).index(a); v[t, j] = b; at[b].add(t); s = own.get((G[t], int(ST[t, j, 1] // 2)))
+            if s: ST[t, j], N[t, j] = s
+        at[a] = set(); Q[b] = Q[b] + Q[a]
+        for x in {int(y) for t in at[b] for y in v[t]} - {b}: heapq.heappush(heap, (cost(x, b), x, b)); heapq.heappush(heap, (cost(b, x), b, x))
+    p = V[v]; N[np.einsum("tk,tjk->tj", np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), np.nan_to_num(N)) <= 0] = np.nan          # a corner that took over a normal pointing away from its own face gets the normal of the face instead
+    for i, g in enumerate(m.g):
+        k = live & (G == i); z = np.concatenate([V[v[k]], ST[k], N[k]], 2).reshape(-1, 8); _, u, j = np.unique(np.nan_to_num(z.round(6), nan=9.), axis=0, return_index=True, return_inverse=True); z = z[u]; g[0], g[1], g[2] = z[:, :3], z[:, 3:5], j.reshape(-1, 3).astype(int); g[7] = None if g[7] is None else z[:, 5:]
+    m.g = [g for g in m.g if len(g[2])]; return m
 
 
 class Charts:
@@ -91,6 +192,7 @@ class Charts:
                     else: hi = S[0]
             assert best, "charts do not fit: " + sheet
             if f: f.parent.mkdir(parents=True, exist_ok=True); f.write_text(json.dumps(best))
+        old = [n for n in it if "rect" in self.d[n] and list(self.d[n]["rect"]) != list(best["r"][n])]; assert not old, ("the layout changed after painting: pack a sheet once, or with the same meshes", sheet, old[:5])
         for n in it: self.d[n]["rect"] = best["r"][n]; self.d[n]["size"] = (W, H)
         self.used = getattr(self, "used", {}); self.used[sheet] = best["used"]; return best["s"]
 
@@ -195,16 +297,16 @@ class Mesh:
     # --- assembly -----------------------------------------------------
     def build(self, draws=("ext", "int", "pit", "glass")):
         """-> {draw: (V(n,12 float32 view), I)}"""
-        out = {}
+        out, self.who = {}, {}          # who: the chart of every vertex, for uvmatch.py
         for d in draws:
-            Vs, Is, n0 = [], [], 0
+            Vs, Is, W, n0 = [], [], [], 0
             for P, ST, F, chart, draw, part, crease, sm in self.g:
                 if draw != d: continue
                 uv = self.c.uv(chart, ST) if chart in self.c.d and "rect" in self.c.d[chart] else ST
                 V, I = corner(P, uv, F, 0 if part in SKIN else part, crease); impose(V, P, sm)
                 if part in SKIN: skin(V, part)
-                Vs.append(V); Is.append(I + n0); n0 += len(V)
-            if Vs: out[d] = (np.concatenate(Vs), np.concatenate(Is))
+                Vs.append(V); Is.append(I + n0); n0 += len(V); W += [chart] * len(V)
+            if Vs: out[d] = (np.concatenate(Vs), np.concatenate(Is)); self.who[d] = np.array(W)
         return out
 
     def soup(self, offs=None, draws=("ext", "int", "pit", "glass")):
@@ -225,19 +327,32 @@ def impose(V, P, sm):
         if tuple(k) in d: v[3:6] = d[tuple(k)]
 
 
+def mates(F, uv):
+    """For every triangle the other half of its quad, or itself. Two triangles are a quad of a grid when together they fill an upright rectangle of the texture sheet."""
+    n = len(F)
+    if not n: return np.arange(0)
+    e = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1); o = np.concatenate([F[:, 2], F[:, 0], F[:, 1]]); t = np.tile(np.arange(n), 3)
+    _, inv, c = np.unique(e[:, 0].astype(np.int64) * (int(F.max()) + 1) + e[:, 1], return_inverse=True, return_counts=True); inv = inv.reshape(-1); i = np.argsort(inv, kind="stable"); i = i[c[inv[i]] == 2].reshape(-1, 2); m = np.arange(n)
+    a, b = i.T; p, q, r, s = uv[e[a, 0]], uv[e[a, 1]], uv[o[a]], uv[o[b]]; d = np.abs(p - q); size = (d ** 2).sum(1)
+    k = (d.min(1) > .02 * d.max(1)) & (((r + s - p - q) ** 2).sum(1) < 1e-6 * size) & (np.abs(((r - p) * (r - q)).sum(1)) < 1e-3 * size); m[t[a[k]]] = t[b[k]]; m[t[b[k]]] = t[a[k]]; return m
+
+
 def corner(P, uv, F, part, crease):
     key = np.round(P * 5000).astype(int)
     _, w = np.unique(key, axis=0, return_inverse=True); w = w.reshape(-1)
-    fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); un = norm(fn)
+    fn = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); un = norm(fn); un = norm(fn + fn[mates(F, uv)]); fn = un * np.linalg.norm(fn, axis=1, keepdims=True)          # both halves of a quad count as one face: where it is a little twisted, its diagonal must not turn into a hard edge
     at = {}
     for fi, f in enumerate(w[F]):
         for v in f: at.setdefault(int(v), []).append(fi)
     cc = math.cos(math.radians(crease)); N = np.zeros((len(F), 3, 3))
     WF = w[F]
-    for fi in range(len(F)):
-        for k in range(3):
-            nb = at[int(WF[fi, k])]; s = un[nb] @ un[fi] > cc
-            N[fi, k] = fn[nb][s].sum(0)
+    for v, nb in at.items():          # faces around a point that bend less than the crease from one to the next share one normal, as with "auto smooth" in modelling programs. Judged from every face alone, a rounded corner of three small bends got three normals and the light broke on it
+        near = un[nb] @ un[nb].T > cc; g = np.arange(len(nb))
+        while True:
+            h = np.where(near, g, len(nb)).min(1)
+            if (h == g).all(): break
+            g = h
+        s = np.zeros((len(nb), 3)); np.add.at(s, g, fn[nb]); q, k = np.nonzero(WF[nb] == v); N[np.asarray(nb)[q], k] = s[g[q]]
     N = norm(N)
     p, u = P[F], uv[F]
     d1, d2, a, c = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0], u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]
@@ -275,16 +390,17 @@ def eight(v, i):
 
 def write_bundled(path, geoms, mats):
     """geoms: [[Mesh or {draw:(V,I)}, ...LODs], ...]; mats: draw -> (alpha, technique, [maps])"""
-    V, I, meta = [], [], []; nv = ni = 0
+    V, I, meta, who = [], [], [], []; nv = ni = 0
     for g in geoms:
         lods = []
         for m in g:
             b = m.build(tuple(mats)) if isinstance(m, Mesh) else m
             allv = np.ascontiguousarray(np.concatenate([v for v, _ in b.values()]).astype('<f4')); ms = []
             for d, (v, i) in b.items():
-                assert len(v) < 65536
+                assert len(v) < 65536; who.append(m.who[d] if isinstance(m, Mesh) else np.full(len(v), ""))
+                i = np.asarray(i).reshape(-1, 3); q = v[i][..., :3].astype(float); i = i[np.linalg.norm(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]), axis=1) > 1e-8]          # stock parts bring triangles without area
                 ms.append((mats[d], nv, ni, i.size, len(v))); V.append(v); nv += len(v)
-                i = i.reshape(-1, 3); al = eight(v, i) if mats[d][0] == 1 else i
+                al = eight(v, i) if mats[d][0] == 1 else i
                 I.append(al.reshape(-1)); ni += al.size
             lods.append((allv[:, :3].min(0), allv[:, :3].max(0), ms, int((allv[:, 6].copy().view("<u4") & 255).max()) + 1 if len(allv) else 1))
         meta.append(lods)
@@ -297,7 +413,7 @@ def write_bundled(path, geoms, mats):
             o.append(u(len(l[2])))
             for (alpha, tech, maps), vs, is_, inum, vn in l[2]:
                 o += [u(alpha), s(b"BundledMesh.fx"), s(tech), u(len(maps))] + [s(x) for x in maps] + [u(vs, is_, inum, vn), b"\0" * 8]
-    Path(path).parent.mkdir(parents=True, exist_ok=True); Path(path).write_bytes(b"".join(o))
+    Path(path).parent.mkdir(parents=True, exist_ok=True); Path(path).write_bytes(b"".join(o)); f = Path(__file__).resolve().parents[2] / f"work/mi4uv/who/{Path(path).stem}.npz"; f.parent.mkdir(parents=True, exist_ok=True); n, ix = np.unique(np.concatenate(who), return_inverse=True); np.savez_compressed(f, names=n, ix=ix.astype(np.uint16))
 
 
 # --- .collisionmesh ---------------------------------------------------

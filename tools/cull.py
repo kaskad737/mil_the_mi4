@@ -16,7 +16,7 @@ def heads(k=1.):
     """Head positions around both seats, at least FACE from every pane of the canopy: nearer than that the camera itself cuts the glass and the posts."""
     o = []; pane = []; HB, HR = np.array(M.HB, float), np.array(M.HR, float)
     for s in (1, -1):
-        for i in range(5):
+        for i in range(M.CK):
             q = np.array([HB[i], HB[i + 1], HR[i + 1], HR[i]]) * [s, 1, 1]; n = np.cross(q[2] - q[0], q[3] - q[1]); n /= np.linalg.norm(n); pane.append((q.mean(0), n * np.sign(n @ (q.mean(0) - A(0, 1.4, .6)))))
     for e in EYES:
         for x in (-1, 0, 1):
@@ -40,7 +40,7 @@ def whole(m, off, ok):
         if nm == "body":
             q = c[:, 2] > .42
             if k.any(): key = np.round(P * 1000).astype(int); near_ = set(map(tuple, key[k].reshape(-1, 3))); q |= np.array([any(tuple(v) in near_ for v in f) for f in key])
-        elif nm in ("earL", "earlip", "earin", "earback", "earwall", "fair", "win0", "win1", "win2", "win3"): q[:] = True
+        elif nm in ("earL", "earlip", "earin", "earback", "earwall", "win0", "win1", "win2", "win3", "win4"): q[:] = True
         elif nm.startswith("wheel") and g[5] in wheels: q[:] = True
         out[n:n + len(g[2])] |= q; n += len(g[2])
     return out
@@ -67,7 +67,7 @@ def seen(a):
 def cull(m, off):
     """Drops unseen faces in place. -> (triangles before, after)"""
     P = np.concatenate([(g[0] + np.asarray(off.get(g[5], (0, 0, 0))))[g[2]] for g in m.g]); part = np.concatenate([np.full(len(g[2]), g[5]) for g in m.g]); solid = ~np.isin(part, MOVING) & np.concatenate([np.full(len(g[2]), g[4] != "glass") for g in m.g])
-    with ProcessPoolExecutor(10) as ex: ok = np.any(list(ex.map(seen, [(P, solid, e) for e in heads()])), 0) | np.isin(part, STICKS)
+    with ProcessPoolExecutor(14) as ex: ok = np.any(list(ex.map(seen, [(P, solid, e) for e in heads()])), 0) | np.isin(part, STICKS)
     ok = whole(m, off, ok)
     n, out = 0, []
     for g in m.g:

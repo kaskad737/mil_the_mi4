@@ -30,7 +30,7 @@ def slope(n, N, T, B):
 
 def bake(hi, names, P3, N3, K):
     """hi: [(triangles n*3*6, host charts, material)] -> dict of H*W maps: cov - share of the texel covered, h - height, sx, sy - slopes, mat - number of the material + 1; mats - their names."""
-    H, W = K.shape; o = dict(cov=np.zeros((H, W)), h=np.zeros((H, W)), sx=np.zeros((H, W)), sy=np.zeros((H, W)), mat=np.zeros((H, W), int)); base = np.array([n.split("@")[0] for n in names]); mats = sorted({q[2] for q in hi}); at = {}; blank = []
+    H, W = K.shape; o = dict(cov=np.zeros((H, W)), h=np.zeros((H, W)), sx=np.zeros((H, W)), sy=np.zeros((H, W)), mat=np.zeros((H, W), int)); base = np.array([n.split("@")[0] for n in names]); mats = sorted({q[2] for q in hi}); at = {}; blank, done = set(), set()
     for host in {q[1] for q in hi}: y, x = np.nonzero(np.isin(K, np.nonzero(np.isin(base, host))[0])); at[host] = y, x, P3[y, x]
     def one(q):
         V, host, mat = q; y, x, P = at[host]; c = V[..., :3].reshape(-1, 3).mean(0); r = np.linalg.norm(V[..., :3] - c, axis=2).max() + .02; lo, hi_ = V[..., :3].min((0, 1)) - FRONT, V[..., :3].max((0, 1)) + FRONT; k = ((P > lo) & (P < hi_)).all(1); y, x, P = y[k], x[k], P[k]
@@ -39,9 +39,9 @@ def bake(hi, names, P3, N3, K):
         s = np.mean([slope(r[1], N, T, B) for r in R], 0); return y[k], x[k], cov[k], np.mean([r[0] for r in R], 0)[k], s[k], mat
     with ThreadPoolExecutor(8) as ex: L = list(ex.map(one, hi))
     for q, r in zip(hi, L):
-        if r is None or not len(r[0]): blank.append(q[1][0]); continue
-        y, x, c, h, s, mat = r; o["cov"][y, x] = np.minimum(1, o["cov"][y, x] + c); o["h"][y, x] = np.maximum(o["h"][y, x], h); o["sx"][y, x] += s[:, 0]; o["sy"][y, x] += s[:, 1]; o["mat"][y, x] = mats.index(mat) + 1
-    print("baked from the detailed mesh: %d parts, %d triangles, %d texels; parts that left no trace: %s" % (len(hi), sum(len(q[0]) for q in hi), (o["cov"] > 0).sum(), sorted(set(blank)) or "none")); return dict(o, mats=mats)
+        if r is None or not len(r[0]): blank.add(q[1][0]); continue
+        done.add(q[1][0]); y, x, c, h, s, mat = r; o["cov"][y, x] = np.minimum(1, o["cov"][y, x] + c); o["h"][y, x] = np.maximum(o["h"][y, x], h); o["sx"][y, x] += s[:, 0]; o["sy"][y, x] += s[:, 1]; o["mat"][y, x] = mats.index(mat) + 1
+    print("baked from the detailed mesh: %d parts, %d triangles, %d texels; charts without a trace of it: %s" % (len(hi), sum(len(q[0]) for q in hi), (o["cov"] > 0).sum(), sorted(blank - done) or "none")); return dict(o, mats=mats)          # a second part on the same chart leaves no trace of its own
 
 
 def bevels(meshes, charts, names, P3, K, ok, r):

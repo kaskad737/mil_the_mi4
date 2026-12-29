@@ -7,8 +7,8 @@ from bake import OFF
 from meshlib import Charts
 
 NEAR, STEP = .030, .006
-OWN = dict(lid=(), grille=("ngrill", "slat"), light=("lring", "land", "_glass"), vent=("vent",), porthole=("pring", "pjamb", "_glass", "dring"), hatch=(), door=("door", "dhin", "dhandle", "dhole", "dedge", "dring", "_glass", "jround", "jamb", "sill", "tread", "cab", "cfl"), hood=("hoodw", "net"))          # parts that belong to the feature
-SKIN = ("body", "boom", "fair", "hside", "roof", "skirt", "win", "frame_in", "roofin", "cabin", "cfloor", "bulk", "krear", "kside", "jamb", "pjamb", "jround")
+OWN = dict(lid=(), grille=("ngrill", "slat"), light=("lring", "land", "_glass"), vent=("vent",), porthole=("pring", "pjamb", "_glass", "dring"), hatch=(), door=("door", "dhin", "dhandle", "dhole", "dedge", "dring", "_glass", "jamb", "tread", "cab", "cfl"), hood=("hoodw", "net"))          # parts that belong to the feature
+SKIN = ("body", "boom", "roof", "skirt", "win", "frame_in", "roofin", "cabin", "cfloor", "bulk", "krear", "kside", "jamb", "pjamb")
 
 
 def inside(q, poly):

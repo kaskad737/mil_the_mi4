@@ -19,8 +19,7 @@ def pick(*k): return {q: MATS[q] for q in k}
 
 def wtex(p, a, five):
     p.parent.mkdir(parents=True, exist_ok=True); h, w = a.shape[:2]; lv = int(np.log2(max(h, w))) + 1; mips = dds.halves(a)[:lv]
-    if five: p.write_bytes(dds.head(w, h, b"DXT5", lv, w * h) + b"".join(dds.dxt5_block(m) for m in mips))
-    else: p.write_bytes(dds.dxt1_mips(a[..., :3], lv))
+    p.write_bytes(dds.head(w, h, b"DXT5" if five else b"DXT1", lv, w * h if five else w * h // 2) + b"".join(L.dxt(m, five) for m in mips))
 
 
 def tris(m, mat=lambda chart: 0, only=None):
@@ -32,10 +31,12 @@ def tris(m, mat=lambda chart: 0, only=None):
 
 
 def collision(c, d):
+    """0 - bullets, 1 - vehicles, 2 - soldiers. The open doorway is open for bullets, as on the PR UH-60, UH-1N and Mi-8AMTSh, and shut for soldiers; the CAS versions close it with the door panel of their own racks."""
     cm = lambda n: 3 if n.startswith(("glass", "win", "_glass")) else 2 if n in ("boom", "fin", "fincap", "stabL", "stabR", "stabtip", "tgear", "stabflat") else 0
     def engine(P, F, Q): z = P[F].mean(1); Q = Q.copy(); Q[(z[:, 2] > 2.3) & (Q == 0)] = 1; return P, F, Q
-    c0 = Mesh(c); M.drum(c0, 1); M.boom(c0, 2); M.fin(c0, 2); M.hood(c0, 2); M.ears(c0, 1); M.gondola(c0, 2); M.gear(c0, 2, wheels=False)
-    c1 = Mesh(c); M.drum(c1, 3); M.boom(c1, 4); M.hood(c1, 4); c2 = Mesh(c); M.drum(c2, 2); M.boom(c2, 3); M.fin(c2, 3); M.hood(c2, 3); M.gondola(c2, 3)
+    c0 = Mesh(c); M.drum(c0, 1, door=True); M.boom(c0, 2); M.fin(c0, 2); M.hood(c0, 2); M.ears(c0, 1); M.gondola(c0, 2); M.gear(c0, 2, wheels=False)
+    c1 = Mesh(c); M.drum(c1, 3); M.boom(c1, 3); M.hood(c1, 3); c2 = Mesh(c); M.drum(c2, 2); M.boom(c2, 3); M.fin(c2, 3); M.hood(c2, M.PLAIN); M.gondola(c2, 3)
+    for x, n in ((c1, 150), (c2, 420)): L.stitch(x); L.thin(x, n)          # without the stitches corners slide along a foreign edge and slits open
     w0, w1, w2 = (x.moved(M.wreckfn) for x in (c0, c1, c2)); w0.g = [g for g in w0.g if g[3] not in ("oleo", "oleo2", "varm", "axle", "nleg", "nleg2")]
     mk = lambda k, t: L.make_col(k, *t); five = lambda n: 5
     geoms = [[[], [mk(0, engine(*tris(c0, cm))), mk(1, tris(c1)), mk(2, tris(c2, cm))], [mk(0, tris(w0, five)), mk(1, tris(w1, five)), mk(2, tris(w2, five))]]]

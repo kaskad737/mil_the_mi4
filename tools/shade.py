@@ -27,7 +27,7 @@ def edges(P):
 
 
 def seen(a):
-    P, d, S = a; d = norm(d); r = norm(np.cross(A(0, 1, 0), d)) if abs(d[1]) < .95 else A(1, 0, 0); u = np.cross(d, r); c = A(0, .3, -4.5); q = P - c; z = 17.5; i, *_ = raster(np.stack([S / 2 + q @ r * S / z, S / 2 - q @ u * S / z, q @ d], 2), S, S); return np.unique(i[i >= 0])
+    P, d, S = a; d = norm(d); r = norm(np.cross(A(0, 1, 0), d)) if abs(d[1]) < .9999 else A(1, 0, 0); u = np.cross(d, r); c = A(0, .3, -4.5); q = P - c; z = 17.5; i, *_ = raster(np.stack([S / 2 + q @ r * S / z, S / 2 - q @ u * S / z, q @ d], 2), S, S); return np.unique(i[i >= 0])
 
 
 def zebra(a):

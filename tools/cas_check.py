@@ -80,6 +80,9 @@ def clear():
                 w = q[np.hypot(q[:, 2] - z, q[:, 1] - y) < M.HOLE + .03]          # the rim is 3 cm wide
                 if len(w): h[s > 0] = min(h[s > 0], (w[:, 0] * s - np.array([float(M.hull_x(a, b)) for a, b in w[:, 1:]])).min())
         print(f"{k}: in front of the windows the frame stands off the hull, left/right, by", ["does not pass" if d == 9 else f"{d * 100:.0f} cm" for d in h]); bad.extend([(k, "frame runs into a window")] if min(h) < .05 else [])
+    # the transport leaves the doorway open, the CAS versions shut it: nothing that belongs to the sill or the cabin may come through the door panel
+    q = cloud([("", np.concatenate([x[1] for x in PV.soup(SC[0], 1, 0, OFF)]))], .012); q = q[(q[:, 0] < -.6) & (q[:, 2] > M.DOOR[1] + .02) & (q[:, 2] < M.DOOR[0] - .02) & (q[:, 1] > M.DOORY[0] + .004) & (q[:, 1] < M.DOORY[1] - .02)]
+    o = -q[:, 0] - np.array([float(M.hull_x(a, b)) for a, b in q[:, 1:]]); w = q[(o > .006) & (o < .05)]; print("through the shut door:", f"{len(w)} points near {w.mean(0).round(2).tolist()}" if len(w) else "nothing"); bad.extend([("something comes through the shut door", len(w))] if len(w) else [])
     # the missile sight must see past the machine
     s = np.concatenate([q[1] for q in PV.soup(SC[0], 1, 0, OFF) + rack(cas.MX, 0) + sum((stock(n_, 0, u) for n_, p in items(cas.MX) for u in p), [])]); o = np.array(cas.EYE); n = 0
     for yaw in range(-60, 61, 5):

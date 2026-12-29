@@ -73,6 +73,6 @@ if __name__ == "__main__":
     SC = scene(); measure(*SC[:3]); P.mkdir(exist_ok=True)
     with ProcessPoolExecutor(4) as ex: I = dict(ex.map(shot, J))
     def sheet(f, W, H, L):
-        im = Image.new("RGB", (W, H)); [im.paste(I[n], xy) for n, xy in L]; im.save(P / f)
+        im = Image.new("RGB", (W, H), (174, 186, 196)); [im.paste(I[n], xy) for n, xy in L]; im.save(P / f)
     I["main"].save(P / "1_general.png"); sheet("2_views.png", 1800, 1500, [("right", (0, 0)), ("fly", (900, 0)), ("side", (0, 560)), ("door", (0, 1040)), ("nose", (900, 1040))])
     sheet("3_seats.png", 1800, 2200, [("pilot", (0, 0)), ("copilot", (900, 0)), ("paxL", (0, 550)), ("paxR", (900, 550)), ("doorin", (0, 1100)), ("back", (900, 1100)), ("under", (0, 1650)), ("ear", (900, 1650))]); sheet("4_wreck_lods.png", 1800, 900, [("wreck", (0, 0)), ("lod1", (1050, 50)), ("lod2", (0, 500)), ("lod3", (600, 500)), ("lod4", (1200, 500))])

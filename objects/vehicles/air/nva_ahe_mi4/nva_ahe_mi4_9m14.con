@@ -24,7 +24,7 @@ ObjectTemplate.setPosition -0.47/0.505/1.58
 ObjectTemplate.addTemplate nva_ahe_mi4_9m14_aStick_CoPilot
 ObjectTemplate.setPosition 0.47/0.505/1.58
 ObjectTemplate.addTemplate nva_ahe_mi4_9m14_aRotationFan
-ObjectTemplate.setPosition 0.27/1.81/1.4
+ObjectTemplate.setPosition 0.27/1.79/1.59
 
 ObjectTemplate.create Spring nva_ahe_mi4_9m14_LMainWheel
 ObjectTemplate.collisionPart 1
