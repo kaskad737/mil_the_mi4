@@ -1,0 +1,77 @@
+ObjectTemplate.activeSafe GenericProjectile ru_at_9m17m_tv
+ObjectTemplate.setNetworkableInfo BasicInfo
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.createNotInGrid 1
+ObjectTemplate.cullRadiusScale 10
+rem ---BeginComp:DefaultCollisionComp ---
+ObjectTemplate.createComponent DefaultCollisionComp
+ObjectTemplate.collision.hasCollisionEffect 1
+rem ---EndComp ---
+rem ---BeginComp:DefaultDetonationComp ---
+ObjectTemplate.createComponent DefaultDetonationComp
+ObjectTemplate.detonation.explosionMaterial 70
+ObjectTemplate.detonation.explosionRadius 12
+ObjectTemplate.detonation.explosionForce 7
+ObjectTemplate.detonation.explosionDamage 1000
+ObjectTemplate.detonation.endEffectTemplate e_exp_large
+ObjectTemplate.detonation.useMMOnEndEffect 1
+rem ---EndComp ---
+rem ---BeginComp:DefaultProjSoundComp ---
+ObjectTemplate.createComponent DefaultProjSoundComp
+rem ---EndComp ---
+rem ---BeginComp:SeekClosestTargetComp ---
+ObjectTemplate.createComponent SeekClosestTargetComp
+ObjectTemplate.seek.targetType TTUnique
+ObjectTemplate.seek.trackingDelay 0.01
+ObjectTemplate.seek.maxAngleLock 360
+ObjectTemplate.seek.maxDistLock 9999
+ObjectTemplate.seek.reLockTime 0
+rem ---EndComp ---
+rem ---BeginComp:DefaultFollowComp ---
+ObjectTemplate.createComponent DefaultFollowComp
+ObjectTemplate.follow.maxYaw 1.5
+ObjectTemplate.follow.maxPitch 1.5
+ObjectTemplate.follow.changePitch 0.2
+ObjectTemplate.follow.changeYaw 0.2
+ObjectTemplate.follow.minDist 10
+rem ---EndComp ---
+rem ---BeginComp:DefaultPenetrateComp ---
+ObjectTemplate.createComponent DefaultPenetrateComp
+ObjectTemplate.penetrate.allowSolidPenetration 0
+ObjectTemplate.penetrate.allowLiquidPenetration 0
+rem ---EndComp ---
+ObjectTemplate.geometry ru_at_9m17m_dummy
+rem ObjectTemplate.drag 0.1
+ObjectTemplate.mass 500
+ObjectTemplate.gravityModifier 0
+ObjectTemplate.floaterMod 0
+ObjectTemplate.hasMobilePhysics 1
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType Point
+ObjectTemplate.collisionGroups 8
+rem -------------------------------------
+ObjectTemplate.addTemplate S_ru_at_9m17m_tv_Looping
+ObjectTemplate.addTemplate e_smallmissile_trail_black
+ObjectTemplate.setPosition 0/0/-0.58
+ObjectTemplate.addTemplate tow_missile_spin
+rem -------------------------------------
+ObjectTemplate.timeToLive CRD_NONE/18/0/0
+ObjectTemplate.material 180
+ObjectTemplate.hasOnTimeEffect 1
+ObjectTemplate.damage 1100
+ObjectTemplate.acceleration 100
+ObjectTemplate.maxSpeed 230
+ObjectTemplate.armingDelay 0.2
+
+ObjectTemplate.activeSafe Sound S_ru_at_9m17m_tv_Looping
+ObjectTemplate.lowSamples 2147483647
+ObjectTemplate.mediumSamples 2147483647
+ObjectTemplate.soundFilename "objects/weapons/armament/missiles/sounds/mono/rocket_engine_start_idle.ogg"
+ObjectTemplate.loopCount 1
+ObjectTemplate.is3dSound 1
+ObjectTemplate.stopType 0
+ObjectTemplate.volume 1
+ObjectTemplate.pitch 0.9
+ObjectTemplate.reverbLevel 1
+ObjectTemplate.minDistance 6
+ObjectTemplate.halfVolumeDistance 30

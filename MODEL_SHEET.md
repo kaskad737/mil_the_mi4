@@ -6,18 +6,18 @@ Numbers and pictures for whoever reviews the model. All of it is counted in the 
 
 |  |  |
 |---|---|
-| Triangles, hull outside, LOD0 to LOD4 | **16 129 / 10 223 / 4 387 / 1 887 / 289** |
-| Whole transport with rotors and gun, LOD0 | 21 160 |
-| Pilots' cockpit, a mesh of its own | 12 871 |
-| Polygons, hull LOD0 (quads and triangles) | 11 286 |
-| Vertices in the file, hull LOD0 | 15 341 |
+| Triangles, hull outside, LOD0 to LOD4 | **16 229 / 10 361 / 4 475 / 1 994 / 290** |
+| Whole transport with rotors and gun, LOD0 | 21 399 |
+| Pilots' cockpit, a mesh of its own | 12 939 |
+| Polygons, hull LOD0 (quads and triangles) | 11 449 |
+| Vertices in the file, hull LOD0 | 15 363 |
 | Textures of the hull | 2048×2048 colour (DXT1), 1024×1024 normals with gloss in alpha (DXT5) |
 | Texture memory, transport | 8.2 MB with mipmaps, everything included |
-| Texture density outside | 182 pixels per metre (median) |
-| UV of the hull | one sheet, 553 pieces, at least 5 px apart |
+| Texture density outside | 184 pixels per metre (median) |
+| UV of the hull | one sheet, 544 pieces, at least 6 px apart |
 | Draw calls, hull | 3 / 3 / 3 / 1 / 1, LOD0 to LOD4 |
-| Wreck | 8 235 / 3 015 / 1 266 / 298 |
-| Collision: bullets / vehicles / soldiers | 2 044 / 149 / 419 triangles |
+| Wreck | 8 312 / 3 100 / 1 370 / 298 |
+| Collision: bullets / vehicles / soldiers | 2 104 / 149 / 419 triangles |
 | Baked from a detailed mesh | 7 320 triangles: louvres, window rubber, grille ribs, bolt heads |
 | Skinned characters, animation files | none |
 
@@ -29,10 +29,10 @@ From the [Guidelines for Community Assets](https://realitymod.gitlab.io/public/R
 |---|---|
 | Wireframe, edged faces and plain views from the side, top and front | [wireframe](preview/sheet/3_wireframe.png), [edged faces](preview/sheet/2_edged.png), [plain](preview/sheet/1_plain.png) |
 | Triangle count beside every picture | written in the pictures |
-| UV of every object | [outside](preview/uv/mil_the_mi4_c_lines.png), [cockpit](preview/uv/mil_the_mi4_pit_c_lines.png), [cabin](preview/uv/mil_the_mi4_cockpit_c_lines.png), [racks](preview/uv/mil_ahe_mi4_racks_c_lines.png) |
+| UV of every object | [outside](preview/uv/mil_the_mi4_c_lines.png), [cockpit](preview/uv/mil_the_mi4_pit_c_lines.png), [cabin](preview/uv/mil_the_mi4_cockpit_c_lines.png), [racks](preview/uv/mil_ahe_mi4_racks_c_lines.png), [missile](preview/uv/ru_at_9m17m_c_lines.png) |
 | Few texture sheets, UV space used | the hull has one 2048 sheet |
 | At least 3 px between UV pieces | 4 px or more between parts, 3 px or more between the faces of one part |
-| Last LOD under 300 triangles, with one material | hull 289, wreck 298 |
+| Last LOD under 300 triangles, with one material | hull 290, wreck 298 |
 | Simple collision for vehicles and soldiers | 149 and 419 triangles |
 | The shape of the real machine | drawn from about 60 photos of preserved machines; [sizes below](#size) |
 | Layered source of the textures (`.psd`) | no `.psd`; paint, shade and relief are separate PNG layers in [`source`](source) |
@@ -50,6 +50,7 @@ Every picture carries its own triangle count. Plain faces show smoothing errors,
 | ![Checker](preview/sheet/7_checker.png) Checker: stretch and direction of the UV | ![Density](preview/sheet/8_density.png) Texture density |
 | ![Seams](preview/sheet/9_seams.png) Where the UV is cut | ![Moving parts](preview/sheet/10_parts.png) Moving parts |
 | ![Bake](preview/sheet/11_bake.png) Detailed mesh and what is baked from it | ![Textures](preview/sheet/12_textures.png) Texture sheets |
+| ![Missile](preview/sheet/13_missile.png) The missile, all its LODs | |
 
 More: [wireframes in large size](preview/wireframe), [UV layouts](preview/uv), [all versions](preview/types), [cockpit](preview/5_cockpit.png), [details](preview/6_details.png).
 
@@ -57,18 +58,19 @@ More: [wireframes in large size](preview/wireframe), [UV layouts](preview/uv), [
 
 | Part | LOD0 | LOD1 | LOD2 | LOD3 | LOD4 |
 |---|---:|---:|---:|---:|---:|
-| Hull, outside | 16 129 | 10 223 | 4 387 | 1 887 | 289 |
+| Hull, outside | 16 229 | 10 361 | 4 475 | 1 994 | 290 |
 | Main rotor, standing | 3 052 | 696 | 217 | 42 |  |
 | Main rotor, spinning | 2 748 | 488 | 105 | 26 |  |
 | Tail rotor, standing | 570 | 152 | 44 |  |  |
 | Tail rotor, spinning | 474 | 104 | 36 |  |  |
-| Gondola gun | 1 409 | 613 | 355 |  |  |
-| Racks and shut door, S-5 | 2 688 | 1 032 | 306 | 90 |  |
-| Racks and shut door, 9M14 and mixed, with the sight | 3 644 | 1 084 | 306 | 90 |  |
+| Gondola gun | 1 548 | 575 | 222 |  |  |
+| Racks and shut door, S-5 | 3 664 | 1 220 | 338 | 90 |  |
+| Racks and shut door, 9M17 and mixed, with the sight | 4 620 | 1 272 | 338 | 90 |  |
 | Racks and shut door, April Fools | 4 384 | 2 112 | 378 | 140 |  |
-| Pilots' cockpit | 12 871 |  |  |  |  |
-| Cabin, from the passenger seats | 3 411 |  |  |  |  |
-| Wreck | 8 235 | 3 015 | 1 266 | 298 |  |
+| Missile 9M17M | 517 | 106 | 40 | 20 |  |
+| Pilots' cockpit | 12 939 |  |  |  |  |
+| Cabin, from the passenger seats | 3 451 |  |  |  |  |
+| Wreck | 8 312 | 3 100 | 1 370 | 298 |  |
 
 Metres from which each LOD is shown:
 
@@ -79,34 +81,36 @@ Metres from which each LOD is shown:
 | Tail rotor | 0 | 15 | 40 |  |  |
 | Gondola gun | 0 | 20 | 45 |  |  |
 | CAS racks | 0 | 35 | 130 | 250 |  |
+| Missile 9M17M | 0 | 25 | 60 | 130 |  |
 | Wreck | 0 | 50 | 100 | 200 |  |
 
 Whole aircraft, with rotors, gun, racks and weapons. The Vietnamese versions have the same counts.
 
 | Version | Armament | LOD0 | LOD1 |
 |---|---|---:|---:|
-| `mil_the_mi4` | transport | 21 160 | 11 684 |
-| `mil_ahe_mi4_s5` | 4 rocket pods | 25 536 | 13 820 |
-| `mil_ahe_mi4_9m14` | 4 missiles | 25 268 | 13 232 |
-| `mil_ahe_mi4_mixed` | 2 pods, 2 missiles | 25 880 | 13 552 |
-| `mil_ahe_mi4_aprilfools` | 40 pods | 42 424 | 24 836 |
+| `mil_the_mi4` | transport | 21 399 | 11 784 |
+| `mil_ahe_mi4_s5` | 4 rocket pods | 26 751 | 14 108 |
+| `mil_ahe_mi4_9m17` | 4 missiles | 28 087 | 13 480 |
+| `mil_ahe_mi4_mixed` | 2 pods, 2 missiles | 27 897 | 13 820 |
+| `mil_ahe_mi4_aprilfools` | 40 pods | 42 663 | 24 936 |
 
 Closest LOD of each part, as other programs count it:
 
 | Part | Triangles | Polygons | Vertices | Draw calls |
 |---|---:|---:|---:|---:|
-| Hull, outside | 16 129 | 11 286 | 15 341 | 3 |
+| Hull, outside | 16 229 | 11 449 | 15 363 | 3 |
 | Main rotor, standing | 3 052 | 1 990 | 3 564 | 1 |
 | Main rotor, spinning | 2 748 | 1 758 | 3 194 | 2 |
 | Tail rotor, standing | 570 | 399 | 568 | 1 |
 | Tail rotor, spinning | 474 | 306 | 468 | 2 |
-| Gondola gun | 1 409 | 1 050 | 2 758 | 2 |
-| Racks and shut door, S-5 | 2 688 | 1 840 | 4 525 | 2 |
-| Racks and shut door, 9M14 and mixed, with the sight | 3 644 | 2 503 | 5 895 | 2 |
+| Gondola gun | 1 548 | 979 | 2 818 | 2 |
+| Racks and shut door, S-5 | 3 664 | 2 580 | 5 713 | 2 |
+| Racks and shut door, 9M17 and mixed, with the sight | 4 620 | 3 243 | 7 083 | 2 |
 | Racks and shut door, April Fools | 4 384 | 2 756 | 7 717 | 2 |
-| Pilots' cockpit | 12 871 | 8 887 | 13 061 | 4 |
-| Cabin, from the passenger seats | 3 411 | 2 428 | 3 098 | 3 |
-| Wreck | 8 235 | 7 970 | 7 490 | 2 |
+| Missile 9M17M | 517 | 320 | 578 | 1 |
+| Pilots' cockpit | 12 939 | 8 971 | 13 121 | 4 |
+| Cabin, from the passenger seats | 3 451 | 2 487 | 3 135 | 3 |
+| Wreck | 8 312 | 8 044 | 7 528 | 2 |
 
 A polygon is a quad or a single triangle: two triangles in one plane with a common longest side count as one quad. Vertices are those in the file, where UV cuts and hard edges double them.
 
@@ -124,19 +128,22 @@ A polygon is a quad or a single triangle: two triangles in one plane with a comm
 | `mil_the_mi4_rotor_c.dds` | discs of the spinning rotors: opacity in alpha | 512×256 | DXT5 | 10 | 170 |
 | `nva_ahe_mi4_racks_c.dds` | Vietnamese paint of the racks, same UV | 512×512 | DXT1 | 10 | 170 |
 | `nva_the_mi4_c.dds` | Vietnamese paint of the hull, same UV | 2048×2048 | DXT1 | 12 | 2730 |
+| `ru_at_9m17m_b.dds` | missile: normals, gloss in alpha | 512×256 | DXT5 | 10 | 170 |
+| `ru_at_9m17m_c.dds` | missile: colour | 512×256 | DXT1 | 10 | 85 |
 
-The transport uses 8.2 MB, the CAS versions add 0.5 MB, the Vietnamese paint 2.8 MB. The gun uses the stock `berezin` textures of PR. All sheets are powers of two with full mipmaps. There is no thermal texture: no hull of a PR helicopter has one either.
+The transport uses 8.2 MB, the CAS versions add 0.8 MB, the Vietnamese paint 2.8 MB. The gun uses the stock `berezin` textures of PR. All sheets are powers of two with full mipmaps. There is no thermal texture: no hull of a PR helicopter has one either.
 
 ## UV
 
 | Sheet | Pieces | Filled | Used twice | Mirrored | Stretched over 1.5× | px per metre: lowest 5 % | median | highest 5 % |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Outside | 553 | 71 % | 16 % | 15 % | 1.9 % | 108 | 182 | 231 |
+| Outside | 544 | 70 % | 16 % | 14 % | 1.9 % | 110 | 184 | 234 |
 | Pilots' cockpit | 539 | 82 % | 18 % | 43 % | 3.5 % | 168 | 269 | 510 |
-| Cabin | 82 | 53 % | 1 % | 44 % | 0.3 % | 86 | 129 | 130 |
-| CAS racks | 605 | 53 % | 46 % | 39 % | 3.3 % | 71 | 120 | 206 |
+| Cabin | 82 | 52 % | 1 % | 44 % | 0.3 % | 85 | 127 | 129 |
+| CAS racks | 725 | 53 % | 59 % | 48 % | 4.0 % | 64 | 170 | 213 |
+| Missile | 36 | 69 % | 41 % | 30 % | 2.9 % | 359 | 366 | 393 |
 
-- One UV channel. Pieces of different parts are at least 5 px apart outside, 6 in the pilots' cockpit, 4 in the cabin and 6 on the racks; faces of one part at least 3 px. PR asks for 3 ([Texture Bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html)). `tools/uvmap.py` measures it in the finished files.
+- One UV channel. Pieces of different parts are at least 6 px apart outside, 6 in the pilots' cockpit, 4 in the cabin, 6 on the racks and 6 on the missile; faces of one part at least 3 px. PR asks for 3 ([Texture Bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html)). `tools/uvmap.py` measures it in the finished files.
 - "Filled" counts the closest LOD only. The rest of the outside sheet belongs to the rotors, distant LODs and the wreck.
 - "Used twice" are small parts that come in pairs (wheels, struts, bolts). The two sides of the hull have UV of their own, so numbers and wear can differ.
 - All LODs and the wreck share one layout.
@@ -146,7 +153,7 @@ The transport uses 8.2 MB, the CAS versions add 0.5 MB, the Vietnamese paint 2.8
 | ![Outside](preview/uv/mil_the_mi4_c_lines.png) Outside | ![Racks](preview/uv/mil_ahe_mi4_racks_c_lines.png) CAS racks and door |
 | ![Cockpit](preview/uv/mil_the_mi4_pit_c_lines.png) Pilots' cockpit | ![Cabin](preview/uv/mil_the_mi4_cockpit_c_lines.png) Cabin |
 
-The same over the textures: [outside](preview/uv/mil_the_mi4_c_uv.png), [cockpit](preview/uv/mil_the_mi4_pit_c_uv.png), [cabin](preview/uv/mil_the_mi4_cockpit_c_uv.png), [racks](preview/uv/mil_ahe_mi4_racks_c_uv.png).
+The same over the textures: [outside](preview/uv/mil_the_mi4_c_uv.png), [cockpit](preview/uv/mil_the_mi4_pit_c_uv.png), [cabin](preview/uv/mil_the_mi4_cockpit_c_uv.png), [racks](preview/uv/mil_ahe_mi4_racks_c_uv.png), [missile](preview/uv/ru_at_9m17m_c_uv.png). The layout of the missile: [lines](preview/uv/ru_at_9m17m_c_lines.png).
 
 ## Materials
 
@@ -164,12 +171,12 @@ All use `BundledMesh.fx`.
 
 | Mesh | Bullets (col0) | Vehicles (col1) | Soldiers (col2) |
 |---|---:|---:|---:|
-| Hull | 2 044 | 149 | 419 |
+| Hull | 2 104 | 149 | 419 |
 | Each wheel | 80 | 1 | 0 |
 | Main rotor | 152 | 0 | 152 |
-| Racks, S-5, 9M14 and mixed | 306 | 24 | 24 |
+| Racks, S-5, 9M17 and mixed | 338 | 24 | 24 |
 | Racks, April Fools | 378 | 24 | 24 |
-| Wreck | 1 900 | 149 | 419 |
+| Wreck | 1 960 | 149 | 419 |
 
 Materials: 0 `col_heli_normal`, 1 `col_heli_engine`, 2 `col_heli_flaps`, 3 `col_heli_glass`, 4 `col_heli_rubber`, 5 `col_wreck`. The doorway of the transport is open for bullets and shut for soldiers. PR helicopters have a median of 4 143 / 92 / 180. Each wheel touches the ground with one small triangle (col1), like the wheels and skids of PR helicopters (Chinook: 224 / 1).
 

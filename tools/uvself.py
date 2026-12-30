@@ -6,22 +6,14 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from bf2map import staticmesh as S
-import cas, uvmatch as UM
+import cas, falanga as F, uvmatch as UM
 from bake import OFF
+from meshlib import pieces
 
 LEAST = 30.          # pixels a piece may cover twice in LOD0; four times as many in every next LOD: it is seen from so far that one pixel of the screen covers them
 KNOWN = {"frame_in": "all inner walls of the canopy lie on one small place of plain paint", "p_rail": "rails of both sides share one place of plain paint and meet in the middle", "p_sill": "the same"}
 FAR = 3          # from this LOD on the texture may overlap: it is seen from 300 m, where dozens of texels fall into one pixel of the screen
-HULL = "vehicles/air/mil_the_mi4/meshes/mil_the_mi4.bundledmesh"; ROTOR = "vehicles/air/mil_the_mi4/mil_the_mi4_{0}rotor/meshes/mil_the_mi4_{0}rotor.bundledmesh"; RACK = "vehicles/air/mil_ahe_mi4/{0}_racks/meshes/{0}_racks.bundledmesh"; FOOLS = f"vehicles/air/mil_ahe_mi4/{cas.AF}/{cas.AF}_racks/meshes/{cas.AF}_racks.bundledmesh"
-
-
-def pieces(v):
-    """Number of the connected piece of every triangle."""
-    l = np.arange(v.max() + 1)
-    while True:
-        m = l[v].min(1); q = l.copy(); np.minimum.at(q, v.reshape(-1), np.repeat(m, 3))
-        if (q == l).all(): return l[v[:, 0]]
-        l = q
+HULL = "vehicles/air/mil_the_mi4/meshes/mil_the_mi4.bundledmesh"; ROTOR = "vehicles/air/mil_the_mi4/mil_the_mi4_{0}rotor/meshes/mil_the_mi4_{0}rotor.bundledmesh"; RACK = "vehicles/air/mil_ahe_mi4/{0}_racks/meshes/{0}_racks.bundledmesh"; FOOLS = f"vehicles/air/mil_ahe_mi4/{cas.AF}/{cas.AF}_racks/meshes/{cas.AF}_racks.bundledmesh"; MISSILE = f"{F.HOME}/meshes/{F.GEO}.bundledmesh"
 
 
 def common(p, q):
@@ -45,7 +37,7 @@ def run(j):
     for a in m.geoms[g][l].materials:
         s = UM.SHEET.get(a.maps[0].decode().split("/")[-1])
         if not s: continue
-        i = (I[a.istart:a.istart + a.inum].astype(int) + a.vstart).reshape(-1, 3); T, U, pt, own = P[i], V[i][..., at[5]:at[5] + 2].astype(float) % 1, part[i[:, 0]], who[i[:, 0]]; W = 1024 if s == "int" else 2048
+        i = (I[a.istart:a.istart + a.inum].astype(int) + a.vstart).reshape(-1, 3); T, U, pt, own = P[i], V[i][..., at[5]:at[5] + 2].astype(float) % 1, part[i[:, 0]], who[i[:, 0]]; W = {"int": 1024, "falanga": 512}.get(s, 2048)
         for c in np.unique(own):
             q = np.nonzero(own == c)[0]; k = np.concatenate([np.round(T[q].reshape(-1, 3) * 5000), np.repeat(pt[q], 3)[:, None]], 1).astype(np.int64); w = pieces(np.unique(k, axis=0, return_inverse=True)[1].reshape(-1, 3))          # joined by their place alone
             for t in (q[w == e] for e in np.unique(w)):
@@ -57,7 +49,7 @@ def run(j):
 
 
 if __name__ == "__main__":
-    J = [(HULL, 1, l) for l in range(5)] + [(HULL, 2, l) for l in range(4)] + [(HULL, 0, 0), (HULL, 0, 1)] + [(ROTOR.format(r), 0, l) for r in ("main", "tail") for l in range(3)] + [(f, 0, l) for f in (RACK.format(cas.MX), FOOLS) for l in range(3)]
+    J = [(HULL, 1, l) for l in range(5)] + [(HULL, 2, l) for l in range(4)] + [(HULL, 0, 0), (HULL, 0, 1)] + [(ROTOR.format(r), 0, l) for r in ("main", "tail") for l in range(3)] + [(f, 0, l) for f in (RACK.format(cas.MX), FOOLS, MISSILE) for l in range(3)]
     with ProcessPoolExecutor(8) as ex: R = list(ex.map(run, J))
     bad = 0
     for (f, g, l), n, o in R:

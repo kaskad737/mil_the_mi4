@@ -6,8 +6,8 @@ import conf
 
 ROOT = Path(__file__).parents[1]; SRC = "/mnt/d/Games/Project Reality/mods/pr/content/menu_server.zip"
 COLOR = "1 0 0 1"          # the same value as in the HUDs of the Mi-8, Mi-17, Mi-24 and Havoc
-CAS, AT = 59710, 60502     # mil_ahe_mi4: rockets (pilot) and 9M14 (co-pilot), see cas.py
-D = "hud/hudsetup/vehicles/"; NEWC, NEWA = D + "air/hudelementssovietcas.con", D + "air/hudelementsmi4malyutka.con"; NEW = D + "air/hudelementssoviettrans.con"
+CAS, AT = 59710, 60502     # mil_ahe_mi4: rockets (pilot) and 9M17 (co-pilot), see cas.py
+D = "hud/hudsetup/vehicles/"; NEWC, NEWA = D + "air/hudelementssovietcas.con", D + "air/hudelementsmi4falanga.con"; NEW = D + "air/hudelementssoviettrans.con"
 
 
 def main():
@@ -19,9 +19,9 @@ def main():
     s = rd(D + "air/hudelementsmi8cas.con"); cross = s[s.index("rem ------ Crosshair"):s.index("rem ------ Hover")].replace("Mi8Cas", "SovietCas").rstrip()          # the same crosshair as on the Mi-8 CAS
     def text(n, x, w, al, kind, val): return f"hudBuilder.createTextNode\t\tSovietCasHud SovietCas{n} {x} 526 {w} 10\nhudBuilder.setTextNodeStyle\t\tFonts/vehicleHudFont_6.dif {al}\nhudBuilder.setTextNodeString{kind}\t{val}\nhudBuilder.setNodeColor\t\t \t{COLOR}\n"
     cas = t.replace("SovietTrans", "SovietCas").replace(f"GuiIndex {conf.HUD}", f"GuiIndex {CAS}") + f"\n{cross}\n\nrem ------ Rockets ------\n" + text("AmmoName", 345, 40, 0, "", '"S-5"') + "\n" + text("AmmoCount", 378, 40, 1, "Variable", "PrimaryAmmoString")
-    at = rd(D + "air/hudelementssa341.con").replace("SA341", "Mi4AT").replace("60501", str(AT)).replace('"HOT-2"', '"9M14M"').replace(r"Attack\Mi4AT", r"Attack\SA341"); assert '"9M14M"' in at and at.count(str(AT)) >= 4
+    at = rd(D + "air/hudelementssa341.con").replace("SA341", "Mi4AT").replace("60501", str(AT)).replace('"HOT-2"', '"9M17M"').replace(r"Attack\Mi4AT", r"Attack\SA341"); assert '"9M17M"' in at and at.count(str(AT)) >= 4
     out = {NEW: t, NEWC: cas, NEWA: at}
-    for f, a, b in ((D + "hudsetupvehicles.con", "run air/HudElementsGenericTrans.con\n", "run air/HudElementsSovietTrans.con\nrun air/HudElementsSovietCas.con\nrun air/HudElementsMi4Malyutka.con\n"),
+    for f, a, b in ((D + "hudsetupvehicles.con", "run air/HudElementsGenericTrans.con\n", "run air/HudElementsSovietTrans.con\nrun air/HudElementsSovietCas.con\nrun air/HudElementsMi4Falanga.con\n"),
                     (D + "hudelementsammobackground.con", "hudBuilder.setNodeLogicShowVariable \tOR GuiIndex 62602\n", None), ("hud/hudsetup/spawninterface/minimapguiindex.tweak", "hudBuilder.setNodeLogicShowVariable \tOR GuiIndex 62603\n", None)):
         s = rd(f); assert s.count(a) == 1, f; out[f] = s.replace(a, a + (b or "".join(re.sub(r"\d+", str(q), a) for q in (conf.HUD, CAS))))
     a = "hudBuilder.setNodeLogicShowVariable \tOR GuiIndex 60501\n"

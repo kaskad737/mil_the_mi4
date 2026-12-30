@@ -93,6 +93,15 @@ def weld(P, part=None, extra=None):
     k = [np.round(P.reshape(-1, 3) * 5000)] + ([] if part is None else [np.repeat(part, 3)[:, None]]) + ([] if extra is None else [np.round(extra.reshape(-1, 2) * 20000)]); return np.unique(np.concatenate(k, 1).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1, 3)
 
 
+def pieces(v):
+    """Number of the connected piece of every triangle."""
+    l = np.arange(v.max() + 1)
+    while True:
+        m = l[v].min(1); q = l.copy(); np.minimum.at(q, v.reshape(-1), np.repeat(m, 3))
+        if (q == l).all(): return l[v[:, 0]]
+        l = q
+
+
 def pairs(v):
     """Edges of a welded mesh: number of triangles at every half-edge, and the pairs of triangles that share an edge alone: triangle, corner, triangle, corner, both run the same way."""
     a, b = v, np.roll(v, -1, 1); s = (np.minimum(a, b).astype(np.int64) * (v.max() + 1) + np.maximum(a, b)).reshape(-1); _, i, c = np.unique(s, return_inverse=True, return_counts=True); o = np.argsort(i, kind="stable"); st = np.concatenate([[0], np.cumsum(c)[:-1]])[c == 2]; p, q = o[st], o[st + 1]
@@ -465,3 +474,18 @@ def make_col(kind, P, F, M):
     adj = np.array([next((q for q in ed[tuple(sorted((int(f[e]), int(f[(e + 1) % 3]))))] if q != i), -1)
                     for i, f in enumerate(w[inv]) for e in range(3)], "<i4")
     return C.Col(kind, faces, v, ids, np.stack([v.min(0), v.max(0)]), bsp(v, faces), adj)
+
+
+def wtex(p, a, five):
+    """Writes a texture with all its smaller copies: DXT5 when five is on, otherwise DXT1. a: height x width x 4, 0..255."""
+    p.parent.mkdir(parents=True, exist_ok=True); h, w = a.shape[:2]; lv = int(np.log2(max(h, w))) + 1; mips = dds.halves(a)[:lv]
+    p.write_bytes(dds.head(w, h, b"DXT5" if five else b"DXT1", lv, w * h if five else w * h // 2) + b"".join(dxt(m, five) for m in mips))
+
+
+def tris(m, mat=lambda chart: 0, only=None):
+    """Points, faces and materials of a mesh, for make_col."""
+    P, F, Q, n = [], [], [], 0
+    for g in m.g:
+        if only and not only(g[3]): continue
+        P.append(g[0]); F.append(g[2] + n); Q += [mat(g[3])] * len(g[2]); n += len(g[0])
+    return np.concatenate(P), np.concatenate(F)[:, ::-1], np.array(Q)       # PR collision meshes use reversed winding

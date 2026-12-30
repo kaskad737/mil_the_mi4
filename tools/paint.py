@@ -172,10 +172,10 @@ def rim(a, a0, a1, b, b0, b1, w=.008):
 
 MAINLEG = ("oleo", "oleo_cap", "varm", "varm_cap", "axle", "axle_cap", "axlek", "brktl", "brktp", "brktq", "brkth", "collar", "collar2", "collarb", "foot", "hosef2"); NOSELEG = ("nleg", "nleg2", "nbr", "fork", "naxle", "naxlek", "ncol", "nfoot", "nfoot2", "nleg_cap", "nbr_cap", "fork_cap", "naxle_cap", "pitot", "pitot_cap"); GEAR = MAINLEG + NOSELEG + ("foot",)          # legs in the colour of the belly, as on the Polish museum machine
 
-GOND = ("gond", "gtub", "gbot", "grim", "gpost", "gpost2", "gsill", "gsill2", "gsillm", "gsill2m", "gsillt", "gpipe", "gpipe_cap", "gant", "glamp")
+GOND = ("gond", "gtub", "gbot", "grim", "grimt", "gplate", "gpane", "gpanc", "grail", "grailc", "gpend", "gpipe", "gpipe_cap", "gknob", "gant", "gfar", "gport")
 FINJ, STABJ = (1.42, 1.90, 2.30), (.46, .78)          # joints of the fin by height, of the stabilizer by distance from the axis
 SHADE = dict(arm=(136, 131, 116), horn=(136, 131, 116), swarm=(136, 131, 116), rod2=(142, 139, 126), eye=(142, 139, 126), swash=(134, 131, 120), hub=(138, 134, 122), grip=(150, 149, 142), comb=(128, 133, 136), pin=(108, 104, 98), dcap=(158, 160, 157), dcap2=(142, 139, 126))          # hub: warm forgings, pale covers, blue-grey steel combs (photos 42, 43, 56, 62)
-HATCH = ((-1, 1.36, 1.60, -.63, -.46), (-1, -.98, -.66, -.36, -.08), (-1, 1.035, 1.175, .25, .43), (1, 1.05, 1.45, -.30, .02), (1, -.98, -.62, -.36, -.05), (1, -2.58, -2.36, .12, .40), (-1, -2.58, -2.36, .10, .36))      # hatches: side, z, z, y, y. Nothing may stand in front of them, check.py measures it
+HATCH = ((-1, 1.36, 1.60, -.63, -.46), (-1, -.98, -.66, -.36, -.08), (-1, 1.035, 1.175, .25, .43), (1, 1.18, 1.58, -.30, .02), (1, -.98, -.66, -.36, -.05), (1, -2.58, -2.36, .12, .40), (-1, -2.58, -2.36, .10, .36))      # hatches: side, z, z, y, y. Nothing may stand in front of them, check.py measures it
 
 
 def letters(txt, u, v, h):
@@ -192,6 +192,24 @@ def vietnam(P, N, hull, boom):
     side = hull * (np.abs(x) > .12)
     on(box2(z, -3.10, -2.38, y, .985, 1.43, .003) * side, VRED); a, v = (z + 2.74), (y - 1.205); an = np.arctan2(a, v) / (2 * np.pi / 5); an = np.abs(an - np.round(an)) * 2 * np.pi / 5; rr = np.hypot(a, v); R, q = .155, .155 * .382; n_ = A(q * np.sin(np.pi / 5), q * np.cos(np.pi / 5) - R); s_ = rr * np.sin(an) * -n_[1] + (rr * np.cos(an) - R) * n_[0]; on((1 - sm(-.003, .003, s_ / np.hypot(*n_))) * (rr < .2) * side, VYEL)          # flag with a five-pointed star
     on(letters("151D", u + 5.02 * np.sign(x), y - 1.10, .22) * boom * (np.abs(x) > .05), VWHITE * .85); return c
+
+
+def ridge(z):
+    """Distance from the axis to the edge where the cheeks under the nose meet the round hull."""
+    q = np.linspace(M.GS, M.CHIN, 60); return np.interp(z, q, [M.under(v)[1] for v in q])
+
+
+def gondola(P, nm, RP):
+    """Rivets and joints of the gondola and of the belly around it (photos 36, 188, 228 and the close one of a Mi-4AV) -> rows for rivets.place() and the strength of the joints."""
+    x, y, z = P.T; ax = np.abs(x); K = np.array(M.KEEL)[::-1]; Z = np.linspace(K[0, 0], K[-1, 0], 48); top = np.interp(z, Z, [M.hull_y(np.interp(q, K[:, 0], K[:, 2]), q) for q in Z]); T1 = M.hull_y(M.GW, M.GS)
+    side, tub, plate, front, corner, belly = (nm == n for n in ("gond", "gtub", "gplate", "gpane", "gpanc", "body")); belly = belly & (y < -.45); wall = side | tub & (ax > M.EMB + .008); deep = y - np.where(tub, M.GB, np.interp(z, K[:, 0], K[:, 1]))
+    L = float(np.hypot(M.GW - M.GX, M.GF - M.GS)); d, n = A(M.GX - M.GW, M.GF - M.GS) / L, A(M.GF - M.GS, M.GW - M.GX) / L; u = (ax - M.GW) * d[0] + (z - M.GS) * d[1]; v = (ax - M.GX) * n[0] + (z - M.GF) * n[1]          # along a corner pane from its rear edge, and outwards from it
+    rows = [(z - q, side, RP) for q in (1.93, 1.30, 1.27, 1.112, .64, .23)] + [(y - top + .030, side & (z < 2.27), RP), (deep - .092, wall, RP)]
+    rows += [(ax - M.EMB - .020, tub & (y < M.SILL - .036), RP), (u - .022, tub & (y < M.SILL - .036), RP), (y - M.SILL + .001, np.isin(nm, ["grail", "grailc"]), .05), (ax - M.GX + .012, front & (y > M.SILL + .015) & (y < M.GT - .035), .075), (y - M.GT + .013, front & (ax < M.GX - .03), .06), (u - .010, corner & (y > M.SILL + .015), .06), (y - (T1 + (M.GT - T1) * u / L) + .018, corner & (u > .02) & (u < L - .02), .05)]          # tub, rail under the glass, posts, upper frames
+    lr = np.maximum(np.maximum(ax - M.EMB, y - M.OPEN[1]), M.OPEN[0] - y); rows += [(lr + .020, plate, RP), (ax - .128, plate & (lr < -.03), RP)]
+    rows += [(z - M.GF - .026, belly & (ax < M.GX + .01), RP), (v - .028, belly & (ax >= M.GX) & (ax < M.GW + .02) & (z > M.GS - .01), RP), (ax - M.GW - .028, belly & (z < M.GS - .02) & (z > .74), RP), (ax - ridge(z) + .035, belly & (z > 2.46) & (z < 3.18), RP), (z - 2.98, belly & (ax < ridge(z) - .05), RP)]          # flange around the glass, edge of the cheeks, joint of the flat sheet
+    patch = np.where(side & (x > 0), rounded([(.80, -1.10), (.80, -.93), (1.02, -.93), (1.02, -1.10)], z, y, .05), 9.); rows.append((patch + .018, side & (x > 0), RP))          # riveted patch on the right side only
+    return rows, line(z, 1.14, .007) * side + line(deep, .066, .006) * wall + line(ax, .106, .005) * plate + line(patch, 0, .006) + line(z, 3.01, .007) * belly * (ax < ridge(z) - .01)
 
 
 def leftside(P, N):
@@ -313,6 +331,7 @@ def exterior(charts, meshes, base, W, H):
     lowy = np.interp(z, (-4.262, -4.14, -3.9, -3.6, -3.3, -3.0, -2.45, -2.1, 2.4, 3.1, 3.5, 3.9), (.873, .79, .56, .22, -.12, -.42, -.78, -.82, -.80, -.70, -.76, -1.2)); wz = np.interp(z, (-3.6, -2.6, -2.2), (1, .6, .22))
     bz = np.array(M.BOOM)[::-1]; lowy = np.where(z < M.JOIN, np.interp(z, bz[:, 0], bz[:, 1] - .47 * bz[:, 3]), lowy); wz = np.where(z < -3.6, np.interp(z, (-7., -4.2, -3.6), (.35, .60, 1)), wz)          # along the boom it stays at the same share of its height
     kt = sm(-.045, .045, lowy - y + wob * .42 * wz) * (mat == "skin") * (nm != "fin")
+    chin = np.where((nm == "body") & (z > M.GS) & (z < M.CHIN) & (y < -.45), ridge(z) + .02 - ax, -9.); kt = np.maximum(kt, sm(-.03, .03, np.minimum(chin, 3.16 - z) + wob * .16))          # the raised flat underside of the nose with its cheeks belongs to the belly
     kt = np.where(np.isin(nm, ["stabL"]), sm(.1, -.1, N[:, 1]), kt); kt = np.where(np.isin(nm, GOND), 1, kt); kt = np.where(np.array([n in MAINLEG + NOSELEG for n in names])[k], 1, kt)[:, None]
     c = c * (1 - kt) + AQUA * kt * (1 + (big[:, None] - .5) * .16)
     if SCHEME == "nva":
@@ -376,7 +395,7 @@ def exterior(charts, meshes, base, W, H):
     rows += [(dd - .060, side & L, RP)]
     for s, a0, a1, b0, b1 in HATCH[:]: rows.append((np.maximum(np.maximum(a0 - z, z - a1), np.maximum(b0 - y, y - b1)) - .024, side & (L if s < 0 else Rr), RP))
     rows += [(y - q - .028, nm == "fin", RP) for q in FINJ] + [(ax - q - .026, nm == "stabL", RP) for q in STABJ]
-    rows += [(z - q, nm == "gond", RP) for q in (.10, .62, 1.07, 1.60, 1.98)] + [(ax - M.EMB - .034, (nm == "gtub") & (y < M.SILL - .02) & (y > M.OPEN[0] - .03), RP), (y - M.SILL, np.isin(nm, ["gsill2", "gsill2m"]) & (N[:, 2] > .4), RP), (y + .852, np.isin(nm, ["gsill", "gsillm"]) & (N[:, 2] > .4), RP), (ax - M.GX + .010, (nm == "gpost") & (N[:, 2] > .95), RP)] + [(z - 1.72, nm == "earL", RP)]
+    rg, sg_ = gondola(P, nm, RP); rows += rg + [(z - 1.72, nm == "earL", RP)]; seams += sg_
     cut = np.clip(slot + vents + gr + port + dr, 0, 1) > .05; bad = np.zeros((H, W), bool); bad[m] = cut
     for _ in range(2): bad = bad | np.roll(bad, 1, 0) | np.roll(bad, -1, 0) | np.roll(bad, 1, 1) | np.roll(bad, -1, 1)
     bad |= edge_
@@ -392,7 +411,8 @@ def exterior(charts, meshes, base, W, H):
     vw = np.zeros(len(P))      # vent openings: painted on distant LODs
     for s, sd in ((L, -1), (Rr, 1)): q_ = np.array(M.VENT[sd]); vw += box2(z, q_[:, 0].min(), q_[:, 0].max(), y, q_[:, 1].min(), q_[:, 1].max(), .012) * (side & s)
     vents = np.clip(vents + vw, 0, 1)
-    for q, v, g in ((grip, A(24, 24, 22), 14), (slot, A(16, 16, 15), 10), (gr, A(30, 30, 27) , 12), (vents, A(26, 26, 23), 10), (port, A(30, 36, 38), 190), (dr, A(24, 25, 23), 8)):
+    fport = nm == "gport"; c *= (1 - .30 * fport)[:, None]; notch = fport * (1 - sm(M.SLOT[0][0] - .006, M.SLOT[0][0] + .006, ax)) * sm(M.SLOT[1][1] - .008, M.SLOT[1][1] + .008, y)          # recessed plate with the notch for the gun
+    for q, v, g in ((notch, A(18, 18, 17), 10), (grip, A(24, 24, 22), 14), (slot, A(16, 16, 15), 10), (gr, A(30, 30, 27) , 12), (vents, A(26, 26, 23), 10), (port, A(30, 36, 38), 190), (dr, A(24, 25, 23), 8)):
         q = np.clip(q, 0, 1)[:, None]; c = c * (1 - q) + v * q; gl = gl * (1 - q[:, 0]) + g * q[:, 0]
     w1, w2 = (x * 1.25 + z) / .042, (x * 1.25 - z) / .042; net = gr * np.maximum(line(w1 - np.round(w1), 0, .15), line(w2 - np.round(w2), 0, .15))
     eng = sm(.45, .75, n2.fbm(P * [1, .3, 1], 5, 2)) * gr; c = c * (1 - .45 * eng[:, None]) + A(74, 66, 54) * .45 * eng[:, None]          # the engine is faintly visible in the depth
@@ -420,6 +440,8 @@ def exterior(charts, meshes, base, W, H):
             o = A(a, b, M.nose_z(a, b)); n_ = norm(A(M.nose_z(a - .02, b) - M.nose_z(a + .02, b), M.nose_z(a, b - .02) - M.nose_z(a, b + .02), .04)); w = np.stack([ax, y, z], 1) - o; d = np.linalg.norm(w - (w @ n_)[:, None] * n_, axis=1) / r
             v = A(38, 38, 35) * np.ones((len(P), 1)); v = v + (A(142, 144, 139) - v) * (1 - sm(.70, .78, d))[:, None]; v = v * (1 - .45 * line(d, .74, .06)[:, None]); v = v + (A(236, 234, 220) - v) * (1 - sm(.16, .32, d))[:, None]
         col[q] = v[q]; gl[q] = 190
+    q = nm == "glampl"; g_ = [g[0] for m_, _ in meshes for g in m_.g if g[3] == "glampl"]
+    if len(g_): o = (g_[0].min(0) + g_[0].max(0)) / 2; d = np.linalg.norm(P - o, axis=1) / .092; v = A(40, 40, 37) * np.ones((len(P), 1)); v = v + (A(150, 152, 146) - v) * (1 - sm(.80, .88, d))[:, None]; v = v * (1 - .40 * line(d, .84, .05)[:, None]) * (1 + .10 * np.cos(np.arctan2(P[:, 0] - o[0], P[:, 1] - o[1]) * 10) * (d < .8))[:, None]; v = v + (A(238, 236, 222) - v) * (1 - sm(.14, .30, d))[:, None]; col[q] = v[q]; gl[q] = 190          # lamp of the gondola: rim, ribbed reflector, bulb
     q = mat == "wheel"; rr = np.zeros(len(P)); st_ = None
     # wheels: radius comes from the profile curve (share along the UV)
     S3 = np.full((H, W), 0.)

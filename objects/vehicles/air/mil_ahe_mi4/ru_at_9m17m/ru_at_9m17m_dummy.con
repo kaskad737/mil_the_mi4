@@ -1,0 +1,7 @@
+GeometryTemplate.create BundledMesh ru_at_9m17m_dummy
+
+ObjectTemplate.create SimpleObject ru_at_9m17m_dummy
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.geometry ru_at_9m17m_dummy
+
+include ru_at_9m17m_dummy.tweak

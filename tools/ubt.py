@@ -1,33 +1,108 @@
-"""The gondola gun: the stock Berezin UBT with its ring sight moved from the left side to the top (asked by the user, version 22). The stock mesh cannot do that, so this is the only weapon model of our own; textures and sounds stay stock."""
+"""The gondola gun: the 12.7 mm Afanasev A-12.7 of the real Mi-4, our own mesh from version 31 on (side photo of the gun, close photo of the front of a Mi-4AV; 1423 mm long, 153 x 155 mm thick). Before it was the stock Berezin UBT, whose boxes
+under the barrel did not leave room for a shallow gondola. Textures and sounds stay stock: every face takes a piece of the Berezin texture. Built in metres from the pivot: the barrel runs along +z through the zero point."""
 import zipfile
 import numpy as np
 from bf2map import staticmesh as S
 import conf, meshlib as L
 
-SRC = "weapons/stationary/berezin_ubt/meshes/berezin_ubt.bundledmesh"; OLD = np.array([-.0765, .1614]); DZ = .13      # centre of the reticle on the stock model; the sight also goes forward, clear of the cocking handle
-MOVE = np.array([conf.RING[0] - OLD[0], conf.RING[1] - OLD[1], DZ]); COVER = .124          # top of the receiver
+SRC = "weapons/stationary/berezin_ubt/meshes/berezin_ubt.bundledmesh"          # only its materials are taken from here
+OFF = np.array([conf.BORE[0], -conf.BORE[1], conf.SET]); PX = 1024.
+# pieces of the stock texture, pixels: left, top, right, bottom. The grain runs down
+STEEL, STEEL2, WORN, GREY, DARK, PALE, PLATE, KNURL, WOOD, BELT = (88, 634, 152, 804), (16, 668, 76, 822), (16, 853, 76, 999), (848, 132, 903, 388), (178, 592, 232, 738), (968, 802, 1018, 1018), (884, 706, 958, 850), (111, 392, 137, 522), (176, 390, 231, 446), (567, 474, 710, 904)
+MUZZLE, DOME = (805, 115, 30), (615, 50, 41)          # round ones: centre and radius
 
 
-def pieces(P, F):
-    """Connected pieces of a triangle list, by position."""
-    _, v = np.unique(P.round(4), axis=0, return_inverse=True); v = v.reshape(-1); p = np.arange(v.max() + 1)
-    def f(x):
-        while p[x] != x: p[x] = p[p[x]]; x = p[x]
-        return x
-    for a, b, c in v[F]: r = f(a); p[f(b)] = r; p[f(c)] = r
-    return np.array([f(a) for a in v[F[:, 0]]])
+def shaper(bits):
+    """Collector of faces: {gun, glass} -> lists of vertices and triangles, and the function that adds a face."""
+    q = np.array([bits], np.float32).view(np.uint32) & ~np.uint32(0x10000); plain, mirrored = q.view(np.float32)[0], (q | np.uint32(0x10000)).view(np.float32)[0]          # mirrored UV needs its flag, as on the stock mesh
+    out = dict(gun=([], []), glass=([], []))
+    def face(P, uv, want, d="gun", N=None):
+        """Convex polygon turned to `want`; N - normals per point for smooth edges."""
+        P, uv = np.array(P, float), np.array(uv, float); f = np.cross(P[1:-1] - P[0], P[2:] - P[0]).sum(0)
+        if f @ want < 0: P, uv, N = P[::-1], uv[::-1], None if N is None else np.array(N)[::-1]
+        f = f / np.linalg.norm(f) * np.sign(f @ want); V, F = out[d]; b = sum(map(len, V)); A = np.linalg.lstsq(np.c_[uv, np.ones(len(uv))], P, rcond=None)[0][0]; r = np.zeros((len(P), 12), np.float32); r[:, :3] = P; r[:, 3:6] = f if N is None else N; r[:, 7:9] = uv; r[:, 9:12] = A / (np.linalg.norm(A) + 1e-9); d1, d2 = (uv[1:-1] - uv[0]).T, (uv[2:] - uv[0]).T; r[:, 6] = mirrored if (d1[0] * d2[1] - d1[1] * d2[0]).sum() < 0 else plain; V.append(r); F.append([[b, b + i, b + i + 1] for i in range(1, len(P) - 1)])
+    return out, face
 
 
-def block(lo, hi, uv, bits):
-    """Dark box between two corners."""
-    lo, hi = np.array(lo), np.array(hi); V, F = [], []
-    for ax in range(3):
+def pipe(face, prof, n, reg, c=(0, 0), ends=(None, None), v=(0, 1), path=None):
+    """Round part. prof - (z, radius) from the front to the rear, about the line x, y = c. Its texture is folded: half of the round, then the same back. ends - round pieces of the texture that close the ends. path - points of a bent pipe instead of a straight one."""
+    a = (np.arange(n) + .5) * 2 * np.pi / n; u0, v0, u1, v1 = reg; v0, v1 = v0 + (v1 - v0) * v[0], v0 + (v1 - v0) * v[1]; R = []
+    if path is None: C = [np.array([*c, z]) for z, _ in prof]; E = [(np.array([1., 0, 0]), np.array([0, 1., 0]), np.array([0, 0, 1.]))] * len(prof); rad = [q for _, q in prof]
+    else:
+        C = [np.array(p, float) for p in path]; rad = [prof] * len(C); E = []
+        for i in range(len(C)): d = C[max(i - 1, 0)] - C[min(i + 1, len(C) - 1)]; d /= np.linalg.norm(d); x = np.cross([.2, 1, .1], d); x /= np.linalg.norm(x); E.append((x, np.cross(d, x), d))
+    for p, q, (x, y, _) in zip(C, rad, E): R.append(p + q * (np.cos(a)[:, None] * x + np.sin(a)[:, None] * y))
+    l = np.concatenate([[0], np.cumsum([np.hypot(np.linalg.norm(p - q), s - w) for p, q, s, w in zip(C, C[1:], rad, rad[1:])])]); fold = lambda j: u0 + (u1 - u0) * abs(((j / n * 2) + 1) % 2 - 1)
+    for i in range(len(R) - 1):
+        g = np.linalg.norm(C[i] - C[i + 1]); k = (rad[i + 1] - rad[i]) / max(g, 1e-6)
+        for j in range(n):
+            m = (j + 1) % n; e = [np.cos(a[q]) * E[i][0] + np.sin(a[q]) * E[i][1] + min(max(k, -3), 3) * E[i][2] for q in (j, m)]; e = [q / np.linalg.norm(q) for q in e]; w = [(fold(q), v0 + (v1 - v0) * l[b] / l[-1]) for q, b in ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))]
+            face([R[i][j], R[i + 1][j], R[i + 1][m], R[i][m]], np.array(w) / PX, e[0] + e[1], N=[e[0], e[0], e[1], e[1]])
+    for i, s, t_ in ((0, 1, ends[0]), (-1, -1, ends[1])):
+        if t_ and rad[i] > 0: face(R[i], np.stack([t_[0] + t_[2] * np.cos(a), t_[1] - t_[2] * np.sin(a)], 1) / PX, s * E[i][2])
+
+
+def slab(face, secs, regs, caps=(GREY, GREY), k=1000.):
+    """Body between sections: [(z, [(x, y) ...])] from the front to the rear, all with the same number of corners. regs - a piece of the texture for every side (one for all, if single); k - pixels per metre, less where the piece is too small."""
+    regs = regs if isinstance(regs, list) else [regs]; n = len(secs[0][1]); P = [np.array([(x, y, z) for x, y in q]) for z, q in secs]; mid = np.concatenate(P).mean(0)
+    def lay(Q, reg, a, b):
+        q = np.stack([(Q - Q[0]) @ a, (Q - Q[0]) @ b], 1); q -= q.min(0); s = np.array([reg[2] - reg[0], reg[3] - reg[1]], float); return (np.array(reg[:2]) + q * min(k, *(s / np.maximum(q.max(0), 1e-6)))) / PX
+    for A, B in zip(P, P[1:]):
+        for j in range(n):
+            m = (j + 1) % n; Q = np.array([A[j], B[j], B[m], A[m]]); a = A[m] - A[j]; f = np.cross(B[j] - A[j], A[m] - A[j])
+            if np.linalg.norm(a) < 1e-5 or np.linalg.norm(f) < 1e-9: continue
+            f *= np.sign(f @ (Q.mean(0) - mid)) or 1; b = np.cross(f, a); face(Q, lay(Q, regs[j % len(regs)], a / np.linalg.norm(a), b / np.linalg.norm(b)), f)
+    for Q, s, c in ((P[0], 1, caps[0]), (P[-1], -1, caps[1])):
+        if c: face(Q, lay(Q, c, np.array([1., 0, 0]), np.array([0, -1., 0])), np.array([0, 0, float(s)]))
+
+
+def cut(x, y0, y1, c, d=None):
+    """Rectangle with cut corners as a section: half width, bottom, top, size of the cut on top and at the bottom."""
+    d = c if d is None else d; return [(x, y0 + d), (x, y1 - c), (x - c, y1), (-x + c, y1), (-x, y1 - c), (-x, y0 + d), (-x + d, y0), (x - d, y0)]
+
+
+def gun(l, face):
+    """The gun from the muzzle to the grips. l - level: 0 whole, 1 without small parts, 2 only the big ones."""
+    n = (14, 8, 5)[l]; rect = lambda x, y0, y1: [(x, y0), (x, y1), (-x, y1), (-x, y0)]; sec = (lambda x, y0, y1, c, d=None: cut(x, y0, y1, c, d)) if l < 2 else (lambda x, y0, y1, c, d=None: rect(x, y0, y1))
+    pipe(face, [(.900, .0175), (.864, .0175), (.860, .0134), (.352, .0170)] if l < 2 else [(.900, .0165), (.300, .0170)], n, STEEL, ends=(MUZZLE, None))
+    pipe(face, [(.302, .0182), (.124, .0182)] if l < 2 else [(.300, .0182), (-.060, .0190)], n, STEEL2, v=(0, .5))
+    if l < 2: pipe(face, [(.063, .0205), (-.056, .0205)], n, STEEL2, v=(.5, .9)); pipe(face, [(.063, .0115), (-.056, .0115)], (8, 5)[l], WORN, c=(0, -.034), v=(0, .4))
+    # gas block and the gas cylinder under the barrel
+    ring = {0: [(.0225, -.004), (.0205, .012), (.010, .0235), (-.010, .0235), (-.0205, .012), (-.0225, -.004), (-.0195, -.034), (-.013, -.0505), (.013, -.0505), (.0195, -.034)], 1: [(.0225, 0), (.012, .023), (-.012, .023), (-.0225, 0), (-.015, -.050), (.015, -.050)], 2: rect(.021, -.050, .022)}[l]
+    slab(face, [(.352, ring), (.300, ring)], DARK)
+    if l == 0: pipe(face, [(.368, .0125), (.352, .0148)], 10, STEEL2, c=(0, -.034), ends=(DOME, None), v=(0, .1))
+    pipe(face, {0: [(.300, .0150), (.252, .0150), (.245, .0195), (.186, .0195), (.179, .0150), (.124, .0150)], 1: [(.300, .0165), (.124, .0165)], 2: [(.300, .0165), (-.060, .0165)]}[l], (10, 6, 4)[l], WORN, c=(0, -.034))
+    if l < 2: slab(face, [(.125, sec(.034, -.052, .028, .009)), (.062, sec(.034, -.052, .028, .009))], GREY)          # front trunnion, just before the plate of the port
+    if l == 0:
+        for s in (-1, 1):          # its pins
+            a = np.arange(8) * np.pi / 4 + .39; p = lambda x, w: [np.array([s * x, -.008 + w * np.sin(q), .094 + w * np.cos(q)]) for q in a]; A_, B_ = p(.0335, .0120), p(.0400, .0105); face(B_, np.stack([DOME[0] + 30 * np.cos(a), DOME[1] + 30 * np.sin(a)], 1) / PX, np.array([float(s), 0, 0]))
+            for j in range(8): m = (j + 1) % 8; face([A_[j], B_[j], B_[m], A_[m]], np.array([(852, 140), (860, 140), (860, 150), (852, 150)]) / PX, A_[j] + A_[m] - 2 * np.array([s * .0335, -.008, .094]))
+    # receiver: a narrow front that passes behind the plate, the main body, the feed cover on top
+    side = [GREY, DARK, GREY, DARK, GREY, DARK, PLATE, DARK] if l < 2 else [DARK]
+    if l < 2: slab(face, [(-.055, sec(.029, -.050, .021, .008)), (-.088, sec(.040, -.056, .031, .009)), (-.160, sec(.040, -.056, .031, .009))], side, caps=(DARK, None))          # its front is narrower: at 55 degrees down and 30 to the side it swings past the notch and the bar under the glass
+    slab(face, [(-.160 if l < 2 else -.060, sec(.046, -.064, .046, .011)), (-.500, sec(.046, -.064, .046, .011))], [PLATE, DARK, GREY, DARK, PLATE, DARK, DARK, DARK] if l < 2 else [DARK], k=700.)
+    slab(face, [(-.160, sec(.060, .026, .064, .012, .006)), (-.186, sec(.074, .018, .080, .016, .008)), (-.355, sec(.074, .018, .080, .016, .008))] if l < 2 else [(-.160, rect(.072, .018, .078)), (-.355, rect(.072, .018, .078))], [GREY, DARK, PLATE, DARK, GREY, DARK, DARK, DARK] if l < 2 else [GREY])
+    # belt: from a box that hangs on the cradle up into the left side of the cover
+    X = [(-.072, .058), (-.094, .055), (-.108, .038), (-.112, .012), (-.112, -.010)] if l == 0 else [(-.072, .056), (-.104, .044), (-.112, -.010)] if l == 1 else []; z0, z1 = -.196, -.326
+    w = np.concatenate([[0], np.cumsum([np.hypot(p[0] - q[0], p[1] - q[1]) for p, q in zip(X, X[1:])])]) if X else []
+    for i in range(len(X) - 1):
+        (xa, ya), (xb, yb) = X[i:i + 2]; o = np.array([yb - ya, xa - xb, 0.]); o /= np.linalg.norm(o); o *= np.sign(o @ [-1, .4, 0]); va, vb = (BELT[1] + 40 + w[i + q] * 1100 for q in (0, 1)); t_ = o * .012
+        A_ = [np.array([xa, ya, z0]), np.array([xb, yb, z0]), np.array([xb, yb, z1]), np.array([xa, ya, z1])]; uv = np.array([(BELT[0], va), (BELT[0], vb), (BELT[2], vb), (BELT[2], va)]) / PX; face(A_, uv, o); face([p - t_ for p in A_], uv, -o)
+        for z, s in ((z0, 1), (z1, -1)): a, b = np.array([xa, ya, z]), np.array([xb, yb, z]); face([a, b, b - t_, a - t_], np.array([(BELT[0] + 4, va), (BELT[0] + 4, vb), (BELT[0] + 14, vb), (BELT[0] + 14, va)]) / PX, np.array([0, 0, float(s)]))
+    if l < 2: slab(face, [(-.186, [(-.056, -.088), (-.056, -.008), (-.120, -.008), (-.120, -.088)]), (-.336, [(-.056, -.088), (-.056, -.008), (-.120, -.008), (-.120, -.088)])], [DARK, GREY, PLATE, DARK], caps=(PLATE, PLATE))
+    # right side: the charging cylinder with its clamp; behind: the buffer
+    if l < 2:
+        pipe(face, [(-.124, .0110), (-.132, .0165), (-.425, .0165), (-.436, .0110)], (9, 5)[l], STEEL2, c=(.0625, -.016), ends=(DOME, DOME))
+        if l == 0: pipe(face, [(-.224, .0165), (-.225, .0205), (-.262, .0205), (-.263, .0165)], 9, PALE, c=(.0625, -.016), v=(0, .3)); pipe(face, .0065, 5, KNURL, path=[(.0625, -.018, -.436), (.070, -.030, -.470), (.064, -.050, -.505), (.040, -.056, -.545), (.014, -.046, -.572), (.004, -.030, -.590)])
+    pipe(face, [(-.498, .0310), (-.584, .0310), (-.596, .0240)] if l == 0 else [(-.498, .0300), (-.592, .0290)], (12, 7, 5)[l], STEEL2, c=(0, -.008), ends=(None, DOME))
+    # cradle under the receiver, its cheeks with the bolts, and the two grips
+    if l < 2: slab(face, [(-.068, rect(.030, -.090, -.062)), (-.300, rect(.030, -.090, -.062))], [GREY, DARK, GREY, PLATE])
+    if l == 0:
         for s in (-1, 1):
-            n = np.zeros(3); n[ax] = s; u, w = np.eye(3)[(ax + 1) % 3], np.eye(3)[(ax + 2) % 3]; b = len(V)
-            for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                r = np.zeros(12, np.float32); r[:3] = (lo + hi) / 2 + (n + i * u + j * w) * (hi - lo) / 2; r[3:6] = n; r[6] = bits; r[7:9] = uv; r[9:12] = u; V.append(r)
-            F += [[b, b + 1, b + 2], [b, b + 2, b + 3]] if s > 0 else [[b, b + 2, b + 1], [b, b + 3, b + 2]]
-    return np.array(V, np.float32), np.array(F)
+            q = [(s * .047, -.086), (s * .047, .012), (s * .054, .012), (s * .054, -.086)]; slab(face, [(-.108, q), (-.166, q)], GREY, caps=(DARK, DARK))
+            a = np.arange(8) * np.pi / 4; p = lambda x, w: [np.array([s * x, -.030 + w * np.sin(q), -.137 + w * np.cos(q)]) for q in a]; A_, B_ = p(.0535, .0150), p(.0590, .0130); face(B_, np.stack([DOME[0] + 30 * np.cos(a), DOME[1] + 30 * np.sin(a)], 1) / PX, np.array([float(s), 0, 0]))
+            for j in range(8): m = (j + 1) % 8; face([A_[j], B_[j], B_[m], A_[m]], np.array([(970, 810), (976, 810), (976, 820), (970, 820)]) / PX, A_[j] + A_[m] - 2 * np.array([s * .0535, -.030, -.137]))
+            pipe(face, .0065, 5, WORN, path=[(s * .044, -.020, -.470), (s * .078, -.020, -.496), (s * .086, -.020, -.505)], v=(0, .3)); pipe(face, .0125, 7, WOOD, path=[(s * .086, .052, -.505), (s * .086, 0, -.508), (s * .086, -.050, -.502)], ends=(DOME, DOME))
 
 
 # The sight itself is our own as well (version 29). On the stock model the pane is a lopsided polygon, its front and back outlines do not match (dark splinters and gaps along the edge),
@@ -43,21 +118,13 @@ def pane(n):
 
 
 def sight(l, bits):
-    """Housing with the lens, two ears and the pane: {gun, glass} -> (vertices, triangles)."""
-    q = np.array([bits], np.float32).view(np.uint32) & ~np.uint32(0x10000); plain, mirrored = q.view(np.float32)[0], (q | np.uint32(0x10000)).view(np.float32)[0]          # mirrored UV needs its flag, as on the stock mesh
-    out = dict(gun=([], []), glass=([], [])); C = np.array([conf.RING[0], conf.RING[1], conf.RINGZ]); n = (24, 12, 6)[l]
-    at = lambda x, s, d: C + np.array([1., 0, 0]) * x + UP * s + FWD * d
-
-    def face(P, uv, want, d="gun", N=None):
-        """Convex polygon turned to `want`; N - normals per point for smooth edges."""
-        P, uv = np.array(P, float), np.array(uv, float); f = np.cross(P[1:-1] - P[0], P[2:] - P[0]).sum(0)
-        if f @ want < 0: P, uv, N = P[::-1], uv[::-1], None if N is None else np.array(N)[::-1]
-        f = f / np.linalg.norm(f) * np.sign(f @ want); V, F = out[d]; b = sum(map(len, V)); A = np.linalg.lstsq(np.c_[uv, np.ones(len(uv))], P, rcond=None)[0][0]; r = np.zeros((len(P), 12), np.float32); r[:, :3] = P; r[:, 3:6] = f if N is None else N; r[:, 7:9] = uv; r[:, 9:12] = A / (np.linalg.norm(A) + 1e-9); d1, d2 = (uv[1:-1] - uv[0]).T, (uv[2:] - uv[0]).T; r[:, 6] = mirrored if (d1[0] * d2[1] - d1[1] * d2[0]).sum() < 0 else plain; V.append(r); F.append([[b, b + i, b + i + 1] for i in range(1, len(P) - 1)])
-
+    """Pedestal, housing with the lens, two ears and the pane: {gun, glass} -> (vertices, triangles). In the axes of the gun, like the stock sight."""
+    out, face = shaper(bits); C = np.array([conf.RING[0], conf.RING[1], conf.RINGZ]); n = (24, 12, 6)[l]; at = lambda x, s, d: C + np.array([1., 0, 0]) * x + UP * s + FWD * d
     X0, X1, Y0, Y1, Z0, Z1 = C[0] - .0252, C[0] + .0252, .1956, .2169, -.1241, -.0700; ex, ey, ez = np.eye(3)
     for x, u0, u1, w in ((X1, .504, .469, ex), (X0, .356, .391, -ex)): face([(x, Y0, Z1), (x, Y1, Z1), (x, Y1, Z0), (x, Y0, Z0)], [(u0, .104), (u1, .104), (u1, .187), (u0, .187)], w)
     for z, a, b, w in ((Z1, .026, .104, ez), (Z0, .266, .187, -ez)): face([(X1, Y0, z), (X1, Y1, z), (X0, Y1, z), (X0, Y0, z)], [(.356, a), (.391, a), (.391, b), (.356, b)], w)
     for y, w in ((Y1, ey), (Y0, -ey)): face([(X1, y, Z1), (X1, y, Z0), (X0, y, Z0), (X0, y, Z1)], [(.469, .104), (.469, .187), (.391, .187), (.391, .104)], w)
+    q_ = [(C[0] + .015, .172), (C[0] + .015, Y0 + .001), (C[0] - .015, Y0 + .001), (C[0] - .015, .172)]; slab(face, [(-.078, q_), (-.116, q_)], GREY, caps=(GREY, GREY))          # pedestal on the feed cover
     # lens: ring and a low dome
     k = (20, 10, 6)[l]; a = np.arange(k) * 2 * np.pi / k; cs = np.stack([np.cos(a), np.sin(a)], 1); ring = lambda r, y: np.stack([C[0] + r * cs[:, 0], np.full(k, y), -.1040 + r * cs[:, 1]], 1); T = lambda c, r: (np.array(c) + r * cs) / 1024; o, i, e = ring(.0185, Y1 - .001), ring(.0185, .2200), ring(.0125, .2205)
     for j in range(k):
@@ -98,21 +165,14 @@ def sight(l, bits):
 
 
 def lod(m, l):
-    V0 = m.vertices.reshape(-1, m.stride // 4); I = np.asarray(m.indices); out = {}; mats = {}
+    """One level of the gun: {gun, glass} -> vertices and indices, and the materials of the stock mesh."""
+    V0 = m.vertices.reshape(-1, m.stride // 4); I = np.asarray(m.indices); mats = {}; bits = None
     for a in m.geoms[1][l].materials:
         d = "glass" if a.alphamode else "gun"; mats[d] = (a.alphamode, a.technique, [a.maps[0], a.maps[-1]] if a.alphamode else a.maps)          # no normal map on the pane: it made the glass look bumpy
-        F = (I[a.istart:a.istart + a.inum].astype(int) + a.vstart).reshape(-1, 3); q, F = np.unique(F, return_inverse=True); V = V0[q].copy(); F = F.reshape(-1, 3); c = pieces(V[:, :3], F); keep = np.ones(len(F), bool); dark = None
-        for k in set(c):
-            t = c == k; i = np.unique(F[t]); lo, hi = V[i, :3].min(0), V[i, :3].max(0)
-            if hi[0] < -.05 and lo[1] > .10 and hi[2] < -.198 and lo[2] > -.262:
-                dark = V[i[V[i, 1].argmin()], 7:9] if dark is None or t.sum() > 9 else dark; keep[t] = False          # the stock sight: replaced by sight()
-            elif hi[0] < -.024 and lo[1] > .07 and lo[2] > -.21 and hi[2] < -.08 and hi[0] - lo[0] > .005: keep[t] = False          # bracket of the sight on the side
-        F = F[keep]
-        if d == "gun":
-            assert dark is not None, ("sight not found", l); bits = V[0, 6]; y = .107 + MOVE[1]; z = -.2285 + DZ; X = conf.RING[0]
-            for lo, hi in ([((X - .011, COVER - .004, z - .020), (X + .011, y + .006, z + .012)), ((X - .019, COVER - .004, z - .034), (X + .019, COVER + .008, z + .026))] if l == 0 else [((X - .011, COVER - .004, z - .020), (X + .011, y + .006, z + .012))]): v, f = block(lo, hi, dark, bits); F = np.concatenate([F, f + len(V)]); V = np.concatenate([V, v])
-        if d == "gun": own = sight(l, V[0, 6])
-        v, f = own[d]; F = np.concatenate([F, f + len(V)]); V = np.concatenate([V, v]).astype(np.float32); q, F = np.unique(F, return_inverse=True); out[d] = (V[q].astype("<f4"), F.reshape(-1).astype(int))
+        if d == "gun": bits = V0[I[a.istart] + a.vstart, 6]
+    own, face = shaper(bits); gun(l, face); g = np.concatenate(own["gun"][0]); g[:, :3] -= OFF; s = sight(l, bits); out = {}
+    for d, parts in (("gun", [(g, np.concatenate(own["gun"][1])), s["gun"]]), ("glass", [s["glass"]])):
+        V = np.concatenate([v for v, _ in parts]).astype("<f4"); F = np.concatenate([f + sum(len(v) for v, _ in parts[:i]) for i, (_, f) in enumerate(parts)]); q, k, F2 = np.unique(V.round(6), axis=0, return_index=True, return_inverse=True); out[d] = (V[k], F2.reshape(-1)[F.reshape(-1)].astype(int))
     return out, mats
 
 

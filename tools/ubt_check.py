@@ -54,13 +54,17 @@ def fire(a):
     return k, y, p, min(hit(T, o + n * a_ + m * b_, f) for a_, b_ in ((0, 0), (.03, 0), (-.03, 0), (0, .03), (0, -.03)))
 
 
-def inside():
-    """Gun points that come out through the gondola walls behind the front pane."""
-    G = np.concatenate([q[1] for q in GUN[0]]).reshape(-1, 3); worst = (0, 0, 0)
-    for y in range(Y0, Y1 + 1, 5):
-        for p in [*range(P0, P1, 5), P1]:
-            Q = (G + OFF) @ R(y, p).T + U; Q = Q[(G[:, 2] < .02) & (Q[:, 1] < -.80)]; w = np.interp(Q[:, 2], (M.GS, M.GF), (M.GW, M.GX)); o = np.maximum(np.maximum(M.GB - Q[:, 1], abs(Q[:, 0]) - w), Q[:, 2] - M.GF); worst = max(worst, (round(float(o.max()), 3), y, p)) if len(o) else worst
-    return worst
+def pierce(A, B):
+    """Edges of the triangles A that go through the triangles B -> how deep, metres, and the place."""
+    E = np.concatenate([A[:, [0, 1]], A[:, [1, 2]], A[:, [2, 0]]]); l, h = E.min(1), E.max(1); u, v = B.min(1), B.max(1); i, j = np.nonzero((l[:, None] <= v).all(2) & (h[:, None] >= u).all(2)); T, a = B[j], E[i, 0]; d = E[i, 1] - a
+    n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); k = np.linalg.norm(n, axis=1); n /= np.maximum(k, 1e-12)[:, None]; s0, s1 = np.einsum("ij,ij->i", a - T[:, 0], n), np.einsum("ij,ij->i", E[i, 1] - T[:, 0], n); ok = (s0 * s1 < 0) & (k > 1e-10); T, a, d, n, s0, s1 = (q[ok] for q in (T, a, d, n, s0, s1))
+    p = a + d * (s0 / (s0 - s1))[:, None]; c = np.stack([np.einsum("ij,ij->i", np.cross(T[:, (q + 1) % 3] - T[:, q], p - T[:, q]), n) for q in range(3)], 1); q = (c > 0).all(1); return np.minimum(abs(s0), abs(s1))[q], p[q]
+
+
+def clash(a):
+    """Does the gun turned this way cut into the machine: walls, plate and glass of the gondola, its lining, seat and boxes, legs? Every edge of one against every triangle of the other, both ways."""
+    y, p = a; m = np.concatenate([q[1] for q in PV.soup(CC.SC[0], 1, 0, CC.OFF)]); G = np.concatenate([q[1] for q in gun(y, p)]); lo, hi = G.min((0, 1)) - .01, G.max((0, 1)) + .01; m = m[(m.min(1) < hi).all(1) & (m.max(1) > lo).all(1)]
+    o = [pierce(G, m), pierce(m, G)]; d, at = np.concatenate([q[0] for q in o]), np.concatenate([q[1] for q in o]); k = d > .0005; return y, p, round(float(d[k].max()), 4) if k.any() else 0., at[k][d[k].argmax()].round(3).tolist() if k.any() else None, int(k.sum())
 
 
 def reticle():
@@ -88,7 +92,7 @@ def glass(l):
 
 def below(a):
     """How many degrees under the aiming point the gunner still sees past his own machine."""
-    y, p = a; T = np.concatenate([q[1] for q in PV.soup(CC.SC[0], 1, 0, CC.OFF) if q[0] != "glass"]); T = T[(T[..., 1].min(1) < -.6) & (T[..., 2].max(1) > 1)]; r = R(y, p); o = U + r @ EYE; n = -.5; F = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
+    y, p = a; T = np.concatenate([q[1] for q in PV.soup(CC.SC[0], 1, 0, CC.OFF) if q[0] != "glass"]); T = T[(T[..., 1].min(1) < -.55) & (T[..., 2].max(1) > 1)]; r = R(y, p); o = U + r @ EYE; n = -.5; F = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])
     for g in np.arange(0, 8.1, .5):
         f = r @ [0, -np.sin(np.radians(g)), np.cos(np.radians(g))]
         if hit(T[F @ f < 0], o, f) < 5: break          # the game does not draw faces seen from behind
@@ -116,17 +120,18 @@ def shot(a):
 
 
 g = dict(fov=63)
-J = [("1_side", None, 0, 0, (-3.2, -.9, 4.6), (-.1, -.95, 1.7), 800, 480, {}), ("2_low", None, 20, 20, (1.6, -1.6, 4.6), (0, -.95, 1.9), 800, 480, {}), ("3_front", None, -20, 15, (-1.1, -1.0, 4.2), (0, -.95, 1.9), 800, 480, {}), ("4_all", None, 0, 10, (-7.5, .6, 8.5), (0, .2, -.6), 800, 480, dict(fov=40)),
-     ("5_eye0", None, 0, 0, None, None, 800, 480, g), ("6_eyedown", None, 0, P1, None, None, 800, 480, g), ("7_eyeright", None, Y1, 5, None, None, 800, 480, g), ("8_eye9m14", cas.MX, 0, -4, None, None, 800, 480, g)]
+J = [("1_side", None, 0, 0, (-3.2, -.9, 4.6), (-.1, -.90, 1.9), 800, 480, {}), ("2_low", None, 20, 30, (1.6, -1.5, 4.6), (0, -.90, 2.1), 800, 480, dict(fov=42)), ("3_front", None, -20, 15, (-1.1, -1.0, 4.2), (0, -.90, 2.1), 800, 480, dict(fov=42)), ("4_all", None, 0, 10, (-7.5, .6, 8.5), (0, .2, -.6), 800, 480, dict(fov=40)),
+     ("5_eye0", None, 0, 0, None, None, 800, 480, g), ("6_eyedown", None, 0, P1, None, None, 800, 480, g), ("7_eyeright", None, Y1, 5, None, None, 800, 480, g), ("8_eye_cas", cas.MX, 0, -4, None, None, 800, 480, g)]
 
 if __name__ == "__main__":
-    setup(); bad = []; w = inside(); print("gun sticks out of the gondola walls, m:", w); bad += ["walls"] if w[0] > .02 else []; D = cas.ROOT / "mil_the_mi4/preview/ubt"; D.mkdir(parents=True, exist_ok=True)
+    setup(); bad = []; D = cas.ROOT / "mil_the_mi4/preview/ubt"; D.mkdir(parents=True, exist_ok=True)
     Q = [(k, y, p) for k in (None, cas.MX) for y in range(Y0, Y1 + 1, 5) for p in [P0, *range(0, P1, 5), P1]] + [(cas.AF, y, p) for y in (Y0, 0, Y1) for p in (P0, 0, 12, P1)]
     e = reticle(); print("reticle centre off the screen centre, degrees right/up:", e); bad += ["sight is off"] if abs(e).max() > .1 else []
     p = [(l, *glass(l)) for l in range(3) if glass(l)]; print("sight pane, faults:", p or "none"); bad += ["sight pane"] if p else []
     D_ = (10, 50, 100, 150, 200, 300)
     for k, q in SETS.items(): h = [round(100 * float(miss(q, x))) for x in D_]; print("bullet above/below the crosshair, cm at", D_, "m:", h, k); bad += ["sight not zeroed " + k] if max(abs(i) for i in h[1:5]) > 10 or abs(h[0]) > 16 or abs(q[0][0] + OFF[0] - q[2][0]) > .01 else []
     with ProcessPoolExecutor(6) as ex:
+        C = list(ex.map(clash, [(y, p) for y in range(Y0, Y1 + 1, 5) for p in [P0, *range(0, P1, 5), P1]])); c = [q for q in C if q[2]]; print("gun cuts into the machine in", len(c), "of", len(C), "directions (yaw, pitch, depth m, place, edges):", sorted(c, key=lambda q: -q[2])[:6]); bad += ["gun in the walls"] if c else []
         V = list(ex.map(below, [(y, p) for y in (Y0, -15, 0, 10, Y1) for p in (P0, 0, 8, 15, P1)])); lo = min(v[2] for v in V); print("view below the crosshair, degrees: ahead", next(v[2] for v in V if v[:2] == (0, 0)), "worst", min(V, key=lambda v: v[2])); bad += ["sight blocked by the wall"] if lo < 1 else []
         X = list(ex.map(through, [(y, p, zn) for y in (Y0, -15, 0, 10, Y1) for p in (P0, 0, 10, P1) for zn in (.05, .1)])); print("camera through the wall, pixels: worst", max(X, key=lambda q: q[3])); bad += ["camera leaves the gondola"] if max(q[3] for q in X) > 100 else []
         F = ex.map(fire, Q, chunksize=8); I = ex.map(shot, J); own = [(k, y, p, round(float(d), 2)) for k, y, p, d in F if d < 50]; print("directions", len(Q), "hits itself:", len(own), own[:30]); im = [i for _, i in I]

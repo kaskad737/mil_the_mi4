@@ -98,7 +98,7 @@ ObjectTemplate.setPosition 0/0.3/2.9
 ObjectTemplate.addTemplate nva_ahe_mi4_s5_Copilot
 ObjectTemplate.setPosition 0.47/0.97/1.18
 ObjectTemplate.addTemplate nva_ahe_mi4_s5_Gunner
-ObjectTemplate.setPosition 0/-1.345/2.17
+ObjectTemplate.setPosition 0/-1.122/2.375
 ObjectTemplate.addTemplate nva_the_mi4_Rotorhead1
 ObjectTemplate.setPosition 0/-40/0
 ObjectTemplate.addTemplate nva_the_mi4_WingL
@@ -369,8 +369,8 @@ ObjectTemplate.setPosition 0/0/0
 ObjectTemplate.addTemplate S_nva_ahe_mi4_s5_Gunner_Ambient
 ObjectTemplate.addTemplate S_nva_ahe_mi4_s5_Gunner_AmbientDamaged
 rem -------------------------------------
-ObjectTemplate.setSoldierExitLocation 1.95/0.545/0.83 45/0/0
-ObjectTemplate.altSoldierExitPosition -1.95/0.545/0.83
+ObjectTemplate.setSoldierExitLocation 1.95/0.322/0.625 45/0/0
+ObjectTemplate.altSoldierExitPosition -1.95/0.322/0.625
 ObjectTemplate.dontClearTeamOnExit 1
 ObjectTemplate.seatInformation nva_ahe_mi4_s5_Gunner 0/0/0 0/0/0
 ObjectTemplate.toggleWeapon 1
@@ -433,16 +433,16 @@ ObjectTemplate.hasCollisionPhysics 0
 rem -------------------------------------
 ObjectTemplate.addTemplate S_nva_ahe_mi4_s5_Gunner_Gunmount_RotationRpm
 ObjectTemplate.addTemplate nva_ahe_mi4_ubt
-ObjectTemplate.setPosition 0.003/-0.1/-0.12
+ObjectTemplate.setPosition -0.003/-0.1/-0.12
 ObjectTemplate.setRotation 0/-0.1816/0
 ObjectTemplate.addTemplate gpmg_zoomgun
 ObjectTemplate.addTemplate gpmg_camera_geom1_lod0
-ObjectTemplate.setPosition 0.006/0.14969/-0.42
+ObjectTemplate.setPosition 0/0.14969/-0.42
 ObjectTemplate.addTemplate gpmg_camera_geom1_lod0_Zoom
-ObjectTemplate.setPosition 0.006/0.14969/-0.42
+ObjectTemplate.setPosition 0/0.14969/-0.42
 rem -------------------------------------
 ObjectTemplate.setMinRotation 0/-4/0
-ObjectTemplate.setMaxRotation 0/50/0
+ObjectTemplate.setMaxRotation 0/55/0
 ObjectTemplate.setMaxSpeed 0/40/0
 ObjectTemplate.setAcceleration 0/1200/0
 ObjectTemplate.setInputToPitch PIMouseLookY

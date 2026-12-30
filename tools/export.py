@@ -7,7 +7,7 @@ from multiprocessing import get_context
 from pathlib import Path
 import numpy as np
 from PIL import Image
-import audit, cas, cas_check as CC, conf, model as M, preview as V
+import audit, cas, cas_check as CC, conf, falanga as F_, model as M, preview as V
 from bake import OFF
 from bf2map import colmesh as C, dds
 from meshlib import Charts, Mesh, norm, pairs, weld
@@ -15,7 +15,7 @@ from meshlib import Charts, Mesh, norm, pairs, weld
 N = conf.N; ROOT = cas.ROOT / "mil_the_mi4"; OUT = ROOT / "source"; ZIP = OUT / f"{N}_obj.zip"; LAYERS = cas.ROOT / "work/mi4uv/layers.npz"
 NAMES = {0: "hull", 1: "main_wheel_left", 2: "main_wheel_right", 3: "nose_wheel_left", 4: "nose_wheel_right", 5: "stick_captain", 6: "stick_copilot", 7: "fan"}
 WHAT = [("hull", 1, range(5), OFF), ("cockpit_pilots", 0, [conf.PIT], OFF), ("cabin", 0, [conf.CABIN], OFF), ("wreck", 2, range(4), OFF)]
-RACKS = ((cas.S5, "racks_s5"), (cas.AT, "racks_9m14_and_mixed"), (cas.AF, "racks_april_fools"))
+RACKS = ((cas.S5, "racks_s5"), (cas.AT, "racks_9m17_and_mixed"), (cas.AF, "racks_april_fools"))
 
 
 def quads(P, N_, UV, part):
@@ -54,6 +54,7 @@ def files():
     """(name, text, triangles, faces) of every OBJ."""
     b, r, t, *_ = CC.SC; J = [(f"{n}_lod{l}" if len(ls) > 1 else n, b, g, l, off, (0, 0, 0)) for n, g, ls, off in WHAT for l in ls] + [(f"{n}{s}_lod{l}", m, g, l, None, at) for n, m, at in (("main_rotor", r, M.HUB), ("tail_rotor", t, M.TAIL)) for g, s in ((0, ""), (1, "_spinning")) for l in range(len(m.geoms[g]))]
     for k, n in RACKS: m = V.load(cas.OUT / (k if k == cas.AF else "") / f"{k}_racks/meshes/{k}_racks.bundledmesh"); J += [(f"{n}_lod{l}", m, 0, l, None, (0, 0, 0)) for l in range(len(m.geoms[0]))]
+    J += [(f"missile_9m17m_lod{l}", CC.SM[cas.MIS], 0, l, None, (0, 0, 0)) for l in range(len(CC.SM[cas.MIS].geoms[0]))]
     with ProcessPoolExecutor(8, mp_context=get_context("fork")) as ex: o = list(ex.map(from_mesh, J, chunksize=2))
     cm = C.parse((V.D / f"meshes/{N}.collisionmesh").read_bytes()); names = {int(i): n for i, n in re.findall(r"mapMaterial (\d+) (\S+)", (V.D / f"{N}.tweak").read_text())}; use = {0: "bullets", 1: "vehicles", 2: "soldiers"}
     for k, n in use.items(): o.append(from_col(f"collision_{n}", k, None, names, [(i, OFF[i] if i else (0, 0, 0)) for i in range(5)], cm)); o.append(from_col(f"collision_wreck_{n}", k, None, names, cm=cm, g=2))
@@ -65,7 +66,7 @@ def files():
 def pictures():
     """(name, picture) of the textures and the layers of the outside sheet; and the text of the material file."""
     X = V.D / "textures"; R = cas.OUT / "textures"; o, mtl = [], ["# Mi-4 for Project Reality"]; rgb = lambda a: Image.fromarray(np.clip(np.round(a), 0, 255).astype(np.uint8))
-    for p, normal, alpha in ((X / f"{N}_c.dds", f"{N}_b", None), (X / f"{N}_b.dds", None, "gloss"), (X / f"{N}_pit_c.dds", None, "gloss"), (X / f"{N}_cockpit_c.dds", None, "gloss"), (X / f"{N}_glass_c.dds", None, "opacity"), (X / f"{N}_rotor_c.dds", None, "opacity"), (R / f"{cas.A}_racks_c.dds", f"{cas.A}_racks_b", None), (R / f"{cas.A}_racks_b.dds", None, "gloss")):
+    for p, normal, alpha in ((X / f"{N}_c.dds", f"{N}_b", None), (X / f"{N}_b.dds", None, "gloss"), (X / f"{N}_pit_c.dds", None, "gloss"), (X / f"{N}_cockpit_c.dds", None, "gloss"), (X / f"{N}_glass_c.dds", None, "opacity"), (X / f"{N}_rotor_c.dds", None, "opacity"), (R / f"{cas.A}_racks_c.dds", f"{cas.A}_racks_b", None), (R / f"{cas.A}_racks_b.dds", None, "gloss"), (F_.OUT / f"textures/{F_.N}_c.dds", f"{F_.N}_b", None), (F_.OUT / f"textures/{F_.N}_b.dds", None, "gloss")):
         a = dds.read(p); s = p.stem; o.append((f"textures/{s}.png", rgb(a[..., :3])))
         if alpha: o.append((f"textures/{s}_{alpha}.png", rgb(a[..., 3])))
         if s.endswith("_b"): continue
@@ -98,6 +99,7 @@ cockpit_pilots, cabin            the two inner meshes
 wreck_lod0 ... wreck_lod3        wreck
 main_rotor_*, tail_rotor_*       standing and spinning rotors (spinning: hub and a disc)
 racks_*                          CAS racks with the shut cabin door
+missile_9m17m_lod0 ... lod3      the Falanga around its own middle; its places are in tools/cas.py (MISS)
 collision_*                      bullets (col0), vehicles (col1), soldiers (col2); colours are materials
 detailed_mesh_for_the_bake       lies on the hull, only for the normal map, never in the game
 
@@ -109,7 +111,7 @@ textures/   the sheets as PNG. The normal map is DirectX style (green points dow
 layers/     what the colour of the hull is made of: paint x shade x relief (multiply; relief 128 = no change).
             Paint something new on 1_paint.png, lay 2 and 3 over it, and seams, rivets and shade stay.
 
-The gondola gun is left out: it is made from the stock Berezin mesh of Project Reality.
+The gondola gun is left out: its mesh is ours, but its texture is the stock Berezin sheet of Project Reality.
 The Vietnamese paint uses the same UV: objects/vehicles/air/nva_the_mi4/textures.
 """
 

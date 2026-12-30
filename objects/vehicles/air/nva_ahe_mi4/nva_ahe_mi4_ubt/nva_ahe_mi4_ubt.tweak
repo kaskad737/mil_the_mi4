@@ -17,7 +17,7 @@ ObjectTemplate.createComponent SingleFireComp
 ObjectTemplate.fire.roundsPerMinute 900
 ObjectTemplate.fire.addFireRate 2
 ObjectTemplate.fire.fireInCameraDof 0
-ObjectTemplate.fire.projectileStartPosition 0.003/0.1/0.53
+ObjectTemplate.fire.projectileStartPosition 0.003/0.1/1.02
 rem ---EndComp ---
 rem ---BeginComp:DefaultAmmoComp ---
 ObjectTemplate.createComponent DefaultAmmoComp
@@ -62,7 +62,7 @@ ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_Deploy1P
 ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_Deploy3P
 ObjectTemplate.addTemplate S_nva_ahe_mi4_ubt_Zoom
 ObjectTemplate.addTemplate e_muzz_pkm
-ObjectTemplate.setPosition 0/0.1/0.53
+ObjectTemplate.setPosition 0.003/0.1/1.02
 rem -------------------------------------
 ObjectTemplate.projectileTemplate 762_54_g3
 ObjectTemplate.keepProjectiles 5

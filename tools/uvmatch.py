@@ -13,7 +13,7 @@ from bake import OFF
 from paint import dilate
 
 ROOT = Path(__file__).resolve().parents[2]; OBJ = ROOT / "mil_the_mi4/objects"; UV = ROOT / "work/mi4uv"
-SHEET = {"mil_the_mi4_c.dds": "ext", "nva_the_mi4_c.dds": "ext", "mil_the_mi4_cockpit_c.dds": "int", "mil_the_mi4_pit_c.dds": "pit", "mil_ahe_mi4_racks_c.dds": "racks", "nva_ahe_mi4_racks_c.dds": "racks"}
+SHEET = {"mil_the_mi4_c.dds": "ext", "nva_the_mi4_c.dds": "ext", "mil_the_mi4_cockpit_c.dds": "int", "mil_the_mi4_pit_c.dds": "pit", "mil_ahe_mi4_racks_c.dds": "racks", "nva_ahe_mi4_racks_c.dds": "racks", "ru_at_9m17m_c.dds": "falanga"}
 B = np.array([(.7, .15, .15), (.15, .7, .15), (.15, .15, .7)])
 
 
@@ -40,7 +40,7 @@ def one(f):
 
 
 if __name__ == "__main__":
-    MAP = {n: (z["P"], dilate(z["K"], z["K"] >= 0, 2)[0], z["names"]) for n in ("ext", "int", "pit", "racks") for z in [np.load(UV / f"{n}_at.npz")]}; F = sorted(OBJ.rglob("*.bundledmesh"))
+    MAP = {n: (z["P"], dilate(z["K"], z["K"] >= 0, 2)[0], z["names"]) for n in ("ext", "int", "pit", "racks", "falanga") for z in [np.load(UV / f"{n}_at.npz")]}; F = sorted(OBJ.rglob("*.bundledmesh"))
     with ThreadPoolExecutor(8) as ex: R = [r for q in ex.map(one, [f for f in F if (UV / f"who/{f.stem.replace('nva_', 'mil_')}.npz").exists()]) for r in q]
     bad = [r for r in R if r[5]]; [print(f"{r[0]} geom {r[1]} LOD {r[2]} sheet {r[3]}: {r[5]} of {r[4]} triangles ({r[6]:.1f} % of the area) read foreign pixels:", ", ".join(f"{n} {c}" for n, c in r[7])) for r in bad]
     if "--shared" in sys.argv: [print(f"   {r[0]} geom {r[1]} LOD {r[2]} sheet {r[3]}: {r[8]:.1f} % of the area is painted for a part of another size:", ", ".join(f"{n} {a:.1f}" for a, n in r[9])) for r in R if r[8] > .5 and not r[0].startswith("nva_")]

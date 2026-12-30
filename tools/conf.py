@@ -110,11 +110,11 @@ def tweak(ref):
     return "\n".join(re.sub(r"\n{2,}", "\n", x.rstrip()) + "\n" for x in out)
 
 
-GUN, UBT = N + "_ubt", M.UBT; SET = -.12; BORE = (.003, .100)           # stock gun: height and side of the barrel in its own axes; the pivot sits on the barrel line; SET moves the gun back so that the belt stays behind the glass
+GUN, UBT = N + "_ubt", M.UBT; SET = -.12; BORE = (-.003, .100)           # zero point of the gun mesh against the pivot: the axes are those of the stock Berezin, whose sight, camera and sounds the gun keeps; the pivot sits on the line of the barrel, and that line lies in the middle of the gondola
 RING, BACK = (.003, .25), -.30                                # centre of the reticle on its sight glass (on top of the gun, see ubt.py), and the eye exactly behind it
-YAW, PITCH = (-30, 30), (-4, 50)                                  # limits of the mount: the eye swings around the pivot and must stay inside the gondola (see through() in ubt_check.py)
+YAW, PITCH = (-30, 30), (-4, 55)                                  # limits of the mount as on the real one: 30 degrees to each side, 55 down (4 up here, so that level targets stay in the sight). The eye swings around the pivot and must stay inside the gondola (see through() in ubt_check.py)
 MAGS = 6                                                          # ammunition boxes on every Mi-4: one in the gun and five spare
-START = (RING[0], BORE[1], .53)                                   # where the bullet starts, in the axes of the gun: the muzzle. Without it the game starts it at the zero point of the gun, 10 cm under the barrel
+START = (RING[0], BORE[1], .900 - SET)                                   # where the bullet starts, in the axes of the gun: the muzzle. Without it the game starts it at the zero point of the gun, 10 cm under the barrel
 ZERO, RINGZ = 200, -.0985                                         # the sight is zeroed at this distance, m; RINGZ - the reticle along the gun
 
 
@@ -127,13 +127,13 @@ TILT = math.atan((RING[1] - BORE[1] + drop(ZERO)) / ZERO)         # the gun is r
 
 
 def ubt(ref):
-    """Gondola gun of all Mi-4 versions: the stock Berezin UBT model with its sounds, set up as the 7.62 mm PKT of the PR vehicles (T-72, BTR): its round, speed, spread, recoil, overheating, 250-round boxes and sounds. Asked by the user; the real Mi-4 had the 12.7 mm A-12.7 there."""
+    """Gondola gun of all Mi-4 versions: looks like the A-12.7 of the real machine (ubt.py) and fires as the 7.62 mm PKT of the PR vehicles (T-72, BTR): its round, speed, spread, recoil, overheating, 250-round boxes and sounds, as the project owner asked. The settings start from the stock Berezin UBT."""
     t = (ref.parents[2] / "ubt/weapons/stationary/berezin_ubt/berezin_ubt.tweak").read_text("latin1").replace("\r", ""); G = "".join(l + "\n" for l in t.split("\n") if l.startswith("GeometryTemplate.") and "create" not in l and "active" not in l); t = re.sub(r"(?m)^(rem \*\*\*|GeometryTemplate|ObjectTemplate\.(?:creator|modifiedByUser|setCollisionMesh|mapMaterial)).*\n", "", t); t = re.sub(r"\bS_berezin_ubt", "S_" + GUN, t).replace("GenericFireArm berezin_ubt", "GenericFireArm " + GUN)
     def r(a, b): nonlocal t; assert t.count(a) == 1, a; t = t.replace(a, b)
     r(f"{O}geometry berezin_ubt\n", f"{O}geometry {GUN}\n"); r('"BEREZIN UBT"', '"PKT"'); r("762_51_r3", "762_54_g3"); r("velocity 850", "velocity 855"); r("magSize 150", "magSize 250"); r("reloadTime 4", "reloadTime 5"); assert t.count('"coaxial" "pkt"') == 2          # recoil and spread of the PKT are stock here
     S = "objects/weapons/armament/coaxial_mgs/sounds/"; r("objects/weapons/stationary/hmg_m2hb/sounds/m2hb_fire_1p.wav", S + "pkt_coax_1p_fire.wav"); r("objects/weapons/stationary/hmg_m2hb/sounds/m2hb_fire_3p.wav", S + "pkt_coax_3p_fire.wav"); r("objects/weapons/stationary/50cal_m2hb/sounds/m2_reload_1p.ogg", S + "coax_reload.ogg"); r("objects/weapons/stationary/50cal_m2hb/sounds/m2_reload.ogg", S + "coax_reload_3p.ogg"); r("0/1/0.9/1.1/1/1/0/0.98/1.04/", "0/1/0.9/1.1/1/1/0/0.985/1.03/"); r("0/1/0.9/1.1/1/1/0/0.975/1.04/", "0/1/0.9/1.1/1/1/0/0.97/1.03/"); r("minDistance 2\nObjectTemplate.halfVolumeDistance 10", "minDistance 3\nObjectTemplate.halfVolumeDistance 10")
     r("fireInCameraDof 1", f"fireInCameraDof 0\n{O}fire.projectileStartPosition {v(*START)}"); r("nrOfMags 5", f"nrOfMags {MAGS}")
-    r("hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh\n", "hasCollisionPhysics 0\n"); r('"mg" "mmg" "1" "600"', '"mg" "mmg" "1" "900"'); r("delayToUse 10", "delayToUse 5"); r("setPosition 0/0.126563/0.773858", "setPosition 0/0.1/0.53"); r(f"{O}addTemplate e_shellejection_556\n{O}setPosition 0.147246/0.159118/-0.30328\n", ""); t = t.replace("../../common/", "../../../../weapons/common/").replace("../../../weapons/common/overheat", "../../../../weapons/common/overheat").replace("../../../../../", "../../../../")
+    r("hasCollisionPhysics 1\nObjectTemplate.physicsType Mesh\n", "hasCollisionPhysics 0\n"); r('"mg" "mmg" "1" "600"', '"mg" "mmg" "1" "900"'); r("delayToUse 10", "delayToUse 5"); r("setPosition 0/0.126563/0.773858", f"setPosition {v(*START)}"); r(f"{O}addTemplate e_shellejection_556\n{O}setPosition 0.147246/0.159118/-0.30328\n", ""); t = t.replace("../../common/", "../../../../weapons/common/").replace("../../../weapons/common/overheat", "../../../../weapons/common/overheat").replace("../../../../../", "../../../../")
     return f"GeometryTemplate.create BundledMesh {GUN}\n\n{O}create GenericFireArm {GUN}\n{O}saveInSeparateFile 1\n{O}geometry {N}_ubt\n\ninclude {GUN}.tweak\n", "GeometryTemplate.setSubGeometryLodDistance 1 0 20\nGeometryTemplate.setSubGeometryLodDistance 1 1 45\n" + G + t
 
 

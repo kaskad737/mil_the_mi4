@@ -7,7 +7,8 @@ together check overlap touch cas_check ubt_check holes stick solid shade
 together uvmatch uvself camo bent audit colfit lods flicker slits
 together preview gallery wire closeups headview tour uvmap
 together sheet export
+python3 $T/readme.py          # puts the numbers of this build into README.md
 # only by hand: photofit.py (outline against photos), look.py (any place from any side), everypart.py (every part on a picture of its own)
 # one line at the very end: a check that is not clean gets lost in five hundred lines of output
-C="nva check overlap touch cas_check ubt_check solid uvmatch uvself camo bent colfit lods flicker slits export"; BAD=$(for t in $C; do grep -HE "RESULT|SOLIDITY" $L/$t.txt || echo "$t: no result line"; done | grep -vE "clean|no holes")
+C="nva check overlap touch cas_check ubt_check stick solid uvmatch uvself camo bent colfit lods flicker slits export"; BAD=$(for t in $C; do grep -HE "RESULT|SOLIDITY" $L/$t.txt || echo "$t: no result line"; done | grep -vE "clean|no holes")
 if [ -z "$BAD" ]; then echo "ALL $(echo $C | wc -w) CHECKS CLEAN"; else echo "NOT CLEAN:"; echo "$BAD"; exit 1; fi

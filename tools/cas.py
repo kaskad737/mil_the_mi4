@@ -1,18 +1,18 @@
-"""CAS versions of the Mi-4 in one folder, mil_ahe_mi4: S-5 rockets, 9M14 missiles, both together, and the April Fools one with 40 pods. All have the cabin door shut. python3 mil_the_mi4/tools/cas.py (after build.py)
-The transport is only read: its body, collision, rotors, engine and wings are shared by name, as ru_ahe_ka29t shares ka29t_*. Pods, rockets and missiles are the stock PR ones. Never writes to the game folder."""
+"""CAS versions of the Mi-4 in one folder, mil_ahe_mi4: S-5 rockets, 9M17M Falanga missiles, both together, and the April Fools one with 40 pods. All have the cabin door shut. python3 mil_the_mi4/tools/cas.py (after build.py)
+The transport is only read: its body, collision, rotors, engine and wings are shared by name, as ru_ahe_ka29t shares ka29t_*. Pods and rockets are the stock PR ones, the missile is our own, see falanga.py. Never writes to the game folder."""
 import re, zipfile
 from pathlib import Path
 import numpy as np
 from bf2map import colmesh as C
-import build as B, conf, hipoly, meshlib as L, model as M, paint
+import build as B, conf, falanga as F, hipoly, meshlib as L, model as M, paint
 from meshlib import Mesh, Charts, thin
 from prims import box, tube, lathe, grid, earcut, inset, relax, solid, cast, norm
 
 A3 = lambda *q: np.array(q, float)
 GUN = "mil_ahe_mi4_ubt"
 ROOT = Path(__file__).parents[2]; T = conf.N; A = "mil_ahe_mi4"; AIR = ROOT / "mil_the_mi4/objects/vehicles/air"; OUT = AIR / A; CAS = ROOT / "work/reference/cas/vehicles/air"; O = "ObjectTemplate."
-S5, AT, MX, AF = A + "_s5", A + "_9m14", A + "_mixed", A + "_aprilfools"; ALL = (S5, AT, MX, AF); ROCKETS, MISSILES = (S5, MX, AF), (AT, MX); POD, MIS = "ru_ub32_57mm", "Gazelle_AT3_dummy"
-NAME = {S5: "Mi-4 Hound CAS S-5", AT: "Mi-4 Hound CAS 9M14", MX: "Mi-4 Hound CAS S-5/9M14", AF: "Mi-4 Hound CAS 40xS-5"}
+S5, AT, MX, AF = A + "_s5", A + "_9m17", A + "_mixed", A + "_aprilfools"; ALL = (S5, AT, MX, AF); ROCKETS, MISSILES = (S5, MX, AF), (AT, MX); POD, MIS = "ru_ub32_57mm", F.GEO
+NAME = {S5: "Mi-4 Hound CAS S-5", AT: "Mi-4 Hound CAS 9M17", MX: "Mi-4 Hound CAS S-5/9M17", AF: "Mi-4 Hound CAS 40xS-5"}
 HUD_S5, HUD_AT = 59710, 60502                                       # packed by hud.py
 ZP, YP = .35, -.62; BEAM = -.24; ZB = (-.10, .80)                   # pods: centre along the machine and height; beam height; the two frames
 COL = [1.50 + .53 * i for i in range(20)]       # April Fools: 20 pods a side in one line, a wing wider than the rotor
@@ -20,7 +20,10 @@ HOOKS = (.08, .56)                                      # z of the two hooks of 
 APEX = (.80, .20)                                       # y, z of the bracket: a frame between the two portholes (z .64 and -.24), above their rims
 XP, XM, XV = (2.10, 1.50), (2.08, 1.36), 1.78          # one frame for all three (asked by the user): places of the pods under it, of the missiles on top of it (as on the Mi-4AV) and of the V tubes. Empty places stay empty
 PODS = {S5: [(x, YP, ZP) for x in XP], AF: [(x, YP, ZP) for x in COL[::-1]], MX: [(XP[1], YP, ZP)]}
-MISS = {AT: [(x, BEAM + .191, .45) for x in XM], MX: [(XM[0], BEAM + .191, .45)]}
+ZR, YR, WR = -.61, -.02, .0375                          # launch rails: rear end, top of the guides, half width; measured on a straightened photo of the Mi-8TV, 1.758 m long
+UNDER = ([(0, .048), (.200, .060), (.360, .155), (1.104, .155), (1.330, .078), (1.624, .065), (1.758, .030)], [(0, .048), (.360, .155), (1.104, .155), (1.330, .078), (1.758, .034)], [(0, .048), (.360, .155), (1.104, .155), (1.758, .045)])          # lower edge by level: distance from the rear end, depth below the guides
+AXIS, TAIL = YR + .075, ZR + .012                       # the missile lies on the guides with the bands of its body, its tail level with the end of the rail
+MISS = {AT: [(x, AXIS, TAIL + F.MID) for x in XM], MX: [(XM[0], AXIS, TAIL + F.MID)]}
 VISOR = A3(.60, 1.445, 1.50); EYE = (.47, 1.68, 1.84); SEAT = np.array([.47, .97, 1.18])
 v = conf.v
 
@@ -106,6 +109,36 @@ def hanger(m, x, lv, many=False):
             a = np.radians(30) * q; n_ = A3(np.sin(a), np.cos(a), 0); e = A3(x, YP, z) + n_ * .243; tube(m, [A3(x + q * .030, top - .040, z), e - n_ * .002], .011, 5, "stop"); lathe(m, [(-.010, 0), (-.010, .026), (.010, .024), (.014, 0)], 6, "stopp", n_, e, crease=30)
 
 
+def sheet(m, Q, at, chart, size, out, dens=1.):
+    """Flat face with any outline Q (metres on the sheet), at(a, b) gives the points."""
+    U, G = earcut(Q); m.c.add(chart, *size, "ext", "metal", dens); m.add([at(*u) for u in U], U / size, G, chart, "ext", 0, 30); F.outward(m, out)
+
+
+def curve(P, n):
+    """Smooth line through the points, n[i] steps between two of them."""
+    P = np.array(P, float); Q = np.concatenate([2 * P[:1] - P[1:2], P, 2 * P[-1:] - P[-2:-1]]); o = []
+    for i, k in enumerate(n): a, b, c, d = Q[i:i + 4]; o += [b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))) for t in np.arange(k) / k]
+    return o + [P[-1]]
+
+
+def rail(m, s, x, lv):
+    """Launch rail of the Falanga: a deep sheet metal beam that runs out into a thin nose, a guide on each upper edge, the plug behind the missile with its hoses, the junction box on the outer side."""
+    q = UNDER[lv]; E = q[-1][0]; x = s * x; g = .016; zt = TAIL
+    for e in (-1, 1): sheet(m, [(0, 0), *q, (E, 0)], lambda u, d: (x + e * WR, YR - d, ZR + u), "rside", (E, .156), (e, 0, 0), 1.15)
+    grid(m, [[(x + e * WR, YR - d, ZR + u) for e in (-1, 1)] for u, d in q], "rbot", (1.82, .076), mat="metal", crease=20, s=np.interp([u for u, _ in q], (0, E), (0, 1))); F.outward(m, (0, -1, 0))
+    top = [(-WR, 0), (-WR + g, 0), (-WR + g, .012), (WR - g, .012), (WR - g, 0), (WR, 0)] if lv == 0 else [(-WR, 0), (WR, 0)]; w = np.concatenate([[0], np.cumsum([np.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(top, top[1:])])]); grid(m, [[(x + a, YR - d, ZR + u) for a, d in top] for u in (0, E)], "rtop", (E, .099), mat="metal", crease=20, t=w / w[-1]); F.outward(m, (0, 1, 0))
+    for u, d in (q[0], q[-1]): sheet(m, [(a + WR, b) for a, b in top] + [(2 * WR, d), (0, d)], lambda a, b: (x + a - WR, YR - b, ZR + u), "rend", (.076, .050), (0, 0, 1 if u else -1))
+    if lv == 2: return
+    lathe(m, [(-.056, 0), (-.056, .060), (.010, .066), (.010, .050), (-.022, 0)] if lv == 0 else [(-.056, 0), (-.056, .064), (.010, .066)], (8, 5)[lv], "plug", (0, 0, 1), (x, AXIS, zt), dens=1, crease=50 if lv == 0 else 80)          # it stays behind when the missile leaves
+    box(m, (x + s * (WR + .024), YR - .166, ZR + .765), (.048, .086, .125), "rbox", dens=1)          # it hangs lower than the rail, so its inner side is seen from below
+    for z, d in ((ZB[0], .120), (ZB[1], .045)):          # two cheeks on every bar of the frame hold the rail
+        for e in (-1, 1) if lv == 0 else (s,): y0, y1 = BEAM + .035, YR - d; box(m, (x + e * (WR + .004), (y0 + y1) / 2, z), (.008, y1 - y0, .070), "clamp" + "ab"[z > 0], dens=1, faces="xXYzZ")
+    if lv: return
+    box(m, (x, (YR - .060 + AXIS - .060) / 2, ZR - .012), (.034, AXIS - YR, .024), "plugb", dens=1)
+    p = lambda a, y, z: (x + s * a, y, z); H = curve([p(.026, AXIS + .004, zt - .050), p(.036, AXIS - .004, zt - .095), p(.050, YR - .085, zt - .135), p(.056, YR - .200, zt - .085), p(.060, YR - .185, zt + .020), p(.058, YR - .095, zt + .100), p(.053, YR - .070, zt + .190), p(.052, YR - .135, ZR + .390), p(.055, YR - .150, ZR + .710)], (1, 2, 2, 2, 2, 2, 2, 1))
+    for i, Q in enumerate((H, [p(.055, YR - .180, ZR + .710), p(.056, YR - .176, ZR + .590), p(.056, YR - .200, ZR + .520)], [p(.055, YR - .165, ZR + .820), p(.060, YR - .183, ZR + 1.060), p(.040, YR - .216, ZB[1] - .030)])): tube(m, Q, .0085, 3, "hose" + "abc"[i], mat="hose", dens=.8)          # hoses in a metal braid: a loop to the plug, one into each bar of the frame
+
+
 def racks(c, k, lv):
     """Tube and box frame bolted to the hull. lv 0..2."""
     m = Mesh(c); n = (8, 5, 3)[lv]
@@ -127,10 +160,9 @@ def racks(c, k, lv):
         if k != AF or lv < 2:
             for x in COL if k == AF else XP: hanger(m, s * x, lv, k == AF)
         if k == AF:
-            for i in range(3, 20, 4): bar(m, (s * (COL[i] + .265), BEAM, sum(ZB) / 2), (.05, .07, ZB[1] - ZB[0]), "post40")          # ribs between the two spars
+            for x in [COL[i] + .265 for i in range(3, 19, 4)] + [end + .114]: bar(m, (s * x, BEAM, sum(ZB) / 2), (.05, .07, ZB[1] - ZB[0]), "post40")          # ribs between the two spars, the last one closes their ends
         for x in XM if k != AF else ():          # missile rails on top of the frame
-            bar(m, (s * x, BEAM + .065, .45), (.05, .07, 1.05), "rail")
-            if lv < 2: box(m, (s * x, BEAM + .115, .35), (.03, .05, .10), "shoe", dens=1)
+            rail(m, s, x, lv)
     door(m, lv)
     if k in MISSILES and lv < 2: visor(m, lv)
     return m
@@ -140,7 +172,7 @@ def texture(c, ms, W=512):
     lv = [(m, i) for q in ms.values() for i, m in enumerate(q)]; s = c.pack("ext", W, W, lv, ROOT / "work/mi4uv/cas"); print("racks: %.0f pixels per metre, %.0f %% filled" % (s, 100 * c.used["ext"]))
     names, P3, N3, K = paint.texels(c, [(m, {}) for m, _ in lv], "ext", W, W); paint.remember("racks", P3, K, names); m = K >= 0; P, N, k = P3[m], N3[m], K[m]; nm = np.array(names)[k]
     f = paint.Noise(5); g = f.fbm(P, 3., 4)[:, None]; fine = f.fbm(P + 7, 16., 3)[:, None]; col = (paint.GREEN * .88 if paint.SCHEME == "mil" else paint.VGREEN * .92) * (1 + (g - .5) * .16 + (fine - .5) * .06); gl = np.full(len(P), 45.)
-    bare = np.where(np.isin(nm, ["rail", "shoe"]), .75, 0.); col = col * (1 - bare[:, None]) + np.array([98, 98, 94]) * (.92 + .16 * fine) * bare[:, None]; gl += 60 * bare
+    rz, rd = P[:, 2] - ZR, YR - P[:, 1]; sm, ln = paint.sm, lambda q, w: np.exp(-(q / w) ** 2); side, top = nm == "rside", nm == "rtop"; bare = np.where(top & (rd < .010), .8, 0.); col[np.char.startswith(nm.astype(str), "r")] *= 1.06; col = col * (1 - bare[:, None]) + np.array([98, 98, 94]) * (.92 + .16 * fine) * bare[:, None]; gl += 60 * bare
     vis = np.char.startswith(nm.astype(str), "v"); w_ = (f.fbm(P + 3, 60., 3)[:, None] - .5); col[vis] = (A3(50, 56, 50) * (1 + w_ * .30))[vis]; gl[vis] = 55; is_ = lambda *a: np.isin(nm, a)
     q = is_("vhead", "vhood", "vtube", "vknob", "vcap"); col[q] = (A3(34, 35, 34) * (1 + w_ * .35))[q]; q = is_("vcup", "vcup1", "vcable"); col[q] = (A3(22, 22, 21) * (1 + w_ * .3))[q]; gl[q] = 16; q = is_("vpivot", "vbolt", "vpost"); col[q] = (A3(92, 94, 90) * (1 + w_ * .4))[q]; gl[q] = 95
     d = P - VISOR; r_ = lambda v, c0, w: np.abs(v - c0) < w          # screws, a data plate and marks on the aiming drums, as on the instruments of the cockpit
@@ -150,13 +182,19 @@ def texture(c, ms, W=512):
     E = d - A3(-.004, .004, -.070); q = is_("vtube") & (np.abs(E @ norm(A3(-.30, .30, -.90)) - .029) < .0062); col[q] = (A3(20, 20, 20) * 1.0); q &= np.sin(np.arctan2(E[:, 1], E[:, 0]) * 24) > .2; col[q] = (66, 67, 64)
     q = is_("veye", "vlens"); rr = np.where(nm == "vlens", np.hypot(d[:, 0], d[:, 1] - .004), np.linalg.norm(E - np.outer(E @ norm(A3(-.30, .30, -.90)), norm(A3(-.30, .30, -.90))), axis=1)); col[q] = (A3(16, 24, 34) + A3(22, 30, 34) * np.exp(-((rr[:, None] - .012) / .005) ** 2))[q]; gl[q] = 235
     q = is_("apexjp", "lugp", "footjp"); col[q] = (A3(104, 105, 99) * (.85 + .3 * fine))[q]; gl[q] = 110
+    rv, hole, seam = (np.zeros(len(P)) for _ in range(3))          # launch rails: rivets along both edges, lightening holes in the nose and in the low rear part, the joint of the guides
+    for d0, u0, u1, st in ((.038, .385, 1.32, .102), (.025, .436, 1.34, .102), (.140, .405, 1.09, .114)): e = (rz - u0) / st; rv = np.maximum(rv, ln(np.hypot((e - np.round(e)) * st, rd - d0), .0046) * (side & (rz > u0 - .01) & (rz < u1)))
+    for u0, d0, r0 in [(1.372 + .050 * i, .031, .0125) for i in range(6)] + [(.070, .030, .011), (.128, .033, .011), (.186, .036, .011)]: e = np.hypot(rz - u0, rd - d0); hole = np.maximum(hole, side * (1 - sm(r0 - .002, r0 + .002, e))); seam = np.maximum(seam, side * ln(e - r0 - .003, .002) * .5)
+    seam = np.maximum(seam, side * ln(rd - .0125, .0017)); col *= (1 + .34 * rv - .30 * seam)[:, None]; col = col * (1 - hole[:, None]) + A3(15, 16, 14) * hole[:, None]; q = top & (rd >= .010); col[q] *= .62; gl[top & ~q] = 105
+    q = is_("rbox"); e = np.maximum(np.abs(P[:, 2] - ZR - .765) - .052, np.abs(P[:, 1] - YR + .166) - .033); col[q] *= (1.10 - .35 * ln(e, .0022))[q][:, None]; q = is_("plug"); col[q] = (A3(33, 34, 32) * (1 + w_ * .35))[q]; gl[q] = 40; col[q & (np.hypot(np.abs(P[:, 0]) - XM[0], P[:, 1] - AXIS) < .049) & (P[:, 2] > TAIL - .03)] *= .55
+    q = is_("hosea", "hoseb", "hosec"); col[q] = (A3(126, 124, 115) * (1 + (f.fbm(P + 5, 130., 2)[:, None] - .5) * .55))[q]; gl[q] = 80; q = is_("plugb"); col[q] = (A3(96, 97, 92) * (.85 + .3 * fine))[q]; gl[q] = 95
     q = np.isin(nm, ["door", "dedge", "dhole", "dhandle", "dhandle2", "dhin", "dring"]); col[q] = paint.leftside(P[q], N[q]); y, z = P[:, 1], P[:, 2]; ln = lambda v, w: np.exp(-(v / w) ** 2)          # the door goes on with the camouflage of the hull
-    dd = paint.rounded([(M.DOOR[0], M.DOORY[0]), (M.DOOR[0], M.DOORY[1]), (M.DOOR[1], M.DOORT), (M.DOOR[1], M.DOORY[0])], z, y, M.DOORR); wr = np.hypot(z - M.PORT_R[2][0], y - M.PORT_R[2][1]); q = nm == "door"; e = np.clip(ln(dd + .070, .006) * .6 + ln(dd, .012) + ln(y + .42, .006) * .6 * (dd < -.07) + ln(wr - .215, .012) * .4, 0, 1); col[q] *= (1 - .42 * e[q])[:, None]
+    dd = paint.rounded([(M.DOOR[0], M.DOORY[0]), (M.DOOR[0], M.DOORY[1]), (M.DOOR[1], M.DOORT), (M.DOOR[1], M.DOORY[0])], z, y, M.DOORR); wr = np.hypot(z - M.PORT_R[2][0], y - M.PORT_R[2][1]); q = nm == "door"; e_ = np.clip(ln(dd + .070, .006) * .6 + ln(dd, .012) + ln(y + .42, .006) * .6 * (dd < -.07) + ln(wr - .215, .012) * .4, 0, 1); col[q] *= (1 - .42 * e_[q])[:, None]
     per = np.where(np.abs(z - sum(M.DOOR) / 2) * 1.5 > np.abs(y), y, z); hd = ln(dd + .045, .011) * ln((per / .062 - np.round(per / .062)) * .062, .011) * q; an = np.arctan2(y - M.PORT_R[2][1], z - M.PORT_R[2][0]) * .245 / .062; hd = np.maximum(hd, ln(wr - .245, .011) * ln((an - np.round(an)) * .062, .011) * q); col *= (1 + .22 * hd)[:, None]          # rivets
     w = q & (wr < .186); col[w] = (30, 36, 38); gl[w] = 190; q = nm == "doorin"; col[q] = (112, 122, 112)
     tri = np.concatenate([p for q in ms.values() for _, p, *_ in q[0].soup()]); col *= (.62 + .38 * paint.ao(P, N, tri, 48, 512, reach=.35))[:, None]
     hi = [q for v_ in ms.values() for q in v_[0].hi]; D = hipoly.bake(hi, names, P3, N3, K); cv = D["cov"][m][:, None]; col = col * (1 - cv) + A3(104, 105, 99) * (.85 + .3 * fine) * cv; gl = gl * (1 - cv[:, 0]) + 110 * cv[:, 0]; col *= (1 - .5 * paint.crevice(D["h"], K)[m])[:, None]
-    H3 = np.zeros((W, W)); H3[m] = np.where(nm == "door", .0026 * hd - .0035 * e, 0); H3, _ = paint.dilate(H3[..., None], m, 3); gx, gy, same = paint.slopes(H3[..., 0], m, K, paint.density(c, names, K)); bx, by = hipoly.bevels([(q[0], {}) for q in ms.values()], c, names, P3, K, lambda g: g[3] not in ("doorin", "_glass"), .008); gx += D["sx"] + bx; gy += D["sy"] + by; col *= (1 + paint.lit(P3, gx, gy, same)[m])[:, None]
+    H3 = np.zeros((W, W)); H3[m] = np.where(nm == "door", .0026 * hd - .0035 * e_, .0024 * rv - .0035 * hole - .0015 * seam); H3, _ = paint.dilate(H3[..., None], m, 3); gx, gy, same = paint.slopes(H3[..., 0], m, K, paint.density(c, names, K)); bx, by = hipoly.bevels([(q[0], {}) for q in ms.values()], c, names, P3, K, lambda g: g[3] not in ("doorin", "_glass"), .008); gx += D["sx"] + bx; gy += D["sy"] + by; col *= (1 + paint.lit(P3, gx, gy, same)[m])[:, None]
     X = np.zeros((W, W, 4)); X[..., :3] = paint.GREEN * .8; X[..., 3] = 40; X[m, :3] = np.clip(col, 0, 255); X[m, 3] = gl; X, _ = paint.dilate(X, m, 6); b = np.zeros((W, W, 4)); b[..., :3] = np.round(paint.normals(gx, gy) * 127 + 128); b[..., :3][~m] = (128, 128, 255); b[..., :3], _ = paint.dilate(b[..., :3], m, 6); b[..., 3] = X[..., 3]
     return np.clip(X, 0, 255).astype(np.uint8), b.astype(np.uint8)
 
@@ -198,15 +236,15 @@ def armament(k):
 def gunner(k, cop):
     """The co-pilot becomes the missile operator: seat of the transport, weapons and sight of the Gazelle."""
     g = "saf_ahe_sa341l"; D = {head(b): b for b in blocks((CAS / f"{g}/{g}.tweak").read_text("latin1").replace("\r", ""))}; out = []
-    fix = lambda b: re.sub(rf"(?m)^{O}modifiedByUser.*\n", "", re.sub(g, k, b, flags=re.I)).replace("_AT3_launcher_wire", "_9M14_launcher").replace("_gunner_AT3_Camera", "_gunner_Sight")
-    add = "".join(f"{O}addTemplate {k}_{w}\n" for w in ("gunner_Standard", "9M14_launcher", "gunner_Sight")) + f"{O}setPosition {v(*(np.array(EYE) - SEAT))}\n"
+    fix = lambda b: re.sub(rf"(?m)^{O}modifiedByUser.*\n", "", re.sub(g, k, b, flags=re.I)).replace("_AT3_launcher_wire", "_9M17_launcher").replace("_gunner_AT3_Camera", "_gunner_Sight")
+    add = "".join(f"{O}addTemplate {k}_{w}\n" for w in ("gunner_Standard", "9M17_launcher", "gunner_Sight")) + f"{O}setPosition {v(*(np.array(EYE) - SEAT))}\n"
     cop[0] = one(rf"(?m)^({O}addTemplate {k}_CoPilot_Camera)$", 1, add.replace("\\", "") + r"\1", cop[0]); cop[0] = one("unarmed_copilot_v5_the_mp_ai", 1, "gunner_v4_ahe_mp_ai", cop[0]); cop[0] = one(rf"{O}vehicleHud.guiIndex 45030\n", 1, "", cop[0])
     for n, b in D.items():
         if "_gunner_standard" in n: out.append(fix(b))
         elif "_at3_launcher_wire" in n:
             b = fix(b)
             if n == g + "_at3_launcher_wire":
-                b = one(r'hudName "[^"]*"', 1, 'hudName "9M14M MALYUTKA"', b); b = one("guiIndex 60501", 1, f"guiIndex {HUD_AT}", b); b = one("addBarrelName hot_dummy_cap", 1, "addBarrelName " + MIS, b); b = one("magSize 4", 1, f"magSize {2 * len(MISS[k])}", b)          # the missile itself and its guidance stay those of the MEC Gazelle: hot2_missile_tv
+                b = one(r'hudName "[^"]*"', 1, 'hudName "9M17M FALANGA"', b); b = one("guiIndex 60501", 1, f"guiIndex {HUD_AT}", b); b = one("addBarrelName hot_dummy_cap", 1, "addBarrelName " + MIS, b); b = one("magSize 4", 1, f"magSize {2 * len(MISS[k])}", b); b = one("projectileTemplate hot2_missile_tv", 1, "projectileTemplate " + F.FLY, b)          # launcher and sight of the MEC Gazelle
                 p = "".join(f"{O}addTemplate {MIS}\n{O}setPosition {v(*(np.array([s * x, y, z]) - SEAT))}\n" for x, y, z in MISS[k] for s in (-1, 1)); b = one(r"(?:ObjectTemplate\.(?:addTemplate hot_dummy\w*|set(?:Position|Rotation) \S+)\n)+", 1, p, b)
             out.append(b)
         elif "_gunner_at3_camera" in n:
@@ -240,7 +278,7 @@ def ubt():
 
 def bulk(k):
     """What vehicles and soldiers bump into: one box a side round the frame, as on the racks of PR (10-28 triangles). Bullets meet the frame itself."""
-    m = Mesh(Charts()); x0, x1 = .93, (max(COL) + .27 if k == AF else 2.24); [box(m, (s * (x0 + x1) / 2, -.21, .42), (x1 - x0, .14, 1.12), "bulk") for s in (-1, 1)]; return m
+    m = Mesh(Charts()); x0, x1 = .93, (max(COL) + .27 if k == AF else 2.24); y0, y1, z0, z1 = (-.28, -.14, -.14, .98) if k == AF else (-.28, YR, ZR, ZR + UNDER[0][-1][0]); [box(m, (s * (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), "bulk") for s in (-1, 1)]; return m
 
 
 def rack_con(n):
@@ -249,7 +287,7 @@ def rack_con(n):
 
 
 def main():
-    c = Charts(); ms = {k: [racks(c, k, i) for i in range(3)] for k in ALL}; X, b = texture(c, ms); tx = f"objects/vehicles/air/{A}/textures/{A}_racks"
+    F.main(); c = Charts(); ms = {k: [racks(c, k, i) for i in range(3)] for k in ALL}; X, b = texture(c, ms); tx = f"objects/vehicles/air/{A}/textures/{A}_racks"
     paint.SCHEME = "nva"; V, _ = texture(c, ms); paint.SCHEME = "mil"; [ms[k].append(thin(racks(c, k, 2), 140 if k == AF else 90)) for k in ALL]          # the last level after both paints: its triangles would change the layout
     B.wtex(AIR / "nva_ahe_mi4/textures/nva_ahe_mi4_racks_c.dds", V, False)
     B.wtex(OUT / f"textures/{A}_racks_c.dds", X, False); B.wtex(OUT / f"textures/{A}_racks_b.dds", b, True); mats = dict(ext=(0, b"", [(tx + "_c.dds").encode(), (tx + "_b.dds").encode(), L.LUT]), glass=B.MATS["glass"])

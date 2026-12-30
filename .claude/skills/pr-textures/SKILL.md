@@ -5,6 +5,8 @@ description: Textures for Project Reality (BF2) vehicles to PR team guidelines -
 
 # Vehicle textures
 
+Rules, sizes and formats are here. The defects that were seen on the Mi-4 and how each was cured are in [`lessons.md`](lessons.md): read it before laying out or painting a sheet.
+
 ## PR guideline, unless specified otherwise
 | Map | Size | Format | Content |
 |---|---|---|---|
@@ -102,7 +104,7 @@ From [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills) (MIT), 
 
 ## For the reviewer
 - Give the paint in layers as well, so a new scheme can be made without our scripts: paint × shade × relief as three PNG files (`layers()` in `paint.py`, packed by `export.py`). PR asks for `.psd`; three layers replace it.
-- Pictures of every sheet: the texture, the unfolded net over it, the net alone with places marked where parts share pixels, a checker on the model and a map of pixels per metre (`uvmap.py`, `sheet.py`). See `audit.md` in `pr-models`.
+- Pictures of every sheet: the texture, the unfolded net over it, the net alone with places marked where parts share pixels, a checker on the model and a map of pixels per metre (`uvmap.py`, `sheet.py`). See `pr-model-review`.
 
 ## Check
 - `uvmatch.py`: do the finished meshes read the pixels painted for them? Run it after every build.

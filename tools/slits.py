@@ -14,7 +14,7 @@ from everypart import DIRS, piece
 from meshlib import Charts, raster, norm, A
 
 W, H, FOV, NEAR, DEEP, FEW = 900, 700, 30, .12, .06, 40          # picture; an eye nearer than this to a surface has no place there; what shows in the gap must lie this far behind; fewer pixels are no gap, and a pixel of a thin line counts for a third
-HARMLESS = {"pring": "outer ring of a porthole, seen from inside through the hole it frames", "bar": "strap over a post, seen through the glass from behind", "baredge": "the same on the rear post", "sillbar": "band under the panes, seen through the glass from behind", "wiperm": "motor of the wiper, seen through the glass from behind", "roofin": "upper side of the lining, half a millimetre under the rim of the glass"}
+HARMLESS = {"pring": "outer ring of a porthole, seen from inside through the hole it frames", "rack dring": "the same on the shut door", "bar": "strap over a post, seen through the glass from behind", "baredge": "the same on the rear post", "sillbar": "band under the panes, seen through the glass from behind", "wiperm": "motor of the wiper, seen through the glass from behind", "roofin": "upper side of the lining, half a millimetre under the rim of the glass"}
 S = H / 2 / np.tan(np.radians(FOV / 2)); FREE = ("blade", "tblade", "ttip")
 
 

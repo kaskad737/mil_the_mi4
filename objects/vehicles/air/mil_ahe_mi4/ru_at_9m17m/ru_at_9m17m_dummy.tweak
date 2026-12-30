@@ -1,0 +1,12 @@
+GeometryTemplate.setSubGeometryLodDistance 0 0 25
+GeometryTemplate.setSubGeometryLodDistance 0 1 60
+GeometryTemplate.setSubGeometryLodDistance 0 2 130
+GeometryTemplate.compressVertexData 1
+GeometryTemplate.maxTextureRepeat 16
+ObjectTemplate.activeSafe SimpleObject ru_at_9m17m_dummy
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.createdInEditor 1
+ObjectTemplate.cullRadiusScale 8
+ObjectTemplate.geometry ru_at_9m17m_dummy
+ObjectTemplate.floaterMod 0
+ObjectTemplate.hasMobilePhysics 0

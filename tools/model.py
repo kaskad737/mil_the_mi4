@@ -26,14 +26,14 @@ TYRE = [(-.07, 0), (-.09, .16), (-.075, .20), (-.11, .28), (-.07, .355), (.07, .
 FLOOR, CEIL = -.64, .90
 
 MID, FAR, LAST = .5, 2.2, 2.9          # levels between the round numbers: MID - LOD0 without its smallest parts, FAR - level 2 with a rounder hull. Tests like `lv < 2` and `lv < 3` work for them as they are. LAST - FAR that is thinned out when the UV is ready (bake.py). Levels 2 to 4 are for collision meshes
-ALPHA = {0: [-90, -72, -63, -54, -46, -37, -28, -19, -9, 0, 9, 18.8, 27, 36, 45, 54, 60, 66, 73, 81, 90], 1: [-90, -76, -63, -46, -28, -14, 0, 18.8, 27, 36, 45, 54, 73, 90], 2: [-90, -63, -46, -28, 0, 27, 36, 54, 73, 90],
-         3: [-90, -63, -46, -28, 0, 27, 36, 54, 90], 4: [-90, -63, -46, -28, 0, 27, 36, 54, 90]}          # every LOD has -63, -46, -28, 0, 27, 36 and 54: the UV is cut there (unwrap.py)
-STAT = {0: [3.9, 3.84, 3.78, 3.69, 3.61, 3.51, 3.41, 3.27, 3.13, 2.85, 2.50, 2.33, 2.16, 1.9, 1.64, .88, .42, -.02, -.47, -.90, -1.34, -2.03, -2.42, -2.66, -2.85, -3.05, -3.25, -3.45, -3.65, -3.85, -3.98, -4.09, -4.18, -4.27], 1: [3.9, 3.84, 3.78, 3.69, 3.56, 3.41, 3.27, 3.13, 2.85, 2.50, 2.16, 1.64, .88, .42, -.02, -.47, -.90, -1.34, -2.03, -2.66, -3.0, -3.29, -3.57, -3.85, -4.08, -4.27],
-        2: [3.9, 3.69, 3.27, 2.85, 1.64, .42, -1.21, -2.66, -3.29, -3.85, -4.27], 3: [3.9, 3.69, 3.27, 2.85, 1.64, .42, -1.21, -2.66, -3.85, -4.27], 4: [3.9, 3.69, 3.27, 2.85, 1.64, .42, -1.21, -2.66, -3.85, -4.27]}          # 3.69, 3.27, 2.85, 1.64, -2.66 and -3.85 are UV cuts too; -1.34 and -2.03 are the ends of the round corners of the doorway
+ALPHA = {0: [-90, -72, -63, -54, -46, -37, -28, -19, -9, 0, 9, 18.8, 27, 36, 45, 54, 60, 66, 73, 81, 90], 1: [-90, -72, -63, -46, -28, -14, 0, 18.8, 27, 36, 45, 54, 73, 90], 2: [-90, -72, -63, -46, -28, 0, 27, 36, 54, 73, 90],
+         3: [-90, -72, -63, -46, -28, 0, 27, 36, 54, 90], 4: [-90, -72, -63, -46, -28, 0, 27, 36, 54, 90]}          # every LOD has -63, -46, -28, 0, 27, 36 and 54: the UV is cut there (unwrap.py). -72 is the edge of the flat underside of the nose and of the opening above the gunner (plain)
+STAT = {0: [3.9, 3.84, 3.78, 3.69, 3.61, 3.51, 3.41, 3.27, 3.13, 2.85, 2.60, 2.40, 2.30, 2.16, 1.9, 1.64, .88, .42, -.02, -.47, -.90, -1.34, -2.03, -2.42, -2.66, -2.85, -3.05, -3.25, -3.45, -3.65, -3.85, -3.98, -4.09, -4.18, -4.27], 1: [3.9, 3.84, 3.78, 3.69, 3.56, 3.41, 3.27, 3.13, 2.85, 2.40, 2.30, 2.16, 1.64, .88, .42, -.02, -.47, -.90, -1.34, -2.03, -2.66, -3.0, -3.29, -3.57, -3.85, -4.08, -4.27],
+        2: [3.9, 3.69, 3.27, 2.85, 2.40, 2.30, 1.64, .42, -1.21, -2.66, -3.29, -3.85, -4.27], 3: [3.9, 3.69, 3.27, 2.85, 2.40, 2.30, 1.64, .42, -1.21, -2.66, -3.85, -4.27], 4: [3.9, 3.69, 3.27, 2.85, 2.40, 2.30, 1.64, .42, -1.21, -2.66, -3.85, -4.27]}          # 3.69, 3.27, 2.85, 2.30, 1.64, -2.66 and -3.85 are UV cuts too; 2.40 and 2.30 are the front of the gondola and the start of its corner panes; -1.34 and -2.03 are the ends of the round corners of the doorway
 
 
 
-ALPHA[FAR] = [-90, -76, -63, -46, -28, -14, 0, 14, 27, 36, 54, 73, 90]; STAT[FAR] = [3.9, 3.84, 3.69, 3.41, 3.27, 2.85, 2.16, 1.64, .42, -1.21, -2.66, -3.0, -3.29, -3.57, -3.85, -4.08, -4.27]
+ALPHA[FAR] = [-90, -72, -63, -46, -28, -14, 0, 14, 27, 36, 54, 73, 90]; STAT[FAR] = [3.9, 3.84, 3.69, 3.41, 3.27, 2.85, 2.40, 2.30, 2.16, 1.64, .42, -1.21, -2.66, -3.0, -3.29, -3.57, -3.85, -4.08, -4.27]
 
 
 def through(x, Y):
@@ -48,8 +48,38 @@ _T = through(-Z, T[:, 1:])
 def sec(z): return list(_T(-z))
 
 
+# --- underside of the nose ---
+# Solved from eight photos of five machines at once (Krakow, 188, 228, 104, 107; two close ones of Vantaa), they agree within 1-4 cm: in front of the gondola the round hull is cut flat from below.
+# The glass of the gondola stands in this step, so only a shallow tub hangs under the belly. On both sides of the glass the skin comes down from the flat to the belly like a cheek
+GW, GX, GF, GS, GH = .395, .24, 2.40, 2.30, 1.64          # gondola: half width, half width of the front pane, front, start of the corner panes, rear end of the opening in the belly above the gunner
+CHIN, HEAL = 3.61, .88          # where the flat underside starts, and where the section labels behind the opening are the plain angles again
+
+
+def low(x, z):
+    """Bottom of the round hull at the distance x from the axis."""
+    _, bot, w, mid, _, nl = sec(z); return mid - (mid - bot) * max(1 - min(abs(x) / w, 1) ** nl, 0) ** (1 / nl)
+
+
+def under(z):
+    """Section labels -72 and -63 at z: their distances from the axis, and the height of the flat. -72: the edge of the flat, behind the glass the side wall of the gondola. -63: where the cheek meets the round hull."""
+    _, bot, w, mid, _, nl = sec(z); std = lambda a, q: sec(q)[2] * math.cos(math.radians(a)) ** (2 / sec(q)[5]); flat = lambda q: float(np.interp(q, (GF, 2.85, 3.27, CHIN), (-.60, -.56, -.515, sec(CHIN)[1])))
+    def edge(q): _, b, w_, m_, _, n = sec(q); return w_ * max(1 - ((m_ - flat(q)) / (m_ - b)) ** n, 0) ** (1 / n)          # here the flat cuts the round hull
+    if z >= GF: return float(np.interp(z, (GF, 2.60, 2.85, 3.0, 3.13, 3.27, 3.41, CHIN), (GX, .30, .40, .44, .38, .30, .22, std(-72, CHIN)))), min(float(np.interp(z, (GF, 2.60, 2.85, 3.0, 3.1), (.42, .445, .50, .54, .60))), edge(z)) if z < 3.41 else float(np.interp(z, (3.41, CHIN), (edge(3.41), std(-63, CHIN)))), flat(z)
+    return (GW if z >= GH else float(np.interp(z, (HEAL, GH), (std(-72, HEAL), GW)))), (std(-63, z) if z <= 2.16 else float(np.interp(z, (2.16, GS), (std(-63, 2.16), .47)))), None
+
+
 def plain(z, al, side):
-    """Section of the bare hull without the fairing of the rotor mast."""
+    """Section of the hull without the fairing of the rotor mast: the round hull, cut flat under the nose."""
+    P = bare(z, al, side); al = np.asarray(al, float); j = al < -46
+    if not HEAL < z < CHIN or not j.any(): return P
+    if GS < z < GF: t = (z - GS) / (GF - GS); P[j] = plain(GS, al[j], side) * (1 - t) + plain(GF, al[j], side) * t; return P          # the step itself, inside the gondola
+    c, r, y = under(z); a = al[j]; _, _, w, _, _, nl = sec(z); ang = lambda x: -math.degrees(math.acos(min(x / w, 1) ** (nl / 2))); Q = bare(z, np.interp(a, (-90, -72, -63, -46), (-90, ang(c), ang(r), -46)), 1)[:, :2]
+    if y is not None: f = a < -63; Q[f] = np.stack([np.interp(a[f], (-90, -72, -63), v) for v in ((0, c, r), (max(y, low(0, z)), max(y, low(c, z)), low(r, z)))], 1)
+    P[j, 0], P[j, 1] = side * Q[:, 0], Q[:, 1]; return P
+
+
+def bare(z, al, side):
+    """Section of the round hull."""
     top, bot, w, mid, nu, nl = sec(z); a = np.radians(np.asarray(al, float)); up = a >= 0
     n = np.where(up, nu, nl); c, s = np.abs(np.cos(a)) ** (2 / n), np.abs(np.sin(a)) ** (2 / n)
     return np.stack([side * w * c, np.where(up, mid + (top - mid) * s, mid - (mid - bot) * s), np.full(len(a), z)], 1)
@@ -125,14 +155,14 @@ def hull_normals(P, ST, rear=None):
         if k not in C: C[k] = ring(z, [a], s, r)[0]
         return C[k]
     for i, (p, a, s) in enumerate(zip(P, al, sd)):
-        if not -4.2 < p[2] < 3.82: continue
+        if not -4.2 < p[2] < 3.82 or a < -60 and GS - .2 < p[2] < 3.45: continue          # the edges of the flat underside stay sharp
         r = bool(p[2] < FRAME - 1e-4 if rear is None else rear[i]); lo, hi = p[2] - .02, p[2] + .02; lo, hi = (lo, min(hi, FRAME)) if r else (max(lo, FRAME), hi) if p[2] >= FRAME else (lo, hi)          # nothing is taken from the other side of the frame
         n = np.cross(at(p[2], a + 1.5, s, r) - at(p[2], a - 1.5, s, r), at(hi, a, s, r) - at(lo, a, s, r)) * s; o[i] = n / np.linalg.norm(n)
     return o
 
 
 def hull_x(y, z):
-    r = ring(z, np.linspace(-90, 90, 181), 1); return float(np.interp(y, r[:, 1], r[:, 0]))
+    r = ring(z, np.linspace(-90, 90, 181), 1); r = r[int(np.argmin(r[:, 1])):]; return float(np.interp(y, r[:, 1], r[:, 0]))          # from the lowest point up: under the nose the flat middle lies higher than the cheeks
 
 
 _za = np.linspace(3.9, -4.27, 400)
@@ -213,7 +243,7 @@ def openings(lv, s):
 
 def on_hull(s):
     def f(z, y):
-        R = ring(z, _al, -1); i = float(np.interp(y, R[:, 1], np.arange(181))); al = -90 + i; t = float(np.interp(al, _al, _sv) / _sv[-1] / 2); return A(s * hull_x(y, z), y, z), float(ub(z)), t if s < 0 else 1 - t
+        R = ring(z, _al, -1); k = int(np.argmin(R[:, 1])); i = float(np.interp(y, R[k:, 1], np.arange(k, 181))); al = -90 + i; t = float(np.interp(al, _al, _sv) / _sv[-1] / 2); return A(s * hull_x(y, z), y, z), float(ub(z)), t if s < 0 else 1 - t
     return f
 
 
@@ -324,16 +354,26 @@ def foot(g, G, al, st, lv):
         P, S, F = relax(U, P, S, F, surf); f = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])[:, 1] < 0; F = np.where(f[:, None], F[:, ::-1], F); g[2] = np.concatenate([g[2], F + len(g[0])]); g[0] = np.concatenate([g[0], P]); g[1] = np.concatenate([g[1], S])
 
 
+def cheek(g):
+    """Where the cheek ends at the glass its lower edge turns by 64 degrees within ten centimetres. One more point rounds it, so the turn is shared out over four edges (42 degrees each)."""
+    for s in (-1, 1):
+        q = np.array([ring(z, [a], s)[0] for z, a in ((GF, -72), (GF, -63), (GS, -63), (GS, -72))]); d = np.linalg.norm(g[0][:, None] - q, axis=2); n = np.where(d.min(1) < 1e-6, d.argmin(1), -1); j = np.where((n[g[2]] >= 0).all(1))[0]          # the corners are looked up through the two triangles: each half of the skin also carries unused points of the other one
+        if len(j) != 2: continue
+        k = [next(int(v) for v in g[2][j].ravel() if n[v] == i) for i in range(4)]
+        c, uv = A(s * .41, -.79, 2.335), g[1][k]; F = np.array([[k[i], k[(i + 1) % 4], len(g[0])] for i in range(4)]); T_ = g[0][g[2][j[0]]]; o = np.cross(T_[1] - T_[0], T_[2] - T_[0]); g[0] = np.concatenate([g[0], [c]]); g[1] = np.concatenate([g[1], [[ub(c[2]), uv[0, 1] + (uv[1, 1] - uv[0, 1]) * .61]]])
+        T_ = g[0][F]; N = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]).sum(0); g[2] = np.concatenate([np.delete(g[2], j, 0), F if N @ o > 0 else F[:, ::-1]])
+
+
 def barrel(m, lv, door=False, hood=False, zmin=None, zmax=None, cut=False):
     m.c.add("body", *BODY, "ext", "skin", 1.); m.c.d["body"]["bend"] = BEND
     al = np.array(ALPHA[lv], float); st = [z for z in STAT[lv] if (zmin is None or z >= zmin - 1e-6) and (zmax is None or z <= zmax + 1e-6)]; k = len(al); f = st.index(FRAME); st = st[:f + 1] + st[f:] if 0 < f < len(st) - 1 else st; rear = np.arange(len(st)) > (f if f else -1)          # two rows at the frame of the canopy: the end of the front skin and the start of the fairing
 
-    hole = doorcells(al, st) if door else None
+    hole = doorcells(al, st) if door else None; well = lv < 2 or lv == FAR          # the belly is open above the gunner; the collision meshes stay closed
     def skip(i, j):
         zc = (st[i] + st[i + 1]) / 2
         if st[i] == st[i + 1]: return True
         left = j < k - 1; a = (al[j] + al[j + 1]) / 2 if left else (al[2 * k - 2 - j] + al[2 * k - 3 - j]) / 2
-        if door and left and hole[0] <= i < hole[1] and -46 < a < 27: return True
+        if door and left and hole[0] <= i < hole[1] and -46 < a < 27 or well and GH < zc < GF and a < -72: return True
         if lv >= 2: return FRAME < zc < 1.64 and a > CUT          # distant skin under the canopy is never seen
         return hood and HOOD[1] < zc < HOOD[0] and a > CUT
     turn = outline(lv)[1] if hood and lv < 2 else {}; AL = [np.where(al == CUT, POST if z == FRAME and q else turn.get(z, CUT), al) for z, q in zip(st, rear)]          # beside the door the edge of the cut-out follows the sill, and behind the rear post it starts on the line of the post
@@ -347,6 +387,7 @@ def barrel(m, lv, door=False, hood=False, zmin=None, zmax=None, cut=False):
         grid(m, G, "body", BODY, **kw); g = m.g[-1]
         if door: doorpatch(g, G, al, st, lv)
         if turn: foot(g, G, al, st, lv)
+        if lv == 0: cheek(g)
         g[7] = hull_normals(g[0], g[1], behind(g[0])); return
     n = len(m.g); H = {s: openings(lv, s)[:None if cut is True else len(PORT if s < 0 else PORT_R)] for s in (-1, 1)}; half = Mesh(m.c)
     for s in (-1, 1):      # each side separately, then one group: shared normals on the axis
@@ -355,6 +396,7 @@ def barrel(m, lv, door=False, hood=False, zmin=None, zmax=None, cut=False):
     a, b = half.g; m.g.append([np.concatenate([a[0], b[0]]), np.concatenate([a[1], b[1]]), np.concatenate([a[2], b[2] + len(a[0])]), *a[3:]]); g = m.g[-1]; q = np.concatenate([behind(a[0]), behind(b[0])])
     if door: doorpatch(g, G, al, st, lv); q = np.concatenate([q, np.ones(len(g[0]) - len(q), bool)])
     if turn: foot(g, G, al, st, lv)
+    if lv == 0: cheek(g)
     g[7] = hull_normals(g[0], g[1], np.concatenate([q, np.zeros(len(g[0]) - len(q), bool)]))          # the patch under the windshield lies in front of the frame
 
 
@@ -635,14 +677,20 @@ def ears(m, lv):
             tube(m, [(s * 1.09, Y0 - .27, 2.03), (s * 1.09, Y0 + .27, 2.03)], .012, 4, "vane", mat="dark"); lathe(m, [(-.01, .024), (.012, .022), (.028, .013), (.036, 0)], 10, "earlamp", (s, 0, 0), (s * (.88 + W0), Y0 + .02, 1.80), mat="beacon", crease=70)
 
 
-# Gondola, from photos of the Mi-4A at Vantaa and of the Mi-4AV: glass only in front (a wide flat pane and two narrow ones swept back), a riveted tub below it,
-# the gun looks out through an open port in the middle of the tub, under the glass. Sides are solid. Scale from the front photos: distance between the nose legs
-GW, GB, GF, GS, GX, SILL, EMB = .395, -1.585, 2.235, 2.02, .24, -1.25, .208          # half width, bottom, front, start of the corner panes, half width of the middle pane, lower edge of the glass, half width of the gun opening
-BULGE = A(.325, 0, 2.140)                   # the tub curves out here between the side and the front
-OPEN = (-1.455, SILL - .014); LEDGE = OPEN[0]      # bottom and top of the gun port; the ledge inside, on which the stand of the gun is bolted. It meets the rim of the port exactly: 1 mm higher, the sky showed in between
-UBT = A(0, -1.345, 2.17)                    # pivot of the gondola machine gun: above the tripod in the middle of the port. The stock gun has boxes 21 cm below the barrel, they need the depth of the tub
+# Gondola of the combat machines. Measured on eight photos of five machines at once and on two close ones of the front (work/gondola_study): 0.79 m wide, 2.4 m long, only 0.4 m deep under the belly.
+# The glass stands in the step of the underside of the nose (plain): a flat front pane and two corner panes cut off slantwise by the cheeks of the hull. Under it a low riveted tub with the gun port, its sides are solid
+GB, SILL, GT = -1.275, -1.06, -.60          # bottom at the front, lower edge of the glass, upper edge of the front pane: there it meets the flat underside
+RAIL = (SILL - .018, SILL + .016)          # frame bar under the glass
+EMB, OPEN, PLATE = .20, (-1.262, SILL - .014), 2.356          # gun port: half width, bottom and top; the riveted plate that stands back in it
+SLOT = [(.068, -1.190), (.046, -1.217)]          # lower corners of the notch in the plate, right half: the gun goes through it
+UBT = A(0, -1.122, 2.375)          # pivot of the gun, close to the plane of the plate: so a small notch is enough for all its angles
+KEEL = [(GS, GB, GW), (GH, -1.245, GW), (1.0, -1.200, GW), (.72, -1.172, .386), (.42, -1.115, .352), (.20, -1.028, .300), (.06, -.950, .235), (-.02, -.905, .160), (-.07, -.872, .070)]          # z, bottom, half width: the bottom rises slowly from the front, the end closes like the stern of a boat
+KEELS = np.cumsum([0] + [math.hypot(p[0] - q[0], p[1] - q[1]) for p, q in zip(KEEL, KEEL[1:])])
 
-STERN = [(1.02, GB + .004, GW), (.62, -1.535, .385), (.28, -1.455, .350), (.02, -1.33, .295), (-.14, -1.17, .215), (-.225, -.98, .125), (-.25, -.80, .06)]          # behind the gunner: the bottom rises and the sides close like the stern of a boat, down to the second porthole (photos of both sides at Vantaa, two Polish and a Czechoslovak machine): z, bottom, half width
+
+def keel(z):
+    """Bottom of the gondola at z."""
+    return float(np.interp(-z, [-k[0] for k in KEEL], [k[1] for k in KEEL]))
 
 
 def away(m, c):
@@ -657,77 +705,99 @@ def facing(m, d):
     if np.cross(b - a, c - a) @ np.asarray(d, float) < 0: g[2] = g[2][:, ::-1]
 
 
-def gunstand(m):
-    """Stand of the gun: a tripod bolted to the ledge, the barrel lies on its small head. The stand does not move, the gun turns above it."""
-    u = UBT; k = dict(mat="black", dens=1.); foot = A(u[0], LEDGE, u[2] - .012); lathe(m, [(0, .050), (.007, .050), (.007, 0)], 14, "hdisc", (0, 1, 0), foot, **k)
-    lathe(m, [(-.050, 0), (-.046, .017), (-.027, .017), (-.024, .012), (-.024, 0)], 10, "hhead", (0, 1, 0), u, **k)
-    for q in np.radians((90, 210, 330)): d = A(np.sin(q), 0, np.cos(q)); tube(m, [foot + d * .040 + A(0, .004, 0), u - A(0, .040, 0) + d * .008], .0065, 6, "hleg", **k)
+def flatpoly(m, Q, at, chart, out, sheet="ext", mat="skin", dens=1.):
+    """Flat polygon of any shape, also with notches. Q - outline on two axes, at(a, b) - its point in space, out - where it faces."""
+    U, F = earcut(Q); P = np.array([at(*q) for q in U], float); lo, sz = U.min(0), np.maximum(np.ptp(U, 0), 1e-3); m.c.add(chart, *sz, sheet, mat, dens); n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]) @ np.asarray(out, float)
+    m.add(P, (U - lo) / sz, np.where((n < 0)[:, None], F[:, ::-1], F), chart, sheet, 0, 30)
+
+
+def tubsec(z, b, w, n=4, d=0., top=None):
+    """Half section of the gondola from the belly down to the flat of its bottom: x, y. The lower edge is a quarter of an ellipse in n steps. d - moved inwards, for the lining."""
+    top = hull_y(w, z) + .012 if top is None else top; a, h = min(.12, .7 * w), min(.16, (hull_y(w, z) - b) * .75); return [(w - d, top)] + [(w - a + (a - d) * math.cos(q), b + h - (h - d) * math.sin(q)) for q in np.radians(np.linspace(0, 90, n + 1))]
 
 
 def gframe(m):
-    """Frame of the glass. All rails are cut on the same mitre lines, so no end sticks out at the corners."""
-    pr, d, T0, T1, B0, B1 = .006, .020, -.905, -.80, SILL - .014, SILL + .014; q = A(.811, 0, .585); c, s_ = GX, GF; side = lambda x, k: A(x, 0, GS + (GW - x) * (GF - GS) / (GW - GX) + k / q[2])          # line of the corner pane moved out by k
-    def corner_(k): return A(GX + (GF + k - side(GX, k)[2]) * (GW - GX) / (GS - GF), 0, GF + k)          # where the moved planes of both panes meet
-    end = lambda k: A(GW + max(k, 0), 0, side(GW + max(k, 0), k)[2]); O, I = [end(pr), corner_(pr)], [end(-d), corner_(-d)]; mir = lambda p: p * [-1, 1, 1]; kw = dict(mat="skin", crease=30); up = lambda p, y: A(p[0], y, p[2])
-    def rail(o, i, y0, y1, chart, yi=None):
-        prof = lambda a, b: [up(b, y1), up(a, y1), up(a, y0), up(b, y0 if yi is None else yi), up(b, y1)]; g = [prof(a, b) for a, b in zip(o, i)]; L = np.linalg.norm(np.subtract(o[0], o[-1])); grid(m, g, chart, (L, abs(y1 - y0) + 2 * (d + pr)), **kw); f = m.g[-1]; T_ = f[0][f[2]]; n_ = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]); mid_ = np.mean([up(p, (y0 + y1) / 2) for p in (*o, *i)], 0)
-        if np.einsum("ij,ij->", n_, T_.mean(1) - mid_) < 0: f[2] = f[2][:, ::-1]
-    for y0, y1, ch in ((T0, T1, "gsill"), (B0, B1, "gsill2")):
-        for s in (-1, 1): w = (lambda p: p) if s > 0 else mir; low = ch == "gsill2"; o, i = (O[:1] + [BULGE + A(.811, 0, .585) * pr] + O[1:], I[:1] + [(I[0] + I[1]) / 2] + I[1:]) if low else (O, I); rail([w(p) for p in o], [w(p) for p in i], y0, y1, ch, SILL - .001 if low else None); poly(m, [up(w(p), y) for p, y in ((I[0], y1), (O[0], y1), (O[0], y0), (I[0], y0))], ch + "e", (0, 0, -1), dens=.8)          # inside the side rails end flush with the shelf, their rear ends stand out of the skin and are closed. The lower one follows the curve of the tub, or the tub would swallow half of it
-        rail([mir(O[1]), O[1]], [mir(I[1]), I[1]], y0, y1, ch + "m")
-    a = A(-1, 0, 0); b = (O[0] - O[1]) / np.linalg.norm(O[0] - O[1]); bi = (I[0] - I[1]) / np.linalg.norm(I[0] - I[1]); h = .024
-    for s in (-1, 1):
-        w = (lambda p: p) if s > 0 else mir
-        for ring, ch, W_ in (([O[1] + a * h, O[1], O[1] + b * h, I[1] + bi * h * .6, I[1], I[1] + a * h * .6], "gpost", .15), ([O[0] - b * h * .8, O[0], I[0], I[0] - bi * h * .8], "gpost2", .10)):
-            R = [w(p) for p in ring]; R.append(R[0]); ctr = np.mean(R[:-1], 0); grid(m, [[up(p, y) for p in R] for y in (T0, B1)], ch, (T0 - B1, W_), **kw); away(m, up(ctr, (T0 + B1) / 2))
+    """Frames of the three panes: under each a bar along the rail, and on it a strip that goes up one post, along the top and down the other post. Neighbours are cut on one mitre line."""
+    pr, d = .006, .018; n = norm(A(GF - GS, GW - GX)); T1 = hull_y(GW, GS); corner = lambda k: A(GX + k * (1 - n[1]) / n[0], GF + k); rear = lambda k: A(GW, GS) + n * k
+    def strip(p, q, tp, tq, wp, wq, top, inner):
+        L = float(np.linalg.norm(q - p)); a, b = (wp / L, 1 - wq / L) if inner else (0, 1); f = lambda u, y: A((p + (q - p) * u)[0], y, (p + (q - p) * u)[1]); h = lambda u: tp + (tq - tp) * u - (top if inner else 0); return [f(a, RAIL[1]), f(a, h(a)), f(b, h(b)), f(b, RAIL[1])]
+    for s in (0, -1, 1):
+        e = (lambda k: corner(k) * [-1, 1], corner) if not s else (corner, rear); v = (GT, GT, .024, .024, .026) if not s else (GT, T1, .022, .020, .036); side = lambda R: [[p * [s or 1, 1, 1] for p in q] for q in R]; w = A(s * n[0], 0, n[1]); ch = "gpanc" if s else "gpane"
+        o = .008 if s else .003; R = side([strip(e[0](k), e[1](k), v[0] + o * (k > 0 and not i), v[1] + o * (k > 0 and not i), *v[2:], i) for k, i in ((pr, 0), (pr, 1), (-d, 1), (-d, 0))])          # the outer face goes a little into the skin above, which rises in front of the glass
+        l = np.cumsum([0] + [np.linalg.norm(a - b) for a, b in zip(R[1], R[1][1:])]); grid(m, R, ch, (.076, l[-1]), t=l / l[-1], s=[0, .34, .66, 1], crease=30); facing(m, w)
+        q = [(-.002, RAIL[0]), (pr, RAIL[0]), (pr, RAIL[1]), (-d, RAIL[1]), (-d, SILL)]; l = np.cumsum([0] + [math.dist(a, b) for a, b in zip(q, q[1:])]); R = side([[A(e[i](k)[0], y, e[i](k)[1]) for i in (0, 1)] for k, y in q]); grid(m, R, "grailc" if s else "grail", (l[-1], np.linalg.norm(R[1][0] - R[1][1])), s=l / l[-1], crease=30); facing(m, (0, -1, 0))
+        if s: a, b = rear(pr), A(GW - .0002, GS - .0075); poly(m, [(s * a[0], RAIL[0], a[1]), (s * a[0], T1 + o, a[1]), (s * b[0], T1 + o, b[1]), (s * b[0], RAIL[0], b[1])], "gpend", (s, 0, -1))          # the frame ends on the side wall
+
+
+def headlamp(m, k=1):
+    """Second landing light, in the right cheek beside the glass (photos 36, 228): looks forward, down and a little outwards out of a smooth fairing that grows out of the skin. The whole ring stands clear of the skin: where the skin cuts into the ring, the fairing folds and the lens is cut.
+    k = 2: every second corner and no rounding, for the next level."""
+    f = norm(A(.25, -.70, .67)); u = norm(np.cross(A(0, 1, 0), f)); v = np.cross(f, u); o = A(.580, -.792, 2.474)          # the same axes as lathe() takes, so ring and lens share their corners
+    Q = np.linspace(0, 2 * np.pi, 15); on = lambda q, r: o + (u * math.cos(q) + v * math.sin(q)) * r; ring = lambda r, h: [on(q, r) + f * h for q in Q]
+
+    def deep(p):
+        """How far behind p, along the axis of the lamp, the skin is."""
+        lo, hi = -.05, .30
+        for _ in range(24): k_ = (lo + hi) / 2; w = p - f * k_; lo, hi = (lo, k_) if w[1] > hull_y(w[0], w[2]) + .008 else (k_, hi)
+        return hi
+
+    foot = []
+    for q in Q: c = on(q, .112 + (.004 + min(.046, .40 * deep(on(q, .112)))) * (.60 + .40 * math.cos(q))); foot.append(c - f * deep(c))          # the deeper the skin, the wider the foot; narrow beside the glass, where the cheek ends
+    rim = ring(.112, .004); mid = [(a + b) / 2 + (norm(b - o) + f) * .010 * min(1, np.linalg.norm(a - b) / .08) for a, b in zip(foot, rim)]; G = [foot, mid, rim, ring(.112, .018), ring(.092, .022)]; l = np.cumsum([0] + [float(np.mean(np.linalg.norm(np.array(a) - np.array(b), axis=1))) for a, b in zip(G, G[1:])])
+    i = [0, 1, 2, 3, 4] if k == 1 else [0, 3, 4]; grid(m, [G[j][::k] for j in i], "glamp", (l[-1], .75), s=(l / l[-1])[i], t=(Q / Q[-1])[::k], crease=40); away(m, o - f * .12)
+    lathe(m, [(.022, .092), (.010, .052), (.004, 0)] if k == 1 else [(.022, .092), (.004, 0)], 14 // k, "glampl", tuple(f), o, mat="lamp")
 
 
 def gondola(m, lv):
-    ref = (0, -1.1, 1.3); q3 = lambda s: [A(s * GX, 0, GF), A(s * GW, 0, GS)]; up = lambda p, y: A(p[0], y, p[2])
+    ref = (0, -1.0, 1.4); T1 = hull_y(GW, GS); up = lambda s, p, y: A(s * p[0], y, p[1]); C0, C1 = (GW, GS), (GX, GF)
     if lv == 0:
-        G = []; c = .10; an = np.radians([0, 30, 60, 90]); st = [(GS, GB, GW), (1.55, GB, GW), *STERN]
-        for z, b, w in st: k = min(c + .10 * np.clip((.62 - z) / .5, 0, 1), (-.72 - b) / 2, .7 * w); e = [(-w, -.72, z)] + [(-w + k - k * np.cos(q), b + k - k * np.sin(q), z) for q in an]; G.append(e + [(-x, y, q) for x, y, q in e[::-1]])
-        L_ = np.cumsum([0] + [np.hypot(p[0] - q[0], p[1] - q[1]) for p, q in zip(st, st[1:])]); grid(m, G, "gond", (2.9, 2.3), s=L_ / L_[-1], t=[0, .28, .30, .32, .34, .66, .68, .70, .72, 1], crease=40); away(m, ref)
-        # tub under the glass: rows go down and curl under, columns go round the front
-        plan = [(-GW, GS, 1, 0), (-BULGE[0], BULGE[2], .811, -.585), (-GX, GF, .512, -1), (-EMB, GF, .40, -1)]          # x, z, and how far the column moves in where the tub curls under. The last one moves too: standing still it crossed its neighbour
-        plan += [(-x, z, -a, b) for x, z, a, b in plan[::-1]]; row = [(SILL, 0.), (OPEN[1], 0.), (OPEN[0], 0.)] + [(GB + c - c * np.sin(q), c - c * np.cos(q)) for q in an]
-        P = [[(x + a * i, y, z + b * i) for x, z, a, b in plan] for y, i in row]; tt = np.cumsum([0] + [np.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(plan, plan[1:])]); ss = np.cumsum([0] + [np.hypot(a[0] - b[0], a[1] - b[1]) for a, b in zip(row, row[1:])]); grid(m, P, "gtub", (ss[-1], tt[-1]), s=ss / ss[-1], t=tt / tt[-1], skip=lambda i, j: j == 3 and i == 1, crease=35); away(m, ref)
-        poly(m, P[-1], "gbot", (0, -1, 0))
-        # gun port: open, with a raised rim
-        lo, hi = OPEN; w = .016; f_ = GF + .010
-        o = [(-EMB - w, lo - w), (EMB + w, lo - w), (EMB + w, hi + .010), (-EMB - w, hi + .010)]; i_ = [(-EMB, lo), (EMB, lo), (EMB, hi), (-EMB, hi)]; loop = lambda q, z: [(x, y, z) for x, y in q + q[:1]]
-        grid(m, [loop(o, GF - .002), loop(o, f_), loop(i_, f_), loop(i_, GF - .020)], "grim", (.05, 1.0), crease=30); away(m, (0, (lo + hi) / 2, GF - .5))
-        g = m.g[-1]; T_ = g[0][g[2]]; n_ = np.cross(T_[:, 1] - T_[:, 0], T_[:, 2] - T_[:, 0]); k = np.argmax(np.abs(n_[:, 2])); g[2] = g[2][:, ::-1] if n_[k, 2] < 0 else g[2]
-        # glazing: real glass in a riveted frame
-        T_ = -.845; fan(m, [A(x, y, GF) for x, y in ((-GX, SILL), (GX, SILL), (GX, T_), (-GX, T_))], A(0, (SILL + T_) / 2, GF), (0, 0, 1)); fr = dict(mat="skin", dens=.7, cap=True); gframe(m)
+        G = []
+        for z, b, w in KEEL: h = tubsec(z, b, w); G.append([(-x, y, z) for x, y in h] + [(x, y, z) for x, y in h[::-1]])
+        grid(m, G, "gond", (2.5, 1.6), s=KEELS / KEELS[-1], t=[0, .20, .23, .26, .29, .32, .68, .71, .74, .77, .80, 1], crease=40); away(m, ref)
+        # tub under the glass. Columns: point under the glass, point on the edge of the bottom, height of the rounding, how far the wall swells between the two. The last column is the edge of the port, there the rounding is only a lip
+        col = [(C0, (GW - .12, GS), .16, 0), ((.3175, 2.35), (.262, 2.337), .14, .010), (C1, (.225, 2.362), .10, 0), ((EMB, GF), (EMB, 2.374), OPEN[0] - GB, 0)]; n = norm(A(GF - GS, GW - GX)); P = [[], [], [], [], [], [], []]
+        for s, c in [(1, c) for c in col] + [(-1, c) for c in col[::-1]]:
+            p, q, h, k = np.array(c[0]), np.array(c[1]), c[2], c[3]; r = p + n * k; P[0].append(up(s, p, SILL)); P[1].append(up(s, p, OPEN[1]))
+            for i, a in enumerate(np.radians((0, 22.5, 45, 67.5, 90))): P[2 + i].append(up(s, q + (r - q) * math.cos(a), GB + h * (1 - math.sin(a))))
+        P = np.array(P); tt = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[2], axis=0), axis=1))]); ss = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P[:, 1:3], axis=0), axis=2).mean(1))]); grid(m, P, "gtub", (ss[-1], tt[-1]), s=ss / ss[-1], t=tt / tt[-1], skip=lambda i, j: j == 3 and i == 1, crease=35); away(m, ref)
+        flatpoly(m, P[-1][:, [0, 2]], lambda x, z: (x, GB, z), "gbot", (0, -1, 0))
+        # gun port: a recess with a riveted plate, and in the plate a notch for the gun, open at the top (photos: Mi-4AV, Vantaa). Nothing of it turns with the gunner
+        lo, hi = OPEN; e, (sx, sy), (kx, ky) = EMB, *SLOT; back, thin_ = PLATE - .010, GF - .015; notch = [(sx, sy), (kx, ky), (-kx, ky), (-sx, sy)]
+        grid(m, [[(x, y, z) for x, y in ((e, hi), (e, lo), (-e, lo), (-e, hi))] for z in (GF, PLATE)], "grim", (.045, .76), crease=30); facing(m, (-1, 0, 0)); flatpoly(m, [(-e, PLATE), (-e, GF), (e, GF), (e, PLATE), (sx, PLATE), (sx, thin_), (-sx, thin_), (-sx, PLATE)], lambda x, z: (x, hi, z), "grimt", (0, -1, 0))
+        flatpoly(m, [(-e, lo), (e, lo), (e, hi), (sx, hi), *notch, (-sx, hi), (-e, hi)], lambda x, y: (x, y, PLATE), "gplate", (0, 0, 1))
+        # glazing: real glass in riveted frames
+        gframe(m); fan(m, [A(x, y, GF) for x, y in ((-GX, SILL), (GX, SILL), (GX, GT), (-GX, GT))], A(0, (SILL + GT) / 2, GF), (0, 0, 1))
         for s in (-1, 1):
-            a, b = q3(s); q = [up(a, SILL), up(b, SILL), up(b, T_), up(a, T_)]; fan(m, q, sum(q) / 4, (s * .8, 0, .6))
-            tube(m, [(s * .242, -.919, 2.244), (s * .33, -.945, 2.262), (s * .40, -.925, 2.20), (s * .418, -.822, 2.155)], .009, 5, "gpipe", **fr)          # the outer end goes into the belly
-        # what is seen through the glass
-        i_ = dict(sheet="int", mat="metalint", dens=.6); x, z0 = GW - .008, 1.02
-        f = GB + .016; b_ = x - .050; fl = lambda y: b_ + (x - b_) * min(1, (y - f) / .09)          # the floor lies above the rounded corners of the tub
-        for s in (-1, 1): poly(m, [(s * x, f + .09, z0), (s * x, f + .09, GS), (s * x, -.80, GS), (s * x, -.80, z0)], "gins", (-s, 0, 0), **i_); poly(m, [(s * b_, f, z0), (s * b_, f, GS), (s * x, f + .09, GS), (s * x, f + .09, z0)], "gins2", (-s, 1, 0), **i_)
-        poly(m, [(-b_, f, z0), (b_, f, z0), (x, f + .09, z0), (x, -.80, z0), (-x, -.80, z0), (-x, f + .09, z0)], "ginb", (0, 0, 1), **i_); poly(m, [(-b_, f, z0), (b_, f, z0), (b_, f, GS), (.25, f, 2.08), (-.25, f, 2.08), (-b_, f, GS)], "ginf", (0, 1, 0), **i_)
-        e = EMB; poly(m, [(-e, f, 2.08), (e, f, 2.08), (e, LEDGE, 2.08), (-e, LEDGE, 2.08)], "ginp", (0, 0, -1), **i_)          # inner side of the tub, low in the middle: there the gunner looks over the gun
-        poly(m, [(-e, LEDGE, 2.08), (e, LEDGE, 2.08), (e, LEDGE, GF - .020), (-e, LEDGE, GF - .020)], "gshelf2", (0, 1, 0), **i_)
+            q = [up(s, C1, SILL), up(s, C0, SILL), up(s, C0, T1), up(s, C1, GT)]; fan(m, q, sum(q) / 4, (s * .54, 0, .84))
+            tube(m, [(s * x, y, z) for x, y, z in ((.250, GT + .012, 2.420), (.262, -.655, 2.436), (.300, -.700, 2.446), (.345, -.712, 2.452), (.392, -.712, 2.456))], .009, 5, "gpipe", mat="skin", dens=.7, cap=True)          # hoses from the upper corners of the front pane into the cheeks
+            lathe(m, [(-.003, .008), (.004, .012), (.016, .012), (.021, 0)], 6, "gknob", (0, -1, 0), (s * .228, GB, 2.350), mat="skin", dens=1.)          # drain plugs at both front corners
+        # what is seen through the glass: the lining, the front wall with its shelf, and the well above, where the head of the gunner is
+        i_ = dict(sheet="int", mat="metalint", dens=.6); n2 = norm(A(GF - GS, GW - GX)); w0, w1 = A(GW, GS) - n2 * .018, A(GX - .018 * (1 - n2[1]) / n2[0], GF - .018); (x, zf), z0, y0 = w0, 1.02, -.58; d_ = GW - x; f = keel(zf) + d_; b_ = GW - .12; I0, I1 = (x, zf), (.225, back); R = []
+        for z, y in ((z0, None), (GH, y0), (zf, y0)): h = tubsec(z, keel(z), GW, 2, d_, y); R.append([(-a, b, z) for a, b in h] + [(a, b, z) for a, b in h[::-1]])
+        grid(m, R, "gins", (1.27, 2.2), "int", "metalint", .6, crease=30); away(m, ref); g = m.g[-1]; g[2] = g[2][:, ::-1]; poly(m, R[0], "ginb", (0, 0, 1), **i_)
+        flatpoly(m, [(b_, zf), I1, (-I1[0], back), (-b_, zf)], lambda a, z: (a, f, z), "ginf", (0, 1, 0), **i_)
+        flatpoly(m, [(-I1[0], f), (I1[0], f), (I1[0], SILL), (sx, SILL), *notch, (-sx, SILL), (-I1[0], SILL)], lambda a, y: (a, y, back), "ginp", (0, 0, -1), **i_)
+        grid(m, [[(a, y, z) for a, y in ((sx, SILL), *notch, (-sx, SILL))] for z in (back, PLATE)], "gnotch", (.010, .42), **i_); facing(m, (-1, 0, 0)); grid(m, [[(a, y, z) for a, z in ((sx, back), (sx, thin_), (-sx, thin_), (-sx, back))] for y in (hi, SILL)], "gnotch2", (.014, .20), **i_); facing(m, (-1, 0, 0))
+        flatpoly(m, [(x, zf), C0, C1, (-GX, GF), (-GW, GS), (-x, zf), (-I1[0], back), (-sx, back), (-sx, thin_), (sx, thin_), (sx, back), I1], lambda a, z: (a, SILL, z), "gshelf", (0, 1, 0), **i_)
+        h = tubsec(zf, keel(zf), GW, 2, d_, SILL)
         for s in (-1, 1):
-            poly(m, [(s * e, f, 2.08), (s * .25, f, 2.08), (s * .25, SILL, 2.08), (s * e, SILL, 2.08)], "ginp2", (0, 0, -1), **i_); poly(m, [(s * e, LEDGE, 2.08), (s * e, LEDGE, GF - .020), (s * e, SILL, GF - .020), (s * e, SILL, 2.08)], "gnotch", (-s, 0, 0), **i_)
-            poly(m, [(s * .25, f, 2.08), (s * b_, f, GS), (s * x, f + .09, GS), (s * x, SILL, GS), (s * .25, SILL, 2.08)], "ginc", (-s, 0, -1), **i_); poly(m, [(s * e, SILL, 2.08), (s * .25, SILL, 2.08), (s * GX, SILL, GF), (s * e, SILL, GF)], "gshelf", (0, 1, 0), **i_)
-            poly(m, [(s * .25, SILL, 2.08), (s * x, SILL, GS), (s * GW, SILL, GS), (s * GX, SILL, GF)], "gshelf3", (0, 1, 0), **i_)
-        gunstand(m)
-        box(m, (0, f + .025, 1.32), (.44, .05, .42), "gcush", "int", "leather", .6)
-        for y in (-.97, -1.08): tube(m, [(-x, y, 1.12), (x, y, 1.12)], .013, 5, "gbar", "int", "metalint", .5)
-        lathe(m, [(-.02, .165), (.030, .160), (.042, .140), (.044, 0)], 16, "gant", (0, -1, -.235), (0, -1.495 + .012, .45), mat="skin")          # round antenna under the tail end
-        y = hull_y(.52, 2.0); ax_, o = (0, -.20, .98), A(.52, y - .005, 2.0); lathe(m, [(-.36, .0), (-.26, .055), (-.10, .100), (.03, .115), (.08, .112), (.090, .100)], 12, "glamp", ax_, o, mat="skin"); lathe(m, [(.090, .100), (.070, .055), (.062, 0)], 12, "glampl", ax_, o, mat="lamp")          # second landing light, on the right only
+            grid(m, [[(s * a, y, zf) for a, y in h], [(s * I1[0], y, back) for _, y in h]], "ginc", (.17, .22), **i_); facing(m, (-s, 0, -1)); poly(m, [up(s, w0, T1), up(s, w1, GT), up(s, w1, y0), up(s, w0, y0)], "gwellc", (-s, 0, -1), **i_)
+        r = GH + .0005; poly(m, [(-x, hull_y(x, GH) - .004, r), (0, hull_y(0, GH) - .004, r), (x, hull_y(x, GH) - .004, r), (x, y0, r), (-x, y0, r)], "gwellb", (0, 0, 1), **i_); poly(m, [(-w1[0], GT, w1[1]), (w1[0], GT, w1[1]), (w1[0], y0, w1[1]), (-w1[0], y0, w1[1])], "gwellf", (0, 0, -1), **i_)
+        flatpoly(m, [(x, r), tuple(w0), tuple(w1), (-w1[0], w1[1]), (-w0[0], w0[1]), (-x, r)], lambda a, z: (a, y0, z), "gwellt", (0, -1, 0), **i_)
+        t_ = norm(A(0, keel(1.6) - keel(1.2), .4)); y_ = np.cross(t_, A(1, 0, 0)); on = dict(R=np.stack([A(1, 0, 0), y_, t_], 1), faces="xXYzZ"); at = lambda x, h, z: A(x, keel(z) + d_, z) + y_ * h
+        box(m, at(.09, .030, 1.42), (.38, .06, .40), "gcush", "int", "leather", .6, **on); box(m, at(-.190, .095, 1.44), (.17, .19, .30), "gammo", "int", "metalint", .8, **on)          # seat and the ammunition box beside it, behind the reach of the gun; both stand on the sloping floor
+        for y in (-.955, -1.060): tube(m, [(-x, y, 1.12), (x, y, 1.12)], .013, 5, "gbar", "int", "metalint", .5)
+        k = (keel(.40) - keel(.54)) / .14; o = A(0, keel(.47), .47); lathe(m, [(-.02, .165), (.026, .160), (.038, .140), (.040, 0)], 16, "gant", (0, -1, -k), o + A(0, -.004, 0), mat="skin")          # round antenna under the tail end
+        headlamp(m)
         return
-    st = [(GF, -.86, GX), (GF, -1.47, GX), (GS, GB, GW)] + [STERN[i] for i in ((0, 2, 4, 6) if lv < 2 else (0, 3, 6))]; G = []
-    for z, b, w in st:
-        c = min(.07, (-.72 - b) / 3, .7 * w); G.append([(-w, -.72, z), (-w, b + c, z), (-w + c, b, z), (w - c, b, z), (w, b + c, z), (w, -.72, z)] if lv < 2 else [(-w, -.72, z), (-w, b, z), (w, b, z), (w, -.72, z)])
-    grid(m, G, "gond", (2.6, 2.1), s=[0, .12, .22, .58, .80, .90, 1] if lv < 2 else [0, .12, .22, .58, .80, 1], t=[0, .30, .34, .66, .70, 1] if lv < 2 else [0, .32, .68, 1], crease=30); away(m, ref)
-    poly(m, [(-EMB, OPEN[0], GF + .004), (EMB, OPEN[0], GF + .004), (EMB, OPEN[1], GF + .004), (-EMB, OPEN[1], GF + .004)], "gport", (0, 0, 1), mat="dark", dens=.3)
-    k = GX - .012; poly(m, [(-k, SILL, GF + .006), (k, SILL, GF + .006), (k, -.87, GF + .006), (-k, -.87, GF + .006)], "gwin", (0, 0, 1), mat="glassdark", dens=.5)
+    if lv < 2: headlamp(m, 2)
+    six = lv < 3; half = lambda z, b, w, top: [q for i, q in enumerate(tubsec(z, b, w, 2, 0., top)) if i in ((0, 1, 3) if six else (0, 3))]; both = lambda h, z: [(-x, y, z) for x, y in h] + [(x, y, z) for x, y in h[::-1]]
+    K = [KEEL[i] for i in ((0, 1, 3, 5, 6, 8) if lv < 2 else (0, 3, 5, 8))]; G = [both(half(z, b, w, None), z) for z, b, w in K]; grid(m, G, "gond", (2.5, 1.6), s=np.interp([-k[0] for k in K], [-k[0] for k in KEEL], KEELS / KEELS[-1]), t=[0, .20, .32, .68, .80, 1] if six else [0, .32, .68, 1], crease=40); away(m, ref)
+    h = [(GX, GT), (GX, GB + .10), (GX - .045, GB)] if six else [(GX, GT), (GX, GB)]; F0 = both(h, GF); grid(m, [[(x, GT, GF) for x, _, _ in F0], F0, [(x, T1 if i in (0, len(F0) - 1) else y, z) for i, (x, y, z) in enumerate(G[0])]], "gfar", (.9, 1.6), crease=30); away(m, ref)          # front of the far levels: one sheet with the panes and the port laid on it
+    lo, hi = OPEN; poly(m, [(-EMB, lo, GF + .004), (EMB, lo, GF + .004), (EMB, hi, GF + .004), (-EMB, hi, GF + .004)], "gport", (0, 0, 1), dens=.6)
+    k = GX - .012; poly(m, [(-k, SILL, GF + .006), (k, SILL, GF + .006), (k, GT - .024, GF + .006), (-k, GT - .024, GF + .006)], "gwin", (0, 0, 1), mat="glassdark", dens=.5)
     if lv < 3:
-        for s in (-1, 1): a, b = q3(s); d = b - a; o = A(s * .81, 0, .585) * .006; a, b = a + d * .06 + o, b - d * .06 + o; poly(m, [up(a, SILL), up(b, SILL), up(b, -.86), up(a, -.87)], "gwin2", (s, 0, 1), mat="glassdark", dens=.5)
+        for s in (-1, 1): a, b = A(*C1), A(*C0); d = b - a; o = norm(A(GF - GS, GW - GX)) * .006; y = lambda q: GT + (T1 - GT) * q - .034; a, b = a + d * .08 + o, a + d * .92 + o; poly(m, [up(s, a, SILL), up(s, b, SILL), up(s, b, y(.92)), up(s, a, y(.08))], "gwin2", (s, 0, 1), mat="glassdark", dens=.5)
 
 
 def bolt(m, n, o, r, h):
@@ -792,10 +862,9 @@ def gear(m, lv, wheels=True, merged=False, sides=None):
             tube(m, [Q(0, -1.225), Q(0, -1.27), Q(.018, -1.325), Q(.060, -1.365), Q(.105, -1.40), Q(.135, -1.47), A(nx[0] + s * .135, nx[1] + .004, nx[2])] if lv == 0 else [Q(0, -1.225), Q(.05, -1.355), Q(.135, -1.46), A(nx[0] + s * .135, nx[1], nx[2])], [.050, .050, .048, .048, .047, .043, .034] if lv == 0 else .044, 8 if lv == 0 else 5, "fork", cap=True, part=own(pn))
             tube(m, [nx + A(s * (.11 if lv == 0 else .175), 0, 0), nx - A(s * .02, 0, 0)], .030, 8 if lv == 0 else 5, "naxle", cap=lv > 0, part=own(pn))
             if lv == 0: lathe(m, [(.092, .028), (.097, .047), (.173, .047), (.179, .031), (.190, .027), (.192, 0)], 10, "naxlek", (s, 0, 0), nx, part=own(pn))          # eye at the end of the fork, with the nut of the axle
-            for x, w in ((.68, 1.80), (.30, 2.42)):
-                a0, a1 = Q(-.02, -1.05), A(s * x, hull_y(x, w) + .06, w); tube(m, [a0, a1], .024, 8 if lv == 0 else 5, "nbr")
-                if lv == 0:
-                    q = min(np.linspace(.5, 1, 101), key=lambda q: abs((a0 + (a1 - a0) * q)[1] - hull_y(*(a0 + (a1 - a0) * q)[[0, 2]]))); pad(m, a0 + (a1 - a0) * q, a1 - a0, (.085, .15, .034), "nfoot2")
+            for x, w in ((.68, 1.80), (.30, 2.70)):          # the front one ends on the flat underside in front of the gondola, clear of the cheek (photos 35, 36, 188, 228)
+                a0, a1 = Q(-.02, -1.05), A(s * x, hull_y(x, w), w); d_ = norm(a1 - a0); tube(m, [a0, a1 + d_ * (.045 if lv == 0 else .09)], .024, 8 if lv == 0 else 5, "nbr")
+                if lv == 0: pad(m, a1, d_, (.085, .15 if w < 2 else .115, .034), "nfoot2")
         if lv == 0:
             lathe(m, [(0, .045), (0, .084), (.007, .092), (.075, .092), (.135, .082), (.185, .062), (.225, .034), (.240, 0)], 14, "ndome" + "LR"[s > 0], tuple(norm(top - jn)), axis(-.585), mat="skin")          # swelling of the skin over the end of the leg (photos 188, 209), below the louvre panel. It ends in a flat edge square to the leg: the leg and the pitot pipe come out of the flat face, so their line is clean. A dome on the slope of the skin gave a ragged one. Painted as the skin, so each side has its own piece
             for y, r in ((-1.045, .068), (-1.115, .062)): lathe(m, [(-.025, .030), (-.02, r), (.02, r), (.025, .030)], 8, "ncol", tuple(norm(top - jn)), axis(y))
@@ -987,7 +1056,7 @@ def cockpit(m, lv=0):
 LEVELS, WLEVELS, FEW = (0, MID, 1, FAR, LAST), (0, 1, FAR, LAST), (290, 299)          # what the LODs of the hull and of the wreck are built from: each step drops about half of the triangles. PR has no vehicle with more than five and asks for less than 300 triangles in the last one (RealityDocs, Setting Cull and LOD Distances)
 PLAIN = 2.5          # canopy for the collision of the soldiers: flat panes under the roof of level 2, whose edge fits the skin behind it
 LEGS = ("wheelfar", "oleo", "nleg")          # not thinned in the last LOD: wheels and legs are so small against the hull that they would go first
-SMALL = ("gask", "lidw", "hoodw", "net", "slat", "lring", "land", "vent", "hhead", "hdisc", "hleg", "gpipe", "wiper_cap", "wiperb", "earlamp", "brktl", "brktp", "brktq", "hose2", "hosef", "dhingep", "antd", "mast", "wire", "gant", "hold")          # left out at MID: too small to see from 30 m, or the texture shows the same place
+SMALL = ("gask", "lidw", "hoodw", "net", "slat", "lring", "land", "vent", "gpipe", "gknob", "wiper_cap", "wiperb", "earlamp", "brktl", "brktp", "brktq", "hose2", "hosef", "dhingep", "antd", "mast", "wire", "gant", "hold")          # left out at MID: too small to see from 30 m, or the texture shows the same place
 
 
 def middle(c):
@@ -996,7 +1065,7 @@ def middle(c):
     bits(b, 0); m.g += [g for g in b.g if g[3] != "body" and g[4] != "glass"]; m.g = [g for g in m.g if not g[3].startswith(SMALL)]; return m
 
 
-CULL = ("bleg", "ndome", "exh", "stepr", "stepb", "stepl", "nleg_cap", "nbr", "sillbar", "pitot", "ledge", "wiper", "collar", "ncol", "nfoot", "slatr", "brkt", "ant", "lring", "gearbox", "mastfair", "skid", "dhinge", "hbr", "hrail", "hose", "oleo_cap", "axle", "naxle", "fork_cap", "varm", "tgear", "fincap", "earlamp", "beacon", "tread", "gant", "glamp", "gpipe", "stabL", "cycg_cap", "hold", "tailcap")          # parts, by the start of their name, whose hidden triangles are dropped. Not the gun stand: its near side is hidden from outside, but the gunner sees it
+CULL = ("bleg", "ndome", "exh", "stepr", "stepb", "stepl", "nleg_cap", "nbr", "sillbar", "pitot", "ledge", "wiper", "collar", "ncol", "nfoot", "slatr", "brkt", "ant", "lring", "gearbox", "mastfair", "skid", "dhinge", "hbr", "hrail", "hose", "oleo_cap", "axle", "naxle", "fork_cap", "varm", "tgear", "fincap", "earlamp", "beacon", "tread", "gant", "glamp", "gpipe", "gknob", "stabL", "cycg_cap", "hold", "tailcap")          # parts, by the start of their name, whose hidden triangles are dropped.
 
 
 def buried(m):
@@ -1169,6 +1238,6 @@ def tailrotor(c, lv, blur=False):
     elif lv == 1: tube(b, [(0, .02, 0), (0, .29, 0)], .045, 5, "tgrip", cap=True)
     m.g += turned(b, 3, "x").g
     if lv < 2: lathe(m, [(-.08, 0), (-.075, .055), (-.055, .078), (.045, .078), (.062, .055), (.092, .040), (.098, 0)] if lv == 0 else [(-.08, 0), (-.05, .08), (.05, .08), (.095, 0)], 12 if lv == 0 else 5, "thub", (1, 0, 0), (0, 0, 0))
-    else: lathe(m, [(-.36, .045), (-.06, .075), (.06, .075), (.09, 0)], 4, "thub", (1, 0, 0), (0, 0, 0))          # its shaft reaches the fin: the farthest hull has no gearbox
+    else: lathe(m, [(-TAIL[0], .045), (-.06, .075), (.06, .075), (.09, 0)], 4, "thub", (1, 0, 0), (0, 0, 0))          # its shaft reaches the middle of the fin: the farthest hull has no gearbox, and its fin is a single sheet
     if blur: disk(m, R_TAIL, "x", 1, 12 if lv < 2 else 8, .02)
     return m

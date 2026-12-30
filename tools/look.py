@@ -4,6 +4,7 @@ python3 look.py --cas mil_ahe_mi4_mixed out.png 'eye;target;field of view' ...  
 python3 look.py --pit out.png 'eye;target;field of view' ...                               the pilots' own cockpit
 python3 look.py --split out.png 'eye;target;field of view' ...                             every place four times: whole, colour alone, relief alone, corner normals alone. A stain is in one of the three, and this shows in which
 python3 look.py --back out.png LEVEL 'centre x,y,z;half size;view direction x,y,z' ...     clay straight from model.py: back faces (holes in game) are red, and the names of the parts that show them are printed
+python3 look.py --who hull 'eye;target;field of view' x,y [x,y ...]                        names: which parts lie under these pixels of such a picture, nearest first, with the distance and whether the front or the back is seen. Instead of hull: s5, at, mx, af (with these racks), pit, cabin
 A dark dashed line at a joint is nearly always a real gap or step. Look at it with --back before calling it a rendering artefact."""
 import sys
 from collections import Counter
@@ -62,8 +63,27 @@ def inside(a):
     i, (e, t, f) = a; im = Image.fromarray(headview.job(("", num(e), num(t), float(f), False, 900, 640, None))); ImageDraw.Draw(im).text((8, 6), str(i), fill="yellow"); return np.asarray(im)
 
 
+
+def who(kind, eye, at, fov, px, W=900, H=640):
+    """The parts on the line of sight through a pixel, nearest first: (metres, name, front or back)."""
+    import cas, model as M
+    from bake import OFF
+    from meshlib import Charts, norm, A
+    G = parts(0) if kind not in ("pit", "cabin") else [(g[4], g[3], (g[0] + np.asarray(OFF.get(g[5], (0, 0, 0)), float))[g[2]]) for g in M.inside(Charts(), int(kind == "cabin")).g]
+    if kind in ("s5", "at", "mx", "af"): G += [(g[4], g[3], g[0][g[2]]) for g in cas.racks(Charts(), {"s5": cas.S5, "at": cas.AT, "mx": cas.MX, "af": cas.AF}[kind], 0).g]
+    T = np.concatenate([t for _, _, t in G]); I = np.concatenate([np.full(len(t), i) for i, (_, _, t) in enumerate(G)]); eye, at = A(*eye), A(*at); f = norm(at - eye); r = norm(np.cross(A(0, 1, 0), f)); u = np.cross(f, r); s = H / 2 / np.tan(np.radians(fov / 2)); a, b = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]; o = []
+    for x, y in px:
+        d = norm(f + r * (x + .5 - W / 2) / s - u * (y + .5 - H / 2) / s); p = np.cross(d, b); e = np.einsum("ij,ij->i", a, p); e = np.where(abs(e) < 1e-14, 1e-14, e); q = eye - T[:, 0]; h = np.einsum("ij,ij->i", q, p) / e; c = np.cross(q, a); v = c @ d / e; t = np.einsum("ij,ij->i", b, c) / e; k = np.nonzero((h >= 0) & (v >= 0) & (h + v <= 1) & (t > 1e-4))[0]; k = k[np.argsort(t[k])]
+        o.append([(float(t[j]), G[I[j]][1], "front" if np.cross(a[j], b[j]) @ d < 0 else "back") for j in k])
+    return o
+
+
 if __name__ == "__main__":
     import tour
+    if sys.argv[1] == "--who":
+        e, t, f = sys.argv[3].split(";"); px = [num(q) for q in sys.argv[4:]]
+        for q, h in zip(px, who(sys.argv[2], num(e), num(t), float(f), px)): print("%d,%d:" % tuple(q), ", ".join("%s %.3f %s" % (n, d, b) for d, n, b in h[:9]) or "sky")
+        sys.exit()
     a = sys.argv[1:]; mode = a.pop(0)[2:] if a[0].startswith("--") else ""; key = a.pop(0) if mode == "cas" else None; out = a.pop(0); l = float(a.pop(0)) if mode == "back" else 0; Q = [q.split(";") for q in a]; pool = lambda n: ProcessPoolExecutor(n, mp_context=get_context("fork"))
     if mode == "back":
         PARTS = parts(int(l) if l == int(l) else l); J = [(num(c), float(s), num(d)) for c, s, d in Q]

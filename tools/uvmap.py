@@ -6,11 +6,12 @@ from multiprocessing import get_context
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-import cas, preview as V
+import cas, falanga as F, preview as V
 from meshlib import raster
 from bf2map import dds
 
 O = V.P / "uv"; BACK, ONCE, TWICE, LINE, INK = (40, 46, 54), (92, 103, 117), (52, 118, 184), (236, 239, 243), (214, 219, 226)
+THIN = 9          # the last level of a mesh with more than three: thin() collapses its edges on the finished UV, so its triangles may run from piece to piece. It shows from 200 m on, where dozens of texels fall into one pixel of the screen; gaps are not measured there
 
 
 def gap(L, W, H, charts=(), far=12):
@@ -46,17 +47,17 @@ def gap(L, W, H, charts=(), far=12):
 
 
 def charts(t):
-    k = "cas/ext" if "_racks_" in t else "pit" if t.endswith("_pit_c.dds") else "int" if t.endswith("_cockpit_c.dds") else "ext"; return json.loads(Path(f"work/mi4uv/{k}_uv.json").read_text())["r"].values()
+    k = "cas/ext" if "_racks_" in t else "falanga/ext" if t.startswith(F.N) else "pit" if t.endswith("_pit_c.dds") else "int" if t.endswith("_cockpit_c.dds") else "ext"; return json.loads(Path(f"work/mi4uv/{k}_uv.json").read_text())["r"].values()
 
 
 def sheets():
     """texture -> [(LOD, UV of the triangles, whether the plain picture shows it)] over all meshes that use it. Both inner meshes count as close ones; the wreck repeats the hull, so it is not shown."""
     sh = {}
-    for p in sorted(V.D.rglob("*.bundledmesh")) + sorted(cas.OUT.rglob("*_racks.bundledmesh")):
+    for p in sorted(V.D.rglob("*.bundledmesh")) + sorted(cas.OUT.rglob("*_racks.bundledmesh")) + [F.OUT / f"meshes/{F.GEO}.bundledmesh"]:
         m = V.load(p); X = m.vertices.reshape(-1, m.stride // 4); I = np.asarray(m.indices); hull = len(m.geoms) == 3
         for gi, G in enumerate(m.geoms):
             for l, L in enumerate(G):
-                for a in L.materials: t = a.maps[0].decode().split("/")[-1]; n = 0 if gi == 0 and hull else l; sh.setdefault(t, []).append((n, X[(I[a.istart:a.istart + a.inum].astype(int) + a.vstart).reshape(-1, 3)][..., 7:9], n == 0 and not (hull and (gi == 2 or gi == 0 and t.endswith("mi4_c.dds")))))
+                for a in L.materials: t = a.maps[0].decode().split("/")[-1]; n = 0 if gi == 0 and hull else THIN if l == len(G) - 1 > 2 else l; sh.setdefault(t, []).append((n, X[(I[a.istart:a.istart + a.inum].astype(int) + a.vstart).reshape(-1, 3)][..., 7:9], n == 0 and not (hull and (gi == 2 or gi == 0 and t.endswith("mi4_c.dds")))))
     return sh
 
 
@@ -87,15 +88,15 @@ def plain(t, near, w, h, note):
 
 
 def job(a):
-    t, L = a; f = next(d / "textures" / t for d in (V.D, cas.OUT) if (d / "textures" / t).exists()); c = dds.read(f)[..., :3]; h, w = c.shape[:2]; k = max(1, 2048 // w); W, H = w * k, h * k; wire, fill = Image.new("L", (W, H), 0), Image.new("L", (w, h), 0); d, e = ImageDraw.Draw(wire), ImageDraw.Draw(fill)
+    t, L = a; f = next(d / "textures" / t for d in (V.D, cas.OUT, F.OUT) if (d / "textures" / t).exists()); c = dds.read(f)[..., :3]; h, w = c.shape[:2]; k = max(1, 2048 // w); W, H = w * k, h * k; wire, fill = Image.new("L", (W, H), 0), Image.new("L", (w, h), 0); d, e = ImageDraw.Draw(wire), ImageDraw.Draw(fill)
     for l, uv, _ in L:
         for q in np.unique((uv * [W, H]).round().astype(int).reshape(-1, 6), axis=0):
             z = [tuple(map(int, q[i:i + 2])) for i in (0, 2, 4)]; e.polygon([(a / k, b / k) for a, b in z], fill=255)
             if l == 0: d.line(z + [z[0]], fill=255)
-    im = Image.fromarray(np.clip(c * 1.35, 0, 255).astype(np.uint8)).resize((W, H)); im.paste((255, 60, 200), mask=wire.point(lambda v: int(v * .75))); im.save(O / (t[:-4] + "_uv.png")); g = gap([u for _, u, _ in L], w, h, charts(t)); full = 100 * (np.asarray(fill) > 0).mean()
+    im = Image.fromarray(np.clip(c * 1.35, 0, 255).astype(np.uint8)).resize((W, H)); im.paste((255, 60, 200), mask=wire.point(lambda v: int(v * .75))); im.save(O / (t[:-4] + "_uv.png")); g = gap([u for n, u, _ in L if n != THIN], w, h, charts(t)); full = 100 * (np.asarray(fill) > 0).mean()
     plain(t, [u for _, u, on in L if on], w, h, f"{w} x {h}, at least {g[1]} px between pieces"); return f"{t} {w} {h} under parts {full:.0f} % | {g[0]} charts, smallest gap {g[1]} px (pairs with it {g[2]})"
 
 
 if __name__ == "__main__":
-    O.mkdir(parents=True, exist_ok=True); J = [(t, L) for t, L in sheets().items() if not t.endswith(("_rotor_c.dds", "_glass_c.dds")) and any((d / "textures" / t).exists() for d in (V.D, cas.OUT))]          # the gun uses stock textures
+    O.mkdir(parents=True, exist_ok=True); J = [(t, L) for t, L in sheets().items() if not t.endswith(("_rotor_c.dds", "_glass_c.dds")) and any((d / "textures" / t).exists() for d in (V.D, cas.OUT, F.OUT))]          # the gun uses stock textures
     with ProcessPoolExecutor(4, mp_context=get_context("fork")) as ex: print("\n".join(ex.map(job, J)))

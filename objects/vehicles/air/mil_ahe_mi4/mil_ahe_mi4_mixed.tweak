@@ -1,4 +1,4 @@
-rem Mi-4 Hound CAS S-5/9M14. Body, rotors, engine and wings are those of mil_the_mi4, see tools/cas.py
+rem Mi-4 Hound CAS S-5/9M17. Body, rotors, engine and wings are those of mil_the_mi4, see tools/cas.py
 ObjectTemplate.activeSafe PlayerControlObject mil_ahe_mi4_mixed
 ObjectTemplate.setNetworkableInfo BasicInfo
 ObjectTemplate.saveInSeparateFile 1
@@ -50,7 +50,7 @@ ObjectTemplate.Radio.spottedMessage heli_spotted
 rem ---EndComp ---
 rem ---BeginComp:VehicleHud ---
 ObjectTemplate.createComponent VehicleHud
-ObjectTemplate.vehicleHud.hudName "Mi-4 Hound CAS S-5/9M14"
+ObjectTemplate.vehicleHud.hudName "Mi-4 Hound CAS S-5/9M17"
 ObjectTemplate.vehicleHud.typeIcon Ingame\Vehicles\Icons\Hud\MenuIcons\menuIcon_ahe_medium.tga
 ObjectTemplate.vehicleHud.miniMapIcon Ingame\Vehicles\Icons\Minimap\mini_ahe_medium.tga
 ObjectTemplate.vehicleHud.miniMapIconLeaderSize Medium
@@ -98,7 +98,7 @@ ObjectTemplate.setPosition 0/0.3/2.9
 ObjectTemplate.addTemplate mil_ahe_mi4_mixed_Copilot
 ObjectTemplate.setPosition 0.47/0.97/1.18
 ObjectTemplate.addTemplate mil_ahe_mi4_mixed_Gunner
-ObjectTemplate.setPosition 0/-1.345/2.17
+ObjectTemplate.setPosition 0/-1.122/2.375
 ObjectTemplate.addTemplate mil_the_mi4_Rotorhead1
 ObjectTemplate.setPosition 0/-40/0
 ObjectTemplate.addTemplate mil_the_mi4_WingL
@@ -241,7 +241,7 @@ ObjectTemplate.setNetworkableInfo BasicInfo
 ObjectTemplate.createdInEditor 1
 rem ---BeginComp:VehicleHud ---
 ObjectTemplate.createComponent VehicleHud
-ObjectTemplate.vehicleHud.hudName "Mi-4 Hound CAS S-5/9M14"
+ObjectTemplate.vehicleHud.hudName "Mi-4 Hound CAS S-5/9M17"
 ObjectTemplate.vehicleHud.typeIcon Ingame\Vehicles\Icons\Hud\MenuIcons\menuIcon_ahe_medium.tga
 ObjectTemplate.vehicleHud.miniMapIconLeaderSize Medium
 ObjectTemplate.vehicleHud.vehicleIconPos 58/18
@@ -261,7 +261,7 @@ rem -------------------------------------
 ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_copilot_Ambient
 ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_copilot_AmbientDamaged
 ObjectTemplate.addTemplate mil_ahe_mi4_mixed_gunner_Standard
-ObjectTemplate.addTemplate mil_ahe_mi4_mixed_9M14_launcher
+ObjectTemplate.addTemplate mil_ahe_mi4_mixed_9M17_launcher
 ObjectTemplate.addTemplate mil_ahe_mi4_mixed_gunner_Sight
 ObjectTemplate.setPosition 0/0.71/0.66
 ObjectTemplate.addTemplate mil_ahe_mi4_mixed_CoPilot_Camera
@@ -351,7 +351,7 @@ ObjectTemplate.create PlayerControlObject mil_ahe_mi4_mixed_Gunner
 ObjectTemplate.setNetworkableInfo BasicInfo
 rem ---BeginComp:VehicleHud ---
 ObjectTemplate.createComponent VehicleHud
-ObjectTemplate.vehicleHud.hudName "Mi-4 Hound CAS S-5/9M14"
+ObjectTemplate.vehicleHud.hudName "Mi-4 Hound CAS S-5/9M17"
 ObjectTemplate.vehicleHud.typeIcon Ingame\Vehicles\Icons\Hud\MenuIcons\menuIcon_ahe_medium.tga
 ObjectTemplate.vehicleHud.miniMapIconLeaderSize Medium
 ObjectTemplate.vehicleHud.vehicleIconPos 66/13
@@ -373,8 +373,8 @@ ObjectTemplate.setPosition 0/0/0
 ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_Gunner_Ambient
 ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_Gunner_AmbientDamaged
 rem -------------------------------------
-ObjectTemplate.setSoldierExitLocation 1.95/0.545/0.83 45/0/0
-ObjectTemplate.altSoldierExitPosition -1.95/0.545/0.83
+ObjectTemplate.setSoldierExitLocation 1.95/0.322/0.625 45/0/0
+ObjectTemplate.altSoldierExitPosition -1.95/0.322/0.625
 ObjectTemplate.dontClearTeamOnExit 1
 ObjectTemplate.seatInformation mil_ahe_mi4_mixed_Gunner 0/0/0 0/0/0
 ObjectTemplate.toggleWeapon 1
@@ -437,16 +437,16 @@ ObjectTemplate.hasCollisionPhysics 0
 rem -------------------------------------
 ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_Gunner_Gunmount_RotationRpm
 ObjectTemplate.addTemplate mil_ahe_mi4_ubt
-ObjectTemplate.setPosition 0.003/-0.1/-0.12
+ObjectTemplate.setPosition -0.003/-0.1/-0.12
 ObjectTemplate.setRotation 0/-0.1816/0
 ObjectTemplate.addTemplate gpmg_zoomgun
 ObjectTemplate.addTemplate gpmg_camera_geom1_lod0
-ObjectTemplate.setPosition 0.006/0.14969/-0.42
+ObjectTemplate.setPosition 0/0.14969/-0.42
 ObjectTemplate.addTemplate gpmg_camera_geom1_lod0_Zoom
-ObjectTemplate.setPosition 0.006/0.14969/-0.42
+ObjectTemplate.setPosition 0/0.14969/-0.42
 rem -------------------------------------
 ObjectTemplate.setMinRotation 0/-4/0
-ObjectTemplate.setMaxRotation 0/50/0
+ObjectTemplate.setMaxRotation 0/55/0
 ObjectTemplate.setMaxSpeed 0/40/0
 ObjectTemplate.setAcceleration 0/1200/0
 ObjectTemplate.setInputToPitch PIMouseLookY
@@ -643,11 +643,11 @@ ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_gunner_Standard_Deploy3P
 
 ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_gunner_Standard_Zoom
 
-ObjectTemplate.create GenericFireArm mil_ahe_mi4_mixed_9M14_launcher
+ObjectTemplate.create GenericFireArm mil_ahe_mi4_mixed_9M17_launcher
 ObjectTemplate.createdInEditor 1
 rem ---BeginComp:WeaponHud ---
 ObjectTemplate.createComponent WeaponHud
-ObjectTemplate.weaponHud.hudName "9M14M MALYUTKA"
+ObjectTemplate.weaponHud.hudName "9M17M FALANGA"
 ObjectTemplate.weaponHud.guiIndex 60502
 ObjectTemplate.weaponHud.hasFireRate 0
 ObjectTemplate.weaponHud.hasRangeFinder 1
@@ -661,7 +661,7 @@ ObjectTemplate.createComponent MultiFireComp
 ObjectTemplate.fire.roundsPerMinute 60
 ObjectTemplate.fire.addFireRate 0
 ObjectTemplate.fire.useDummyProjectiles 1
-ObjectTemplate.fire.addBarrelName Gazelle_AT3_dummy
+ObjectTemplate.fire.addBarrelName ru_at_9m17m_dummy
 rem ---EndComp ---
 rem ---BeginComp:DefaultAmmoComp ---
 ObjectTemplate.createComponent DefaultAmmoComp
@@ -694,28 +694,28 @@ ObjectTemplate.floaterMod 0
 ObjectTemplate.hasMobilePhysics 0
 ObjectTemplate.aiTemplate ahe_agm_idx2_ai
 rem -------------------------------------
-ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_Fire1P
-ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_Fire1P_Outdoor
-ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_Fire3P
-ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_BoltClick
-ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_TriggerClick
-ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_SwitchFireRate
-ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_Reload1P
-ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_Reload3P
-ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_Deploy1P
-ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_Deploy3P
-ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M14_launcher_Zoom
-ObjectTemplate.addTemplate Gazelle_AT3_dummy
-ObjectTemplate.setPosition -2.55/-1.019/-0.73
-ObjectTemplate.addTemplate Gazelle_AT3_dummy
-ObjectTemplate.setPosition 1.61/-1.019/-0.73
+ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M17_launcher_Fire1P
+ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M17_launcher_Fire1P_Outdoor
+ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M17_launcher_Fire3P
+ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M17_launcher_BoltClick
+ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M17_launcher_TriggerClick
+ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M17_launcher_SwitchFireRate
+ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M17_launcher_Reload1P
+ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M17_launcher_Reload3P
+ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M17_launcher_Deploy1P
+ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M17_launcher_Deploy3P
+ObjectTemplate.addTemplate S_mil_ahe_mi4_mixed_9M17_launcher_Zoom
+ObjectTemplate.addTemplate ru_at_9m17m_dummy
+ObjectTemplate.setPosition -2.55/-0.915/-1.198
+ObjectTemplate.addTemplate ru_at_9m17m_dummy
+ObjectTemplate.setPosition 1.61/-0.915/-1.198
 rem -------------------------------------
-ObjectTemplate.projectileTemplate hot2_missile_tv
+ObjectTemplate.projectileTemplate ru_at_9m17m_tv
 ObjectTemplate.keepProjectiles 5
 ObjectTemplate.velocity 75
 ObjectTemplate.itemIndex 2
 
-ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M14_launcher_Fire1P
+ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M17_launcher_Fire1P
 ObjectTemplate.lowSamples 2147483647
 ObjectTemplate.mediumSamples 2147483647
 ObjectTemplate.soundFilename "objects/vehicles/land/ru_aav_tunguska/sounds/mono/missile_fire3.wav"
@@ -727,9 +727,9 @@ ObjectTemplate.pitch 1
 ObjectTemplate.pan 0.5
 ObjectTemplate.reverbLevel 1
 
-ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M14_launcher_Fire1P_Outdoor
+ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M17_launcher_Fire1P_Outdoor
 
-ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M14_launcher_Fire3P
+ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M17_launcher_Fire3P
 ObjectTemplate.lowSamples 2147483647
 ObjectTemplate.mediumSamples 2147483647
 ObjectTemplate.soundFilename "objects/vehicles/land/ru_aav_tunguska/sounds/mono/missile_fire4.wav"
@@ -742,9 +742,9 @@ ObjectTemplate.reverbLevel 1
 ObjectTemplate.minDistance 6
 ObjectTemplate.halfVolumeDistance 40
 
-ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M14_launcher_BoltClick
+ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M17_launcher_BoltClick
 
-ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M14_launcher_TriggerClick
+ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M17_launcher_TriggerClick
 ObjectTemplate.lowSamples 2147483647
 ObjectTemplate.mediumSamples 2147483647
 ObjectTemplate.soundFilename "objects/vehicles/land/us_tnk_m1a2/sounds/vehicle_weapon_trigger_click.wav"
@@ -756,13 +756,13 @@ ObjectTemplate.pitch 1
 ObjectTemplate.pan 0.5
 ObjectTemplate.reverbLevel 0.3
 
-ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M14_launcher_SwitchFireRate
+ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M17_launcher_SwitchFireRate
 
-ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M14_launcher_Reload1P
+ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M17_launcher_Reload1P
 
-ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M14_launcher_Reload3P
+ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M17_launcher_Reload3P
 
-ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M14_launcher_Deploy1P
+ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M17_launcher_Deploy1P
 ObjectTemplate.lowSamples 2147483647
 ObjectTemplate.mediumSamples 2147483647
 ObjectTemplate.soundFilename "common/sound/weapon_toggle_vehicle.wav"
@@ -774,9 +774,9 @@ ObjectTemplate.pitch 1
 ObjectTemplate.pan 0.5
 ObjectTemplate.reverbLevel 0
 
-ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M14_launcher_Deploy3P
+ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M17_launcher_Deploy3P
 
-ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M14_launcher_Zoom
+ObjectTemplate.activeSafe Sound S_mil_ahe_mi4_mixed_9M17_launcher_Zoom
 
 ObjectTemplate.create Camera mil_ahe_mi4_mixed_gunner_Sight
 ObjectTemplate.createdInEditor 1

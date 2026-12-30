@@ -1,0 +1,30 @@
+# UV and paint: lessons of the Mi-4
+
+Every point is a defect that was seen on a picture. The rules and formats are in [`SKILL.md`](SKILL.md), the table "what you see, why, what to do" in `pr-models/mistakes.md`.
+
+- **Lay a sheet out once: layout, paint, then the meshes.** A far LOD added after painting changed the packing, and on the armed versions the ring of the door window turned black and white and the hinges half black. Seven checks did not see it, and the Vietnamese version was right. Now `pack()` refuses to move painted charts, and `uvmatch.py` looks every triangle of the finished files up on the texture: for each pixel the painter stores the point of the machine it was painted for.
+- **Do not lay strips of different width into one shared piece.** The bar under the glass is twice as wide as the posts, and its rivets came out stretched. It is a piece of its own now (`grail`).
+- **A UV piece must hold the whole part.** The edge of a piece cut off the frame of a window, and one rim of the hood was missing. Continue masks and fields beyond the edge of the piece.
+- **Paint every pixel that a triangle touches**, not only those whose middle it covers (`rims()` in `paint.py`). A sharp corner of a UV piece may hold no middle at all; the paint of the next part flows in, and a coloured dot appears in the middle of a cap or a foreign tip on a narrow triangle. The reverse holds too: the margin of a piece (`beside()`) must not take pixels that lie closer to another piece, or the hull runs into the tips of small parts and leaves strokes in the middle of a cap.
+- **Split a face that crosses a fold line of the UV corner by corner**: each corner goes to its own side (`split()`). A face sent to one side as a whole drags its far corner off the sheet, the piece covers itself, and the paint tears into wedges around the hood windows. `uvself.py` finds it. `uvmatch.py` cannot, because every triangle by itself reads its own paint.
+- **On a camouflaged machine equal parts are not always equal.** A rail, the rim of a window, a handrail, even the two ends of one bar stand on different patches. A shared UV piece gives them all the colour of the first one. Give each its own piece (`cap="own"` for the ends); `camo.py` compares small parts with the skin beside them.
+- **A paint rule that looks at the normal of a face must leave inset walls alone.** "Faces that look forward are green" painted the rear wall of the hood windows green in the middle of a brown patch. Such a wall takes the colour of the skin around it.
+- **Put a pattern that is built from coordinates on the front face only.** The switches of the console were dots in x and y. On its side x does not change, so the dots ran out into white stripes with red spots, and they could be seen from outside through the side window.
+- **Measure the picture of a lamp in the plane of the lamp.** Distances in x and y turn it into an ellipse beside the middle when the lamp looks aside.
+- **Measure the gap between UV pieces inside one part too.** `uvmap.py` compares parts with each other and showed 6 pixels, while the faces of boxes in the cockpit lay edge to edge. `audit.py` shows it in the line about pieces nearer than 3 pixels. The gap is set in `prims.py` (`FREE`) for every sheet, and the density did not drop. Strips of one unrolled pipe with the unseen strip between them cut out are no fault: the picture runs on between them.
+- **Flatten (ARAP) one connected piece only.** Faces that do not touch have no place relative to each other and land on one spot. Six faces of the sill plate ended up lying across each other once the faces of a box got a gap between them; before, their common points had protected them. `flat()` in `unwrap.py` counts connected pieces first now, and the plate is made of flat faces in their true shape (`solid()`).
+- **A plate or a label has a sharp edge and lines of text.** The soft brush (`line()`) suits seams; it turned the label of the fire extinguisher into a blurred stain.
+- **Chipped paint only where there is paint.** Rubber, cloth and cables have no white chips (`SOFT` in `pitpaint.py`).
+- **Lay long bars in rows, do not squeeze them.** On the weapon racks 47 % of the area was stretched, because bars a metre long had been put into square pieces. In rows it is 3 %.
+- **Parts of different shape do not share a piece**, even if they have the same name. Equal left and right parts may.
+- **Neighbouring parts share one list of joints** (`zs`, `belt()`, `rail()`) for hull, roof and door. A joint ends only at another joint, and only where the geometry has one. The tone of the sheets changes at the same places.
+- **Measure distances along the skin**, not along an axis: on the steep stern a seam becomes a smear otherwise.
+- **No black under a cover strip.** The shade right under a neighbouring part is almost black, and its rim shows as a dotted line: `uncover()` takes the shade of the nearest open place.
+- **Small parts throw a shade too** (`contact()`), otherwise they float. Sheets that continue one another throw none (`FLUSH`).
+- **DXT1 turns dark grey** green and pink: an encoder of your own that searches for the end colours helps (`dxt()`).
+- **Choose the place of a row of screws by the distance from the edge, not by the slope of the face.** The condition "the normal looks up" left screws on the brow only over the middle pane.
+- Rivets and screws need 180 pixels per metre or more; on a sparse piece they are dirt.
+- Paint louvres, grilles and hatches in the direction they have on the photo.
+- **Edges that touch each other do not share a strip of the UV.** The rear edge and the tip of the missile's wing lay on one strip and shared one shade: a dirty line at the corner. Each has its own part of the strip now.
+- **A painted rounding needs a pixel and a half.** Below that the normals of a narrow edge turn into a dotted line.
+- **A second paint uses the layout of the first.** Bake both in one run; a separate run packs the sheet anew, and the flag lands in patches all over the machine.

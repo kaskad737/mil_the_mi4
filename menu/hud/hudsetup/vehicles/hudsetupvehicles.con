@@ -32,7 +32,7 @@ run air/HudElementsFlir.con
 run air/HudElementsGenericTrans.con
 run air/HudElementsSovietTrans.con
 run air/HudElementsSovietCas.con
-run air/HudElementsMi4Malyutka.con
+run air/HudElementsMi4Falanga.con
 run air/HudElementsHarrierPilot.con
 run air/HudElementsHavocCoPilot.con
 run air/HudElementsHavocPilot.con

@@ -2,9 +2,9 @@
 import sys, zipfile
 from pathlib import Path
 import numpy as np
-from bf2map import dds, colmesh as C
+from bf2map import colmesh as C
 import bake as K, model as M, conf, meshlib as L, preview, ubt
-from meshlib import Mesh
+from meshlib import Mesh, tris, wtex
 
 ROOT = Path(__file__).parents[2]; REF = ROOT / "work/reference/heli/vehicles/air"
 OUT = ROOT / "mil_the_mi4/objects/vehicles/air" / conf.N; PRE = f"objects/vehicles/air/{conf.N}/textures/"
@@ -15,19 +15,6 @@ MATS = dict(ext=(0, b"", [tex("_c"), tex("_b"), L.LUT]), int=(0, b"ColormapGloss
 
 
 def pick(*k): return {q: MATS[q] for q in k}
-
-
-def wtex(p, a, five):
-    p.parent.mkdir(parents=True, exist_ok=True); h, w = a.shape[:2]; lv = int(np.log2(max(h, w))) + 1; mips = dds.halves(a)[:lv]
-    p.write_bytes(dds.head(w, h, b"DXT5" if five else b"DXT1", lv, w * h if five else w * h // 2) + b"".join(L.dxt(m, five) for m in mips))
-
-
-def tris(m, mat=lambda chart: 0, only=None):
-    P, F, Q, n = [], [], [], 0
-    for g in m.g:
-        if only and not only(g[3]): continue
-        P.append(g[0]); F.append(g[2] + n); Q += [mat(g[3])] * len(g[2]); n += len(g[0])
-    return np.concatenate(P), np.concatenate(F)[:, ::-1], np.array(Q)       # PR collision meshes use reversed winding
 
 
 def collision(c, d):

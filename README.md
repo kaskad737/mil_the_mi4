@@ -1,6 +1,6 @@
 # mil_the_mi4: militia and Vietnamese Mi-4 for Project Reality
 
-Transport helicopter: 2 pilots, a gunner in the belly gondola with a 7.62 mm PKT machine gun, and 10 passengers. The door on the left is open and has no gun. It carries **only the light supply crate** (`helilight` group, like the UH-1). There is no large crate as on the Mi-8.
+Transport helicopter: 2 pilots, a gunner in the belly gondola with a machine gun, and 10 passengers. The door on the left is open and has no gun. It carries **only the light supply crate** (`helilight` group, like the UH-1). There is no large crate as on the Mi-8.
 
 The crate comes from the shared PR device `supply_drop_helilight_gb`. A militia version, `supply_drop_helilight_mil`, is in `objects/weapons`, but the release archives pack only `vehicles/air`, so the helicopter does not use it yet.
 
@@ -28,19 +28,19 @@ The crate comes from the shared PR device `supply_drop_helilight_gb`. A militia 
    - [CAS versions (`mil_ahe_mi4`)](#cas-versions-mil_ahe_mi4): rockets, missiles, racks
    - [Vietnamese versions (`nva_the_mi4`, `nva_ahe_mi4`)](#vietnamese-versions-nva_the_mi4-nva_ahe_mi4): paint and how the files are made
 5. **For Claude Code**
-   - [Claude Code skills](#claude-code-skills): instructions for making vehicles and textures
+   - [Claude Code skills](#claude-code-skills): instructions for making models, and a script that begins a new one
 
 ## Versions
 | | |
 |---|---|
 | ![Transport](preview/types/mil_the_mi4.jpg) | ![S-5](preview/types/mil_ahe_mi4_s5.jpg) |
 | **`mil_the_mi4`**: transport, open door | **`mil_ahe_mi4_s5`**: 4 rocket pods |
-| ![9M14](preview/types/mil_ahe_mi4_9m14.jpg) | ![Mixed](preview/types/mil_ahe_mi4_mixed.jpg) |
-| **`mil_ahe_mi4_9m14`**: 4 Malyutka missiles | **`mil_ahe_mi4_mixed`**: 2 rocket pods and 2 Malyutkas |
+| ![9M17](preview/types/mil_ahe_mi4_9m17.jpg) | ![Mixed](preview/types/mil_ahe_mi4_mixed.jpg) |
+| **`mil_ahe_mi4_9m17`**: 4 Falanga missiles | **`mil_ahe_mi4_mixed`**: 2 rocket pods and 2 Falangas |
 | ![April Fools](preview/types/mil_ahe_mi4_aprilfools.jpg) | ![Gondola](preview/types/gondola.jpg) |
 | **`mil_ahe_mi4_aprilfools`**: 40 rocket pods | Belly gondola with its machine gun, the same on all versions |
 
-Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types/mil_ahe_mi4_s5_side.jpg), [9M14](preview/types/mil_ahe_mi4_9m14_side.jpg), [mixed](preview/types/mil_ahe_mi4_mixed_side.jpg). `tools/gallery.py` draws these pictures from the finished files. They are not game screenshots: lighting and shaders in PR look different.
+Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types/mil_ahe_mi4_s5_side.jpg), [9M17](preview/types/mil_ahe_mi4_9m17_side.jpg), [mixed](preview/types/mil_ahe_mi4_mixed_side.jpg). `tools/gallery.py` draws these pictures from the finished files. They are not game screenshots: lighting and shaders in PR look different.
 
 **Vietnamese Mi-4** (`nva_` prefix), the same helicopters in the paint of the Vietnam People's Air Force:
 
@@ -48,8 +48,8 @@ Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types
 |---|---|
 | ![Transport](preview/nva/transport.jpg) | ![S-5](preview/nva/s5.jpg) |
 | **`nva_the_mi4`**: transport | **`nva_ahe_mi4_s5`**: 4 rocket pods |
-| ![9M14](preview/nva/9m14.jpg) | ![Mixed](preview/nva/mixed.jpg) |
-| **`nva_ahe_mi4_9m14`**: 4 Malyutka missiles | **`nva_ahe_mi4_mixed`**: 2 rocket pods and 2 Malyutkas |
+| ![9M17](preview/nva/9m17.jpg) | ![Mixed](preview/nva/mixed.jpg) |
+| **`nva_ahe_mi4_9m17`**: 4 Falanga missiles | **`nva_ahe_mi4_mixed`**: 2 rocket pods and 2 Falangas |
 
 **Close-ups** (`tools/closeups.py`):
 
@@ -57,17 +57,21 @@ Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types
 |---|---|
 | ![Pilots' cockpit](preview/5_cockpit.png) Pilots' cockpit | ![Details](preview/6_details.png) Louvred lid and nose leg, step, wheel, leg bracket, shut CAS door, windshield |
 
-**Status (29 December 2026, version 30):** the helicopters load in game on Test Airfield, and issues found on in-game screenshots have been fixed. Version 30 is checked by scripts and on pictures of the finished files, but **not yet seen in game**. New in it:
-- the glazing of the cockpit follows four photos: a narrow flat pane in the middle with a post on each side, a steeper windshield, a higher roof, flat posts with screws, a door that slides on rails;
-- the outline follows photos and a drawing: tail boom, rotor height, fairing behind the canopy, brackets of the main legs, nose legs;
-- joints of neighbouring sheets meet each other, rails and window rims have the colour of the skin they stand on;
-- pipes keep their thickness at bends, and their ends sit in another part or are closed, in the cockpit too; belts are closed straps that do not vanish from behind;
-- the light runs smoothly over rounded parts: cushions, bezels, lamps, portholes;
-- the nose legs come out of their fairings through a flat face, without a ragged line;
-- a new check from close by (`tools/slits.py`) found some twenty gaps of a few millimetres, for example a light strip under the windshield. They are closed;
-- the farthest LOD has 289 triangles instead of 1104, and the weapon racks have a far LOD;
-- bullets pass through the open door of the transport;
-- a [model sheet](MODEL_SHEET.md) and an [OBJ archive](source) for reviewers.
+**Status (30 December 2026, version 32):** the helicopters load in game on Test Airfield, and issues found on in-game screenshots have been fixed. Versions 30 to 32 are checked by scripts and on pictures of the finished files, but **not yet seen in game**.
+
+New in version 32:
+- the missile is the 9M17M Falanga (AT-2 Swatter), which the real Mi-4AV carried, instead of the Malyutka. PR has no Falanga, so its mesh, textures and templates are our own;
+- its launch rails are rebuilt from photos: a deep sheet metal beam with a thin nose, the plug behind the missile, hoses and a junction box;
+- the templates `*_9m14` are now called `*_9m17`. **A map that spawns the old names must be changed.**
+- `tools/starter.py` begins a new model, and the [skills](#claude-code-skills) are sorted by task.
+
+New in version 31:
+- the belly gondola is rebuilt from photos of five combat machines: it hangs 41 cm under the belly instead of 72, and the ground clearance is 62 cm instead of 31;
+- the underside of the nose is flat, as on the real helicopter, and the glass of the gondola stands in the step behind it;
+- the gun is our own model of the A-12.7 and goes through a notch in a riveted plate; it turns 55° down, as the real mount does;
+- the second landing light sits in a smooth fairing in the right cheek.
+
+Version 30 brought the cockpit glazing, the outline and the main legs in line with photos, closed some twenty gaps of a few millimetres, gave every model a last LOD of less than 300 triangles, and added a [model sheet](MODEL_SHEET.md) and an [OBJ archive](source) for reviewers.
 
 Missile guidance, the April Fools version, landing on the new shock absorbers, cargo and the wreck are not confirmed in game either.
 
@@ -83,7 +87,7 @@ Missile guidance, the April Fools version, landing on the new shock absorbers, c
 | `preview/` | pictures drawn from the finished files, outside the game: `wireframe`, `uv` (layouts), `sheet` (for the model sheet), `types`, `cas`, `nva` |
 | `source/` | the model as OBJ and the textures as PNG, for 3ds Max or Blender; the hull paint in layers |
 | `tools/` | model source code, build and checks |
-| `.claude/skills/` | `pr-models` and `pr-textures` skills for Claude Code, and four Blender skills by EL4CTEO |
+| `.claude/skills/` | five skills for Claude Code on making and checking PR models, and four Blender skills by EL4CTEO |
 
 [↑ Table of contents](#table-of-contents)
 
@@ -121,11 +125,11 @@ Triangles, counted in the finished files.
 
 | Version | Armament | LOD0 | LOD1 |
 |---|---|---|---|
-| Transport `mil_the_mi4` | gondola gun | 21160 | 11684 |
-| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 25536 | 13820 |
-| `mil_ahe_mi4_9m14` | 4 missiles | 25268 | 13232 |
-| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 25880 | 13552 |
-| `mil_ahe_mi4_aprilfools` | 40 pods | 42424 | 24836 |
+| Transport `mil_the_mi4` | gondola gun | 21399 | 11784 |
+| `mil_ahe_mi4_s5` | 4 pods, 128 rockets | 26751 | 14108 |
+| `mil_ahe_mi4_9m17` | 4 missiles | 28087 | 13480 |
+| `mil_ahe_mi4_mixed` | 2 pods, 64 rockets, 2 missiles | 27897 | 13820 |
+| `mil_ahe_mi4_aprilfools` | 40 pods | 42663 | 24936 |
 
 All five carry the gondola gun. The Vietnamese versions have the same counts.
 
@@ -133,18 +137,19 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 
 | Part | LOD0 | LOD1 | LOD2 | LOD3 | LOD4 |
 |---|---|---|---|---|---|
-| Hull, outside | 16129 | 10223 | 4387 | 1887 | 289 |
-| Main rotor, standing | 3052 | 696 | 217 | 42 | |
-| Tail rotor, standing | 570 | 152 | 44 | | |
-| Gondola gun | 1409 | 613 | 355 | | |
-| Wreck | 8235 | 3015 | 1266 | 298 | |
-| Racks and shut door, S-5 | 2688 | 1032 | 306 | 90 | |
-| Racks and shut door, 9M14 and mixed, with the sight | 3644 | 1084 | 306 | 90 | |
-| Racks and shut door, April Fools | 4384 | 2112 | 378 | 140 | |
-| Pilots' cockpit | 12871 | | | | |
-| Cabin | 3411 | | | | |
+| Hull, outside | 16229 | 10361 | 4475 | 1994 | 290 |
+| Main rotor, standing | 3052 | 696 | 217 | 42 |  |
+| Tail rotor, standing | 570 | 152 | 44 |  |  |
+| Gondola gun | 1548 | 575 | 222 |  |  |
+| Wreck | 8312 | 3100 | 1370 | 298 |  |
+| Racks and shut door, S-5 | 3664 | 1220 | 338 | 90 |  |
+| Racks and shut door, 9M17 and mixed, with the sight | 4620 | 1272 | 338 | 90 |  |
+| Racks and shut door, April Fools | 4384 | 2112 | 378 | 140 |  |
+| Missile 9M17M | 517 | 106 | 40 | 20 |  |
+| Pilots' cockpit | 12939 |  |  |  |  |
+| Cabin | 3451 |  |  |  |  |
 
-**Textures**, 8.2 MB for the transport, 0.5 MB more for the CAS versions and 2.8 MB more for the Vietnamese paint:
+**Textures**, 8.2 MB for the transport, 0.8 MB more for the CAS versions and 2.8 MB more for the Vietnamese paint:
 
 | Texture | Size | Format |
 |---|---|---|
@@ -155,16 +160,17 @@ All five carry the gondola gun. The Vietnamese versions have the same counts.
 | Rotors | 512×256 | DXT5 |
 | Glass | 128×128 | DXT5 |
 | CAS racks, colour and normals | 512×512 each | DXT1, DXT5 |
+| Missile 9M17M, colour and normals | 512×256 each | DXT1, DXT5 |
 | Vietnamese hull, colour | 2048×2048 | DXT1 |
 | Vietnamese racks, colour | 512×512 | DXT1 |
 
 - Small raised parts are baked, not modelled: the louvred side lid, grille ribs, window rubber, vent frame, bolt heads. They exist as a detailed mesh of 7320 triangles (`Mesh.bake` in `tools/meshlib.py`); `tools/hipoly.py` casts 16 rays per texel at it and writes normals, colour and shade into the textures. Edges of machined parts are rounded the same way.
-- The skin takes its normals from the formula of the hull, so light runs evenly past windows, lids and patches. `shade.py` checks this with a striped reflection. 5132 rivets and screws are painted, a rivet every 45 mm.
+- The skin takes its normals from the formula of the hull, so light runs evenly past windows, lids and patches. `shade.py` checks this with a striped reflection. 5409 rivets and screws are painted, a rivet every 45 mm.
 - Triangles of small parts that lie inside other parts are removed after the unwrap.
 - UV charts fill 73–83 % of the three main sheets. Charts of different parts are at least 4 px apart, faces inside one part at least 3 px (PR asks for 3). Stretch, density and reuse of every sheet are in the [model sheet](MODEL_SHEET.md#uv).
 - The hull is 16.75 m long ([the real one](https://airforcemuseum.fi/museum%20objects/mil-mi-4-hr-1/) 16.79 m), the main rotor 21.0 m across, as on the real machine. The racks are 4.5 m wide, 23.7 m on the April Fools version.
 - The hull uses 3 materials on LOD0 to LOD2, and 1 from LOD3 on.
-- The hull changes LOD at 30, 60, 120 and 250 m. The steps keep 63, 43, 43 and 15 % of the triangles (the median of 76 PR helicopters: 66, 53, 36 and 21 %). The outline changes by 0.8–1.6 %, at the last step by 8 % (PR's Lynx: 12.5 %).
+- The hull changes LOD at 30, 60, 120 and 250 m. The steps keep 64, 43, 45 and 15 % of the triangles (the median of 76 PR helicopters: 66, 53, 36 and 21 %). The outline changes by 0.8–1.6 %, at the last step by 9 % (PR's Lynx: 12.5 %).
 - The last LOD has less than 300 triangles and one material, as the [PR documentation](https://realitymod.gitlab.io/public/RealityDocs/modding/objects/optimization/cull-and-lod-distances.html) asks. The median of 79 PR vehicles is 467.
 - Rotors and the gun have distances of their own, so `stick.py` puts the machine together at every distance and checks that nothing floats.
 - Seats: 13 on the transport (2 pilots, gunner, 10 passengers), 3 on the CAS versions.
@@ -188,8 +194,8 @@ Every triangle of the finished files, hidden lines removed. `python3 mil_the_mi4
 ## Compared with PR helicopters
 | | Mi-4 | H-34 | Mi-8 |
 |---|---|---|---|
-| Outside, triangles per LOD | 16129 / 10223 / 4387 / 1887 / 289 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
-| Inside view | 12871 (pilots) + 3411 | 1919 + 1937 | 7369 |
+| Outside, triangles per LOD | 16229 / 10361 / 4475 / 1994 / 290 | 5603 / 3686 / 1783 / 603 / 88 | 6568 / 4143 / 1676 / 246 |
+| Inside view | 12939 (pilots) + 3451 | 1919 + 1937 | 7369 |
 | Main texture | 2048×2048 DXT1, normals 1024×1024 DXT5 | | 2048×1024 |
 
 For reference, PR's Chinook has 11635 / 7629 / 4498 / 2166 / 467 and the MV-22 has 16959 in the first LOD, so the Mi-4 is at the upper end. `tools/audit.py` puts every number of the mesh, UV and textures next to seven PR helicopters.
@@ -223,7 +229,8 @@ Edit physics in `tools/physics.py`, seats and texts in `tools/conf.py`.
 3. Entry and exit on all 13 seats. The views on F show the cockpit. The gondola gun turns, fires where the ring sight points, and its gunner is not visible from outside.
 4. Dropping the light crate on the left by the door, and resupplying it.
 5. The wreck after an explosion.
-6. The control stick moves with the mouse or joystick and the pilot's hands stay on the grip. The grip point follows the Merlin and is not verified in game: adjust `ik.position...` in `tools/conf.py`.
+6. The missile: the co-pilot fires it, guides it with the sight, the smoke stands behind its tail, the empty rail stays without a missile after the shot, and the missile on the rail changes its LOD without a jump.
+7. The control stick moves with the mouse or joystick and the pilot's hands stay on the grip. The grip point follows the Merlin and is not verified in game: adjust `ik.position...` in `tools/conf.py`.
 
 [↑ Table of contents](#table-of-contents)
 
@@ -233,13 +240,13 @@ Requirements:
 - [PR Portable Map Editor](https://github.com/izmash/pr_portable_map_editor) in `tools_ext/pr_portable_map_editor`;
 - your own PR installation, and reference helicopters unpacked from it into `work/reference/heli`.
 
-These folders sit next to `mil_the_mi4`, not inside it. The game path is set at the top of `build.py`, `check.py`, `preview.py` and `install_test.py`: replace it with yours.
+These folders sit next to `mil_the_mi4`, not inside it. The game path is set at the top of `check.py`, `preview.py`, `hud.py`, `audit.py`, `cas_level.py` and `install_test.py`: replace it with yours.
 
 From the folder that contains `mil_the_mi4` (about 5 minutes with all checks and pictures):
 ```
 bash mil_the_mi4/tools/all.sh
 ```
-This builds the archives, runs the checks and draws every picture and document in this repository.
+This builds the archives, runs seventeen checks, draws every picture and writes the numbers of the documents. The last line says `ALL 17 CHECKS CLEAN` or names the checks that are not.
 
 | Check | What it looks for |
 |---|---|
@@ -248,9 +255,9 @@ This builds the archives, runs the checks and draws every picture and document i
 | `slits` | the same from close by, part after part, and from the seats inside: gaps of a few millimetres and open ends |
 | `overlap` | a part sitting on a lid, grille, hatch or window |
 | `touch` | a fitting that runs into another assembly, such as the foot of a handrail in a fairing |
-| `stick` | parts that poke through or float, the whole machine at every LOD distance |
+| `stick` | parts that poke through or float; the transport and every armed version, put together at each distance where some part changes its LOD |
 | `shade` | breaks of light, facets, triangles nobody sees, jumps of texture sharpness |
-| `cas_check`, `ubt_check` | racks and weapons; the gondola gun (see below) |
+| `cas_check`, `ubt_check` | racks, pods and missiles: gaps, clearances, windows, the view through the sight; the gondola gun (see below) |
 | `uvmatch`, `uvself` | does every triangle read the pixels that were painted for it; does a piece of the layout cover itself |
 | `camo` | do small parts have the colour of the skin beside them |
 | `audit` | mesh, UV and textures next to seven PR helicopters |
@@ -258,9 +265,9 @@ This builds the archives, runs the checks and draws every picture and document i
 | `lods`, `flicker` | change of the outline at every LOD switch; surfaces so close that they flicker from afar |
 | `colfit` | how far the bullet collision is from the visible surface, and the doorway |
 
-Pictures and documents: `preview`, `gallery`, `wire`, `closeups`, `headview`, `uvmap`, `tour` (30 close views), `sheet` (the model sheet), `export` (OBJ and PNG archive in `source/`). By hand: `everypart.py` (every part on a picture of its own, the cockpit from the heads of the pilots), `look.py` (any place from any side), `photofit.py` and `camfit.py` (see [Shape](#shape)).
+Pictures and documents: `preview`, `gallery`, `wire`, `closeups`, `headview`, `uvmap`, `tour` (30 close views), `sheet` (the model sheet), `export` (OBJ and PNG archive in `source/`), `readme` (the numbers in this file). By hand: `everypart.py` (every part on a picture of its own, the cockpit from the heads of the pilots), `look.py` (any place from any side), `photofit.py` and `camfit.py` (see [Shape](#shape)), `starter.py` (a script for a new model, see [Claude Code skills](#claude-code-skills)).
 
-`RESULT: clean` from `check` means that no problem was found. The only Russian text in the code is what is painted on the instruments in the cockpit (`pitpaint.py`).
+`RESULT: clean` from `check` means that no problem was found. The only Russian text in the code is what is painted on the model: the labels in the cockpit (`pitpaint.py`) and the stencils on the missile (`falanga.py`).
 
 [↑ Table of contents](#table-of-contents)
 
@@ -276,29 +283,28 @@ Measured on photos, not drawn by eye.
 
 ## Cockpit and UV
 - The pilots' cockpit is `tools/pit.py` (shape) and `tools/pitpaint.py` (instruments, labels, paint), with its own texture `mil_the_mi4_pit_c.dds`, 2048×1024. From outside you see the simpler cockpit from `model.py`. Instrument labels are in Russian, as on the real aircraft.
-- `tools/unwrap.py` cuts the hull like the Lynx: straight sides, belly and tops. Both round ends open like a flower: an uncut disc in the middle and 8 wide petals (`body@N` nose, `body@S` stern around the tail boom joint); the nose tip is a flat nonagon, not a point. The front ends of the sides, belly and bonnet, the tail boom tip and the domes of the air intakes open into petals. Wheels are discs plus a tread strip. Faces stretched more than 1.5 times: 2 % of the outside area (26 % before; PR's Lynx 5 %, Z-9 4 %). All LODs and the wreck share the same pieces, so every LOD must keep the cut lines: section angles -63, -46, 0, 27, 54, 90 and stations 3.69, 3.27, 2.85, 1.64, -2.66, -3.85.
+- `tools/unwrap.py` cuts the hull like the Lynx: straight sides, belly and tops. Both round ends open like a flower: an uncut disc in the middle and 8 wide petals (`body@N` nose, `body@S` stern around the tail boom joint); the nose tip is a flat nonagon, not a point. The front ends of the sides, belly and bonnet, the tail boom tip and the domes of the air intakes open into petals. Wheels are discs plus a tread strip. Faces stretched more than 1.5 times: 2 % of the outside area (26 % before; PR's Lynx 5 %, Z-9 4 %). All LODs and the wreck share the same pieces, so every LOD must keep the cut lines: section angles -72, -63, -46, 0, 27, 54, 90 and stations 3.69, 3.27, 2.85, 2.40, 2.30, 1.64, -2.66, -3.85. The flat underside of the nose is a piece of its own (`body@C`).
 - UV cuts must not show on the model: texels beside a cut repeat the nearest LOD 0 texel (`beside` in `tools/paint.py`), and rivets that a cut would split are left out.
 - Skin around portholes, windows and vents is patched on the vertices already there (`earcut`, `relax` in `tools/prims.py`). `flip` then turns the inner edges to avoid long thin triangles; it adds no vertices and never moves the outline, so no cracks appear. The cabin door gets extra inner points (`inset`): a ring around its window and rows on the curve below. `tools/slivers.py` lists the uneven places that remain, mostly tubes and struts.
-- `tools/cull.py` removes triangles that the pilots cannot see from their model, geom 0 LOD 0 (19553 -> 12871). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
-- `Charts.pack` in `tools/meshlib.py` packs UV charts by their real outline. The layout is stored in `work/mi4uv` and recalculated when the shape changes. The slow loops (rasterising, pixel map, shading, noise, packing) are in `raster.c`, compiled by gcc on the first run. The packer asks for 6 px between charts (`GAP`); after rounding, the smallest gap in the finished files is 5 px outside and 4 px in the cabin (`uvmap.py` prints it). The PR guide on [texture bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html) asks for 3 px or more. UV pictures: `python3 mil_the_mi4/tools/uvmap.py` writes to `preview/uv`.
+- `tools/cull.py` removes triangles that the pilots cannot see from their model, geom 0 LOD 0 (19621 -> 12924). Players can move the camera, so it checks 72 head positions around both seats: up to 30 cm sideways, forward and back, up to 20 cm up, full turn, at least 12 cm from the glass. The nose stays whole, so there is no ragged edge. `tools/headview.py` draws the camera points and the views from them to `preview/8_pilot_camera.png`.
+- `Charts.pack` in `tools/meshlib.py` packs UV charts by their real outline. The layout is stored in `work/mi4uv` and recalculated when the shape changes. The slow loops (rasterising, pixel map, shading, noise, packing) are in `raster.c`, compiled by gcc on the first run. The packer asks for 6 px between charts (`GAP`); after rounding, the smallest gap in the finished files is 6 px outside and 4 px in the cabin (`uvmap.py` prints it). The PR guide on [texture bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html) asks for 3 px or more. UV pictures: `python3 mil_the_mi4/tools/uvmap.py` writes to `preview/uv`.
 
 - The co-pilot's fan spins while somebody is in the helicopter, set up as on `ru_the_mi8amtsh`. Its blades are part 7 (`fan` in `tools/pit.py`, `aRotationFan` in `tools/conf.py`).
 
 [↑ Table of contents](#table-of-contents)
 
 ## Taken from PR
-Piston engine sounds (A-1H, as on the H-34), boarding animations, effects and the H-34 interface icon, since PR has no Mi-4 icon. They are referenced, not included.
+Rocket pods and rockets, guidance, damage and sounds of the missile (`hot2_missile_tv` of the MEC Gazelle), piston engine sounds (A-1H, as on the H-34), boarding animations, effects and the H-34 interface icon, since PR has no Mi-4 icon. They are referenced, not included.
 
 [↑ Table of contents](#table-of-contents)
 
 ## Gondola gun
 ![View through the sight](preview/7_gunner.png)
 
-Every Mi-4 has it. It fires as the 7.62 mm PKT of the PR vehicles; the real Mi-4 had the 12.7 mm A-12.7 there. The textures and the model, apart from the place of its sight, are those of the stock Berezin UBT (`berezin_ubt`), which no PR vehicle used. `mil_the_mi4_ubt` sets it up: the round (`762_54_g3`, 855 m/s), recoil, spread, overheating, 900 rounds per minute, boxes of 250 rounds and sounds of the PKT on the T-72 and BTR. Every version has one box in the gun and five spare; the CAS versions use the same setup under their own name, `mil_ahe_mi4_ubt`. The bullet leaves the muzzle (`fire.projectileStartPosition`), 15 cm under the sight, and the gun is raised by 0.18° in the mount, so the sight is zeroed at 200 m (`ZERO` in `tools/conf.py`). Calculated: 12 cm low at 10 m, within 7 cm from 50 to 200 m, about 40 cm low at 300 m.
-- It turns 30° to each side, 4° up and 50° down (the real mount: 30° and 55°). The gunner's eye swings around the pivot 40 cm behind it and must stay inside the gondola, because the game does not draw faces seen from behind. `tools/ubt_check.py` measures this, checks that the gun stays inside the walls and never hits the helicopter, and draws the gunner's view to `preview/ubt`.
-- The gondola follows photos of the Mi-4A in the Vantaa museum and of the Mi-4AV: glass only in front (a wide flat pane and two narrow ones swept back) and solid riveted sides. Its lower edge is flat and the stern rounds up like a boat, ending near the second porthole. Under the glass there is an open gun port. Size is scaled from the distance between the nose legs on front photos.
-- The gun stands on a small tripod, bolted to the ledge of the port. The tripod is a fixed part of the hull and the gun turns above it.
-- The ring sight stands on top of the receiver, 15 cm above the barrel, so the gunner looks through the glass, over the rail. On the stock model it hangs on the left side and cannot be moved, so `tools/ubt.py` makes our own copy of the mesh without the stock sight and builds a new one on top: housing, lens, two holders and the glass. The stock glass was a lopsided polygon with splinters along its edge, and the gunner saw its rings as ovals because it leans 30°; ours has a smooth outline and is stretched so that the rings look round. Textures and sounds stay stock. The camera sits exactly behind the centre of the sight; `ubt_check.py` measures this and how far below the aiming point the gunner can see.
+Every Mi-4 has it. It looks like the 12.7 mm Afanasev A-12.7 of the real machine and fires as the 7.62 mm PKT of the PR vehicles. The mesh is ours (`tools/ubt.py`), made after a side photo of the gun; the texture and the sounds are stock. `mil_the_mi4_ubt` starts from the settings of the stock Berezin UBT and takes from the PKT on the T-72 and BTR the round (`762_54_g3`, 855 m/s), recoil, spread, overheating, 900 rounds per minute, boxes of 250 rounds and the sounds. Every version has one box in the gun and five spare; the CAS versions use the same setup under their own name, `mil_ahe_mi4_ubt`. The bullet leaves the muzzle (`fire.projectileStartPosition`), 15 cm under the sight, and the gun is raised by 0.18° in the mount, so the sight is zeroed at 200 m (`ZERO` in `tools/conf.py`). Calculated: 12 cm low at 10 m, within 7 cm from 50 to 200 m, about 40 cm low at 300 m.
+- It turns 30° to each side and 55° down, the limits of the real mount, and 4° up. The pivot sits 2 cm in front of the plate, so a small notch is enough for all angles, and nothing of the hull turns with the gunner. The gunner's eye swings around the pivot 42 cm behind it and must stay inside the gondola, because the game does not draw faces seen from behind. `tools/ubt_check.py` turns the finished gun through 169 directions, tests every edge of it against every triangle of the helicopter, measures the view and draws it to `preview/ubt`.
+- The gondola is measured on eight photos of five combat machines, solved together (`tools/camfit.py`): 0.79 m wide, 2.37 m long, 41 cm deep. In front of it the underside of the nose is cut flat and lies 25 cm above the belly. The glass stands in this step: a flat front pane and two corner panes cut off slantwise by the cheeks of the hull. Under it hangs a shallow riveted tub with solid sides, whose bottom rises towards the rear.
+- The ring sight stands on the feed cover, 15 cm above the barrel, so the gunner looks through the front pane, over the rail. Its glass leans 30° and is stretched so that the rings look round. The camera sits exactly behind the centre of the sight; `ubt_check.py` measures this and how far below the aiming point the gunner can see.
 - On the real aircraft the flight technician fired it, kneeling behind the gun, with a K-10T collimator sight.
 - The gunner is hidden, like a tank gunner: a soldier does not fit in the gondola. The stock camera `gpmg_camera_geom1_lod0` shows him the outside model.
 
@@ -307,7 +313,7 @@ Every Mi-4 has it. It fires as the 7.62 mm PKT of the PR vehicles; the real Mi-4
 ## HUD
 The pilot has the small transport HUD (horizon, TRQ, SPD, ALT) in the colour of the Mi-8 and Mi-17 HUDs. Its number is **62604**, and stock PR does not have it: **without the menu files below the pilot sees no HUD at all.** `tools/hud.py` packs them into `mil_the_mi4_menu_server.zip`:
 - our file `menu/hud/hudsetup/vehicles/air/hudelementssoviettrans.con`;
-- our files for the CAS versions, `hudelementssovietcas.con` and `hudelementsmi4malyutka.con`;
+- our files for the CAS versions, `hudelementssovietcas.con` and `hudelementsmi4falanga.con`;
 - the stock `hudsetupvehicles.con`, `hudelementsammobackground.con`, `minimapguiindex.tweak` and `fullscreenhudguiindexesair.tweak` with lines added.
 
 For a test, mount the archive in `serverarchives.con` **before** `menu_server.zip`: `fileManager.mountArchive content/mil_the_mi4_menu_server.zip Menu`. To include the helicopter in PR, add the files and the lines to the menu itself. The releases contain this archive as `_menu_server`. The four stock files are copies from the installed PR: after a PR update run `tools/hud.py` again.
@@ -320,19 +326,22 @@ Four armed versions share one folder, `objects/vehicles/air/mil_ahe_mi4`. `tools
 | Template | Weapon | Who fires |
 |---|---|---|
 | `mil_ahe_mi4_s5` | 4 stock `ru_ub32_57mm` pods, 128 `rocket_s5`, 900 rounds per minute | pilot, main fire button |
-| `mil_ahe_mi4_9m14` | 4 Malyutka missiles | co-pilot, weapon 2 |
-| `mil_ahe_mi4_mixed` | 2 pods (64 `rocket_s5`) under the frame and 2 Malyutkas on top of it, the layout of the Mi-4AV | pilot fires rockets, co-pilot missiles |
+| `mil_ahe_mi4_9m17` | 4 Falanga missiles | co-pilot, weapon 2 |
+| `mil_ahe_mi4_mixed` | 2 pods (64 `rocket_s5`) under the frame and 2 Falangas on top of it, the layout of the Mi-4AV | pilot fires rockets, co-pilot missiles |
 | `mil_ahe_mi4_aprilfools` (own subfolder) | 40 pods, 20 a side in one row, 2 loads of 640 rockets, 1800 rounds per minute | pilot, main fire button |
 
 - No passengers and no supply crate; the gondola gunner stays. **The cabin door is shut on all four**; only the transport flies with it open. The door is part of the `*_racks` mesh.
-- **Missile:** launcher, projectile (`hot2_missile_tv`), speed and guidance are those of the MEC Gazelle (`mec_ahe_sa341h`). On the rails you see the stock Malyutka model `Gazelle_AT3_dummy`. The co-pilot looks out from behind the windshield, 60° to each side, 10° up and 20° down, and the visor stands on a bracket of his instrument panel. The real Mi-4AV carried the 9M17 Falanga, aimed by the navigator through a visor inside the cockpit; the Malyutka is our choice for the militia.
+- **Missile:** the 9M17M Falanga of the K-4V system (AT-2 Swatter), as on the real Mi-4AV. PR has no such model, so mesh, textures and templates are our own: `tools/falanga.py` writes them to `mil_ahe_mi4/ru_at_9m17m`. The missile is 1.16 m long with a span of 0.68 m, has four LODs and one pair of 512×256 textures. Sizes come from a US Army drawing and a factory scheme, details and colours from photos of the missile on the Mi-4AV, Mi-8TV and Mi-24.
+- **How it flies:** `ru_at_9m17m_tv` is the stock `hot2_missile_tv`, which the MEC Gazelle (`mec_ahe_sa341h`) fires, with our mesh. Guidance, damage and sound are unchanged. Three numbers differ: the speed is 230 m/s instead of 240, the flight lasts 18 s instead of 15, which gives the 4 km of the real missile, and the smoke starts behind the longer tail. The missile on the rail (`ru_at_9m17m_dummy`) disappears with the shot.
+- **Sight:** the co-pilot looks out from behind the windshield, 60° to each side, 10° up and 20° down, and the visor stands on a bracket of his instrument panel. On the real Mi-4AV the navigator aimed through a visor inside the cockpit too.
 - The April Fools wing is 23 m across, wider than the rotor (21 m). The pods hang 1 m above the ground. Crew exits are moved forward, clear of the pods.
-- **One rack for S-5, 9M14 and mixed.** Everything on it stays in place whatever hangs there: two missile rails a side on top of the frame, two pod holders a side under it. So a side carries 2 Malyutkas, 2 pods, or one of each. The frame follows photos of the Mi-4AV: two beams, and on each side two thick tubes in a V from one bracket between the portholes. No tube ends on a window.
+- **One rack for S-5, 9M17 and mixed.** Everything on it stays in place whatever hangs there: two missile rails a side on top of the frame, two pod holders a side under it. So a side carries 2 Falangas, 2 pods, or one of each. The frame follows photos of the Mi-4AV: two beams, and on each side two thick tubes in a V from one bracket between the portholes. No tube ends on a window.
+- **Launch rails** (`rail` in `tools/cas.py`), measured on a straightened photo of a Mi-8TV: 1.76 m long and 16 cm deep, open guides on top in which the shoes of the missile run, a thin nose with a row of holes. The plug and the hoses stay on the rail after the shot.
 - Bolted plates follow the curve of the hull, and the tubes meet them at an angle in hinge joints: two cheeks, a pin and a sleeve.
 - Each pod hangs on two hooks under a carrier that joins both frame bars, and both hooks enter the straight part of the pod; side stops press on it (`hanger`). `cas_check.py` fails if a pod is not held at both ends.
 - The April Fools version has its own long row with 20 pods a side and two more pairs of tubes from the same bracket.
 - The co-pilot's missile sight (`visor` in `tools/cas.py`) has a body with a prism head, an eyepiece with a lens, a hood, aiming drums, a hinged post and a cable.
-- Only the racks (`*_racks`, one 512 texture) with the door and the visor are new models.
+- New models are the racks (`*_racks`, one 512 texture) with the door and the visor, and the missile. Pods and rockets are stock.
 - HUD numbers: 59710 rockets, 60502 missile sight. Both are in `mil_the_mi4_menu_server.zip`.
 - 40 barrels on one weapon is more than anything in stock PR (32 at most), so test the April Fools version separately from the others. The magazine is 640 because the largest stock one is 1000.
 - `tools/cas_check.py` measures clearances, checks that no rack touches a porthole, and draws `preview/cas`. `tools/cas_level.py` prepares test_airfield in `test_install/cas`.
@@ -340,7 +349,7 @@ Four armed versions share one folder, `objects/vehicles/air/mil_ahe_mi4`. `tools
 [↑ Table of contents](#table-of-contents)
 
 ## Vietnamese versions (`nva_the_mi4`, `nva_ahe_mi4`)
-Transport, S-5, 9M14 and mixed, in folders of their own beside the `mil_` ones. There is no Vietnamese April Fools version. They fly and shoot exactly like the militia ones; only the paint differs.
+Transport, S-5, 9M17 and mixed, in folders of their own beside the `mil_` ones. The missile is shared with the militia version. There is no Vietnamese April Fools version. They fly and shoot exactly like the militia ones; only the paint differs.
 
 - The paint follows photos of No. 151D in the Vietnam People's Air Force museum ([museum walkaround](https://www.madaxeman.com/main/Vietnamese_Air_Force_Museum_2018_3.php), [helicopter photos](https://www.richard-seaman.com/Aircraft/Museums/VietnameseAirForce/Helicopters/index.html)). From it come the dark green of the top, the national flag and the number. The real machine also has light blue sides, a white line and a black nose; ours is dark green all over, with a white number.
 - `tools/nva.py` makes the folders from the finished `mil_` files: it renames the templates and points the meshes to the new paint. All other textures (cockpit, cabin, rotors, glass, normals) stay in the `mil_` archives, the way `nva_the_mi17` is done in PR. **Do not edit the `nva_` files by hand: the next build overwrites them.**
@@ -349,8 +358,23 @@ Transport, S-5, 9M14 and mixed, in folders of their own beside the `mil_` ones. 
 [↑ Table of contents](#table-of-contents)
 
 ## Claude Code skills
-`.claude/skills/pr-models` covers making vehicles from scratch; its `audit.md` is the acceptance list: what a professional modeller checks, PR norms, the model sheet and the mistakes made on this helicopter. `.claude/skills/pr-textures` covers texture formats, UV, paint and rivets. Claude Code picks them up when you open this repository.
+Instructions in `.claude/skills`. Claude Code picks them up when you open this repository, and they read as ordinary documents too.
 
-The four `blender-*` skills (`blender-hardsurface-modeling`, `blender-retopology-uv`, `blender-texture-baking`, `blender-asset-qa`) come from [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills), copyright (c) 2026 EL4CTEO, MIT licence; the licence text is in each folder. Their text is unchanged apart from a note at the top. Their Blender scripts are not included. Many of the rules in `pr-models` and `pr-textures` on edges, UV, baking and checking are based on them.
+| Skill | What it covers |
+|---|---|
+| [`pr-models`](.claude/skills/pr-models/SKILL.md) | start here: a vehicle, weapon or prop from scratch. Order of work, budgets, LODs, file formats, physics, seats, test in game. [`shape.md`](.claude/skills/pr-models/shape.md) is about building the shape, [`mistakes.md`](.claude/skills/pr-models/mistakes.md) is a table: what you see, why, what to do |
+| [`pr-refs`](.claude/skills/pr-refs/SKILL.md) | where to find photos and sizes, which variant to build, how to measure on a photo |
+| [`pr-weapons`](.claude/skills/pr-weapons/SKILL.md) | guns, rocket pods, guided missiles with a model of their own, racks, sights, HUD |
+| [`pr-textures`](.claude/skills/pr-textures/SKILL.md) | texture formats, UV, paint, rivets; [`lessons.md`](.claude/skills/pr-textures/lessons.md) collects the mistakes made on this helicopter |
+| [`pr-model-review`](.claude/skills/pr-model-review/SKILL.md) | checking a finished model: what a professional modeller looks at, PR norms, the questions of a reviewer, the model sheet |
+
+**To begin a new model**, run this in the folder that contains `mil_the_mi4` (requirements as under [Rebuild](#rebuild)):
+```
+python3 mil_the_mi4/tools/starter.py mil_fuel_drum work/new/mil_fuel_drum
+python3 work/new/mil_fuel_drum/mil_fuel_drum.py
+```
+The first command writes a script under the name you give. The second runs it and in two seconds makes a finished example, a 200-litre fuel drum: mesh with four LODs, two textures, collision, settings, two archives and a picture, tested by 19 checks. Change `shape()`, `collision()` and `colour()` step by step to turn it into your own object. `tools/falanga.py`, the missile, is a larger example of the same kind.
+
+The four `blender-*` skills (`blender-hardsurface-modeling`, `blender-retopology-uv`, `blender-texture-baking`, `blender-asset-qa`) come from [EL4CTEO/blender-skills](https://github.com/EL4CTEO/blender-skills), copyright (c) 2026 EL4CTEO, MIT licence; the licence text is in each folder. Their text is unchanged apart from a note at the top. Their Blender scripts are not included. Many of the rules in the `pr-*` skills on edges, UV, baking and checking are based on them.
 
 [↑ Table of contents](#table-of-contents)

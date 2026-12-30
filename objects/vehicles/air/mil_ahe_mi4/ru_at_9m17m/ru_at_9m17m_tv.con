@@ -1,0 +1,7 @@
+ObjectTemplate.create GenericProjectile ru_at_9m17m_tv
+ObjectTemplate.saveInSeparateFile 1
+ObjectTemplate.hasCollisionPhysics 1
+ObjectTemplate.physicsType 3
+ObjectTemplate.geometry ru_at_9m17m_dummy
+
+include ru_at_9m17m_tv.tweak

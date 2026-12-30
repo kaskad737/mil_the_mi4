@@ -6,7 +6,7 @@ from concurrent.futures import ProcessPoolExecutor
 from multiprocessing import get_context
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-import audit, cas, cas_check as CC, conf, hipoly, model as M, preview as V, wire as W
+import audit, cas, cas_check as CC, conf, falanga as F, hipoly, model as M, preview as V, wire as W
 from bake import OFF
 from bf2map import colmesh as C, dds
 from meshlib import Charts, Mesh, raster, norm, weld, pairs, corner, A
@@ -16,7 +16,7 @@ DOCS = "https://realitymod.gitlab.io/public/RealityDocs/"; N = conf.N; ROOT = ca
 INK, SOFT, PAPER = (28, 30, 34), (92, 97, 104), (246, 246, 246); font = lambda s: ImageFont.load_default(size=s)
 RAMP = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h in ("cce3fd", "b6d5f8", "9dc8f7", "84b9f3", "6aabf1", "519ced", "338ced", "257de0", "2370cd", "1b64be", "1757ac", "0f4a96", "0e3d7e")], float)          # one hue, light to dark: more pixels, darker
 LOW, HIGH = 50., 800.          # ends of the density scale, px per metre
-GAP = [int(x) for x in re.findall(r"smallest gap (\d+) px", (cas.ROOT / "work/mi4log/uvmap.txt").read_text())]; assert len(GAP) == 4, "run uvmap.py into work/mi4log/uvmap.txt first, all.sh does it"          # free pixels between UV pieces, measured: outside, cabin, cockpit, racks
+GAP = [int(x) for x in re.findall(r"smallest gap (\d+) px", (cas.ROOT / "work/mi4log/uvmap.txt").read_text())]; assert len(GAP) == 5, "run uvmap.py into work/mi4log/uvmap.txt first, all.sh does it"          # free pixels between UV pieces, measured: outside, cabin, cockpit, racks, missile
 big = lambda n: f"{n:,}".replace(",", " ")
 
 
@@ -35,26 +35,26 @@ def level(m, g, l, off=None):
 
 def meshes():
     """[(name, key of its distances, levels)] in the order of the document."""
-    b, r, t, *_ = CC.SC; gun = V.load(V.D / f"{N}_ubt/meshes/{N}_ubt.bundledmesh"); rk = [(n, "racks", V.load(RK[k] / f"meshes/{k}_racks.bundledmesh"), 0, range(4)) for k, n in ((cas.S5, "Racks and shut door, S-5"), (cas.AT, "Racks and shut door, 9M14 and mixed, with the sight"), (cas.AF, "Racks and shut door, April Fools"))]
+    b, r, t, *_ = CC.SC; gun = V.load(V.D / f"{N}_ubt/meshes/{N}_ubt.bundledmesh"); rk = [(n, "racks", V.load(RK[k] / f"meshes/{k}_racks.bundledmesh"), 0, range(4)) for k, n in ((cas.S5, "Racks and shut door, S-5"), (cas.AT, "Racks and shut door, 9M17 and mixed, with the sight"), (cas.AF, "Racks and shut door, April Fools"))] + [("Missile 9M17M", "missile", CC.SM[cas.MIS], 0, range(4))]
     return [("Hull, outside", "hull", b, 1, range(5)), ("Main rotor, standing", "main", r, 0, range(4)), ("Main rotor, spinning", "main", r, 1, range(4)), ("Tail rotor, standing", "tail", t, 0, range(3)), ("Tail rotor, spinning", "tail", t, 1, range(3)), ("Gondola gun", "gun", gun, 1, range(3)), *rk, ("Pilots' cockpit", None, b, 0, [conf.PIT]), ("Cabin, from the passenger seats", None, b, 0, [conf.CABIN]), ("Wreck", "wreck", b, 2, range(4))]
 
 
 def distances():
     read = lambda p: p.read_text(); f = lambda t, g: [0, *map(int, re.findall(rf"(?i)setSubGeometryLodDistance {g} \d (\d+)", t))]; hull = read(V.D / f"{N}.tweak")
-    return dict(hull=f(hull, 1), wreck=f(hull, 2), main=f(read(V.D / f"{N}_mainrotor/{N}_mainrotor.tweak"), 0), tail=f(read(V.D / f"{N}_tailrotor/{N}_tailrotor.tweak"), 0), gun=f(read(V.D / f"{conf.GUN}/{conf.GUN}.tweak"), 1), racks=f(read(RK[cas.S5] / f"{cas.S5}_racks.tweak"), 0))
+    return dict(hull=f(hull, 1), wreck=f(hull, 2), main=f(read(V.D / f"{N}_mainrotor/{N}_mainrotor.tweak"), 0), tail=f(read(V.D / f"{N}_tailrotor/{N}_tailrotor.tweak"), 0), gun=f(read(V.D / f"{conf.GUN}/{conf.GUN}.tweak"), 1), racks=f(read(RK[cas.S5] / f"{cas.S5}_racks.tweak"), 0), missile=f(read(F.OUT / f"{F.GEO}.tweak"), 0))
 
 
-SHEETS = [("Outside", f"{N}_c.dds", 1, 0, OFF), ("Pilots' cockpit", f"{N}_pit_c.dds", 0, conf.PIT, OFF), ("Cabin", f"{N}_cockpit_c.dds", 0, conf.CABIN, OFF), ("CAS racks", f"{cas.A}_racks_c.dds", None, 0, None)]
+SHEETS = [("Outside", f"{N}_c.dds", 1, 0, OFF), ("Pilots' cockpit", f"{N}_pit_c.dds", 0, conf.PIT, OFF), ("Cabin", f"{N}_cockpit_c.dds", 0, conf.CABIN, OFF), ("CAS racks", f"{cas.A}_racks_c.dds", None, 0, None), ("Missile", f"{F.N}_c.dds", None, 0, None)]
 
 
 def unfold(i):
     """UV of one sheet: triangles of its closest LOD that use it, and the usual measures."""
-    n, t, g, l, off = SHEETS[i]; m = CC.SC[0] if g is not None else V.load(RK[cas.AT] / f"meshes/{cas.AT}_racks.bundledmesh"); g = g or 0; X = audit.triangles(m, g, l, off); w = X[4] == [q.maps[0].decode().endswith("/" + t) for q in m.geoms[g][l].materials].index(True); P, N_, UV, part, _ = (x[w] for x in X)
+    n, t, g, l, off = SHEETS[i]; m = CC.SC[0] if g is not None else CC.SM[cas.MIS] if t.startswith(F.N) else V.load(RK[cas.AT] / f"meshes/{cas.AT}_racks.bundledmesh"); g = g or 0; X = audit.triangles(m, g, l, off); w = X[4] == [q.maps[0].decode().endswith("/" + t) for q in m.geoms[g][l].materials].index(True); P, N_, UV, part, _ = (x[w] for x in X)
     b = next(ROOT.rglob("objects/**/" + t)).read_bytes(); h = audit.dds(b); o, den = audit.layout(P, UV, part, h["w"], h["h"]); return n, t, h, o, (P, N_, UV, den)
 
 
 HOLDS = {f"{N}_c.dds": "hull, rotors, legs: colour with baked shade", f"{N}_b.dds": "hull: normals in RGB, gloss in alpha", f"{N}_pit_c.dds": "pilots' cockpit: colour, gloss in alpha", f"{N}_cockpit_c.dds": "cabin and what is seen of the cockpit from outside: colour, gloss in alpha", f"{N}_rotor_c.dds": "discs of the spinning rotors: opacity in alpha",
-         f"{N}_glass_c.dds": "glass: opacity in alpha", f"{cas.A}_racks_c.dds": "CAS racks, sight and shut door: colour", f"{cas.A}_racks_b.dds": "CAS racks: normals, gloss in alpha", "nva_the_mi4_c.dds": "Vietnamese paint of the hull, same UV", "nva_ahe_mi4_racks_c.dds": "Vietnamese paint of the racks, same UV"}
+         f"{N}_glass_c.dds": "glass: opacity in alpha", f"{cas.A}_racks_c.dds": "CAS racks, sight and shut door: colour", f"{cas.A}_racks_b.dds": "CAS racks: normals, gloss in alpha", f"{F.N}_c.dds": "missile: colour", f"{F.N}_b.dds": "missile: normals, gloss in alpha", "nva_the_mi4_c.dds": "Vietnamese paint of the hull, same UV", "nva_ahe_mi4_racks_c.dds": "Vietnamese paint of the racks, same UV"}
 PARTS = [(0, "Hull", "fixed"), (1, "Left main wheel, piston, axle", "spring"), (2, "Right main wheel, piston, axle", "spring"), (3, "Left nose wheel, fork", "spring, turns with the rudder"), (4, "Right nose wheel, fork", "spring, turns with the rudder"), (5, "Captain's stick", "moves with the controls"), (6, "Co-pilot's stick", "moves with the controls"), (7, "Blades of the co-pilot's fan", "spin")]
 
 
@@ -66,9 +66,9 @@ def numbers():
     ms = meshes(); dist = distances(); b, r, t, *_ = CC.SC
     with ProcessPoolExecutor(8, mp_context=get_context("fork")) as ex: L = list(ex.map(one_level, [(i, l) for i, q in enumerate(ms) for l in q[4]])); U = list(ex.map(unfold, range(len(SHEETS))))
     lv = {}; [lv.setdefault(i, []).append(x) for (i, _), x in L]; tri = {n: [x["tris"] for x in lv[i]] for i, (n, *_) in enumerate(ms)}; hull = tri["Hull, outside"]; P = V.soup(b, 1, 0, OFF); X = np.concatenate([q[1] for q in P]).reshape(-1, 3); size = np.ptp(X, axis=0)
-    gun = tri["Gondola gun"]; at = lambda v, l: v[min(l, len(v) - 1)]; base = [sum(at(tri[n], l) for n in ("Hull, outside", "Main rotor, standing", "Tail rotor, standing", "Gondola gun")) for l in (0, 1)]; rk = {cas.S5: "Racks and shut door, S-5", cas.AT: "Racks and shut door, 9M14 and mixed, with the sight", cas.MX: "Racks and shut door, 9M14 and mixed, with the sight", cas.AF: "Racks and shut door, April Fools"}
+    gun = tri["Gondola gun"]; at = lambda v, l: v[min(l, len(v) - 1)]; base = [sum(at(tri[n], l) for n in ("Hull, outside", "Main rotor, standing", "Tail rotor, standing", "Gondola gun")) for l in (0, 1)]; rk = {cas.S5: "Racks and shut door, S-5", cas.AT: "Racks and shut door, 9M17 and mixed, with the sight", cas.MX: "Racks and shut door, 9M17 and mixed, with the sight", cas.AF: "Racks and shut door, April Fools"}
     whole = [("`mil_the_mi4`", "transport", *base)] + [(f"`{k}`", w, *[base[l] + at(tri[rk[k]], l) + sum(at(count(CC.SM[n], 0), l) * len(p) for n, p in CC.items(k)) for l in (0, 1)]) for k, w in ((cas.S5, "4 rocket pods"), (cas.AT, "4 missiles"), (cas.MX, "2 pods, 2 missiles"), (cas.AF, "40 pods"))]
-    tex = sorted((p.name, audit.dds(p.read_bytes())) for p in (ROOT / "objects").rglob("*.dds")); kb = lambda *k: sum(h["kb"] for n, h in tex if any(n.startswith(x) for x in k)) / 1024; cm = C.parse((V.D / f"meshes/{N}.collisionmesh").read_bytes()); faces = lambda q, k: next((len(c.faces) for c in q if c.kind == k), 0); body = cm.geoms[0]; names = dict(re.findall(r"mapMaterial (\d+) (\S+)", (V.D / f"{N}.tweak").read_text()))
+    tex = sorted((p.name, audit.dds(p.read_bytes())) for p in (ROOT / "objects").rglob("*.dds")); mb = lambda *k: sum(p.stat().st_size for p in (ROOT / "objects").rglob("*.dds") if p.name.startswith(k)) / 2 ** 20; cm = C.parse((V.D / f"meshes/{N}.collisionmesh").read_bytes()); faces = lambda q, k: next((len(c.faces) for c in q if c.kind == k), 0); body = cm.geoms[0]; names = dict(re.findall(r"mapMaterial (\d+) (\S+)", (V.D / f"{N}.tweak").read_text()))
     hp = sum(len(q[0]) for q in M.outside(Charts(), 0).hi); mats = lambda g, l: ", ".join(f"`{q.maps[0].decode().split('/')[-1][:-4]}` ({q.technique.decode() or 'default'}{', blended' if q.alphamode else ''})" for q in b.geoms[g][l].materials); o0 = U[0][3]; hy = lambda y: f"{y:.2f}"
     rcol = lambda p: C.parse(p.read_bytes()).geoms[0][0]; rs, ra = (rcol(RK[k] / f"meshes/{k}_racks.collisionmesh") for k in (cas.S5, cas.AF)); mr = rcol(V.D / f"{N}_mainrotor/meshes/{N}_mainrotor.collisionmesh")
     doc = f"""# Mi-4: model sheet
@@ -79,7 +79,7 @@ Numbers and pictures for whoever reviews the model. All of it is counted in the 
 
 {table(("", ""), [
     ("Triangles, hull outside, LOD0 to LOD4", f"**{' / '.join(big(x) for x in hull)}**"), ("Whole transport with rotors and gun, LOD0", big(base[0])), ("Pilots' cockpit, a mesh of its own", big(tri["Pilots' cockpit"][0])), ("Polygons, hull LOD0 (quads and triangles)", big(lv[0][0]["polys"])), ("Vertices in the file, hull LOD0", big(lv[0][0]["vertices"])),
-    ("Textures of the hull", "2048×2048 colour (DXT1), 1024×1024 normals with gloss in alpha (DXT5)"), ("Texture memory, transport", f"{kb(N):.1f} MB with mipmaps, everything included"), ("Texture density outside", f"{o0['den50']:.0f} pixels per metre (median)"), ("UV of the hull", f"one sheet, {o0['islands']} pieces, at least {GAP[0]} px apart"), ("Draw calls, hull", " / ".join(str(x["calls"]) for x in lv[0]) + ", LOD0 to LOD4"),
+    ("Textures of the hull", "2048×2048 colour (DXT1), 1024×1024 normals with gloss in alpha (DXT5)"), ("Texture memory, transport", f"{mb(N):.1f} MB with mipmaps, everything included"), ("Texture density outside", f"{o0['den50']:.0f} pixels per metre (median)"), ("UV of the hull", f"one sheet, {o0['islands']} pieces, at least {GAP[0]} px apart"), ("Draw calls, hull", " / ".join(str(x["calls"]) for x in lv[0]) + ", LOD0 to LOD4"),
     ("Wreck", " / ".join(big(x) for x in tri["Wreck"])), ("Collision: bullets / vehicles / soldiers", " / ".join(big(faces(body[1], k)) for k in (0, 1, 2)) + " triangles"), ("Baked from a detailed mesh", f"{big(hp)} triangles: louvres, window rubber, grille ribs, bolt heads"), ("Skinned characters, animation files", "none")], 2)}
 
 ## What PR asks for and where it is
@@ -87,7 +87,7 @@ Numbers and pictures for whoever reviews the model. All of it is counted in the 
 From the [Guidelines for Community Assets]({DOCS}guidelines/community-assets.html) and the [LOD guidelines]({DOCS}modding/objects/optimization/cull-and-lod-distances.html).
 
 {table(("PR asks for", "Here"), [
-    ("Wireframe, edged faces and plain views from the side, top and front", "[wireframe](preview/sheet/3_wireframe.png), [edged faces](preview/sheet/2_edged.png), [plain](preview/sheet/1_plain.png)"), ("Triangle count beside every picture", "written in the pictures"), ("UV of every object", "[outside](preview/uv/mil_the_mi4_c_lines.png), [cockpit](preview/uv/mil_the_mi4_pit_c_lines.png), [cabin](preview/uv/mil_the_mi4_cockpit_c_lines.png), [racks](preview/uv/mil_ahe_mi4_racks_c_lines.png)"),
+    ("Wireframe, edged faces and plain views from the side, top and front", "[wireframe](preview/sheet/3_wireframe.png), [edged faces](preview/sheet/2_edged.png), [plain](preview/sheet/1_plain.png)"), ("Triangle count beside every picture", "written in the pictures"), ("UV of every object", "[outside](preview/uv/mil_the_mi4_c_lines.png), [cockpit](preview/uv/mil_the_mi4_pit_c_lines.png), [cabin](preview/uv/mil_the_mi4_cockpit_c_lines.png), [racks](preview/uv/mil_ahe_mi4_racks_c_lines.png), [missile](preview/uv/ru_at_9m17m_c_lines.png)"),
     ("Few texture sheets, UV space used", "the hull has one 2048 sheet"), ("At least 3 px between UV pieces", f"{min(GAP)} px or more between parts, 3 px or more between the faces of one part"), ("Last LOD under 300 triangles, with one material", f"hull {tri['Hull, outside'][-1]}, wreck {tri['Wreck'][-1]}"), ("Simple collision for vehicles and soldiers", f"{faces(body[1], 1)} and {faces(body[1], 2)} triangles"),
     ("The shape of the real machine", "drawn from about 60 photos of preserved machines; [sizes below](#size)"), ("Layered source of the textures (`.psd`)", "no `.psd`; paint, shade and relief are separate PNG layers in [`source`](source)"), ("Source file of 3ds Max", "none, the model is a Python script; every mesh is in [`source`](source) as OBJ")], 2)}
 
@@ -103,6 +103,7 @@ Every picture carries its own triangle count. Plain faces show smoothing errors,
 | ![Checker](preview/sheet/7_checker.png) Checker: stretch and direction of the UV | ![Density](preview/sheet/8_density.png) Texture density |
 | ![Seams](preview/sheet/9_seams.png) Where the UV is cut | ![Moving parts](preview/sheet/10_parts.png) Moving parts |
 | ![Bake](preview/sheet/11_bake.png) Detailed mesh and what is baked from it | ![Textures](preview/sheet/12_textures.png) Texture sheets |
+| ![Missile](preview/sheet/13_missile.png) The missile, all its LODs | |
 
 More: [wireframes in large size](preview/wireframe), [UV layouts](preview/uv), [all versions](preview/types), [cockpit](preview/5_cockpit.png), [details](preview/6_details.png).
 
@@ -112,7 +113,7 @@ More: [wireframes in large size](preview/wireframe), [UV layouts](preview/uv), [
 
 Metres from which each LOD is shown:
 
-{table(("Part", "LOD0", "LOD1", "LOD2", "LOD3", "LOD4"), [(n, *dist[k], *[""] * (5 - len(dist[k]))) for n, k in (("Hull", "hull"), ("Main rotor", "main"), ("Tail rotor", "tail"), ("Gondola gun", "gun"), ("CAS racks", "racks"), ("Wreck", "wreck"))])}
+{table(("Part", "LOD0", "LOD1", "LOD2", "LOD3", "LOD4"), [(n, *dist[k], *[""] * (5 - len(dist[k]))) for n, k in (("Hull", "hull"), ("Main rotor", "main"), ("Tail rotor", "tail"), ("Gondola gun", "gun"), ("CAS racks", "racks"), ("Missile 9M17M", "missile"), ("Wreck", "wreck"))])}
 
 Whole aircraft, with rotors, gun, racks and weapons. The Vietnamese versions have the same counts.
 
@@ -128,13 +129,13 @@ A polygon is a quad or a single triangle: two triangles in one plane with a comm
 
 {table(("File", "Holds", "Size", "Format", "Mipmaps", "KB"), [(f"`{n}`", HOLDS.get(n, ""), f"{h['w']}×{h['h']}", h["fmt"], h["mips"], h["kb"]) for n, h in tex], 2)}
 
-The transport uses {kb(N):.1f} MB, the CAS versions add {kb(cas.A):.1f} MB, the Vietnamese paint {kb("nva_"):.1f} MB. The gun uses the stock `berezin` textures of PR. All sheets are powers of two with full mipmaps. There is no thermal texture: no hull of a PR helicopter has one either.
+The transport uses {mb(N):.1f} MB, the CAS versions add {mb(cas.A, F.N):.1f} MB, the Vietnamese paint {mb("nva_"):.1f} MB. The gun uses the stock `berezin` textures of PR. All sheets are powers of two with full mipmaps. There is no thermal texture: no hull of a PR helicopter has one either.
 
 ## UV
 
 {table(("Sheet", "Pieces", "Filled", "Used twice", "Mirrored", "Stretched over 1.5×", "px per metre: lowest 5 %", "median", "highest 5 %"), [(n, o["islands"], f"{o['fill']:.0f} %", f"{o['shared']:.0f} %", f"{o['mirrored']:.0f} %", f"{o['stretch']:.1f} %", f"{o['den5']:.0f}", f"{o['den50']:.0f}", f"{o['den95']:.0f}") for n, _, _, o, _ in U])}
 
-- One UV channel. Pieces of different parts are at least {GAP[0]} px apart outside, {GAP[2]} in the pilots' cockpit, {GAP[1]} in the cabin and {GAP[3]} on the racks; faces of one part at least 3 px. PR asks for 3 ([Texture Bleeding]({DOCS}modding/texturing/bleeding.html)). `tools/uvmap.py` measures it in the finished files.
+- One UV channel. Pieces of different parts are at least {GAP[0]} px apart outside, {GAP[2]} in the pilots' cockpit, {GAP[1]} in the cabin, {GAP[3]} on the racks and {GAP[4]} on the missile; faces of one part at least 3 px. PR asks for 3 ([Texture Bleeding]({DOCS}modding/texturing/bleeding.html)). `tools/uvmap.py` measures it in the finished files.
 - "Filled" counts the closest LOD only. The rest of the outside sheet belongs to the rotors, distant LODs and the wreck.
 - "Used twice" are small parts that come in pairs (wheels, struts, bolts). The two sides of the hull have UV of their own, so numbers and wear can differ.
 - All LODs and the wreck share one layout.
@@ -144,7 +145,7 @@ The transport uses {kb(N):.1f} MB, the CAS versions add {kb(cas.A):.1f} MB, the 
 | ![Outside](preview/uv/mil_the_mi4_c_lines.png) Outside | ![Racks](preview/uv/mil_ahe_mi4_racks_c_lines.png) CAS racks and door |
 | ![Cockpit](preview/uv/mil_the_mi4_pit_c_lines.png) Pilots' cockpit | ![Cabin](preview/uv/mil_the_mi4_cockpit_c_lines.png) Cabin |
 
-The same over the textures: [outside](preview/uv/mil_the_mi4_c_uv.png), [cockpit](preview/uv/mil_the_mi4_pit_c_uv.png), [cabin](preview/uv/mil_the_mi4_cockpit_c_uv.png), [racks](preview/uv/mil_ahe_mi4_racks_c_uv.png).
+The same over the textures: [outside](preview/uv/mil_the_mi4_c_uv.png), [cockpit](preview/uv/mil_the_mi4_pit_c_uv.png), [cabin](preview/uv/mil_the_mi4_cockpit_c_uv.png), [racks](preview/uv/mil_ahe_mi4_racks_c_uv.png), [missile](preview/uv/ru_at_9m17m_c_uv.png). The layout of the missile: [lines](preview/uv/ru_at_9m17m_c_lines.png).
 
 ## Materials
 
@@ -154,7 +155,7 @@ All use `BundledMesh.fx`.
 
 ## Collision
 
-{table(("Mesh", "Bullets (col0)", "Vehicles (col1)", "Soldiers (col2)"), [("Hull", *(big(faces(body[1], k)) for k in (0, 1, 2))), ("Each wheel", *(faces(cm.geoms[1][1], k) for k in (0, 1, 2))), ("Main rotor", *(faces(mr, k) for k in (0, 1, 2))), ("Racks, S-5, 9M14 and mixed", *(faces(rs, k) for k in (0, 1, 2))), ("Racks, April Fools", *(faces(ra, k) for k in (0, 1, 2))), ("Wreck", *(big(faces(body[2], k)) for k in (0, 1, 2)))])}
+{table(("Mesh", "Bullets (col0)", "Vehicles (col1)", "Soldiers (col2)"), [("Hull", *(big(faces(body[1], k)) for k in (0, 1, 2))), ("Each wheel", *(faces(cm.geoms[1][1], k) for k in (0, 1, 2))), ("Main rotor", *(faces(mr, k) for k in (0, 1, 2))), ("Racks, S-5, 9M17 and mixed", *(faces(rs, k) for k in (0, 1, 2))), ("Racks, April Fools", *(faces(ra, k) for k in (0, 1, 2))), ("Wreck", *(big(faces(body[2], k)) for k in (0, 1, 2)))])}
 
 Materials: {", ".join(f"{i} `{n}`" for i, n in sorted(names.items()))}. The doorway of the transport is open for bullets and shut for soldiers. PR helicopters have a median of 4 143 / 92 / 180. Each wheel touches the ground with one small triangle (col1), like the wheels and skids of PR helicopters (Chinook: 224 / 1).
 
@@ -247,8 +248,8 @@ def eyes(): return [(-7.4, 2.0, 7.6), (-.1, .05, -1.4), dict(fov=40)], [(7.0, -.
 
 
 def checker():
-    a, b, c = eyes(); K = dict(ext=squares(2048, 2048), int=squares(1024, 1024), pit=squares(2048, 1024), rack=squares(512, 512)); f = lambda s, e, t, k: W.wire(s, e, t, 980, 620, paint=K, width=0, **k); cab = V.soup(CC.SC[0], 0, conf.CABIN, OFF)
-    return board([label(f(hull(), *a), "Outside, left", "one square = 64 px, 35 cm on the skin"), label(f(hull(), *b), "Outside, right and rear", "red corner: top left of the square on the texture"), label(f(V.soup(CC.SC[0], 0, conf.PIT, OFF), *c), "Pilots' cockpit", "one square = 64 px"), label(f(cab, (-.30, .285, -1.63), (.5, -.1, .9), dict(fov=70)), "Cabin", "one square = 64 px"), label(f(CC.whole(cas.MX), (-6.2, 1.2, 6.2), (-1.2, .1, .4), dict(fov=30)), "CAS racks, 9M14 and S-5", "one square = 64 px; the pod and the missile are stock PR meshes"), label(f(CC.whole(cas.MX), (-3.6, .75, 1.9), (-1.65, -.2, .30), dict(fov=36)), "CAS racks, closer", "one square = 64 px")], 3)
+    a, b, c = eyes(); K = dict(ext=squares(2048, 2048), int=squares(1024, 1024), pit=squares(2048, 1024), rack=squares(512, 512), **{cas.MIS: squares(512, 256)}); f = lambda s, e, t, k: W.wire(s, e, t, 980, 620, paint=K, width=0, **k); cab = V.soup(CC.SC[0], 0, conf.CABIN, OFF)
+    return board([label(f(hull(), *a), "Outside, left", "one square = 64 px, 35 cm on the skin"), label(f(hull(), *b), "Outside, right and rear", "red corner: top left of the square on the texture"), label(f(V.soup(CC.SC[0], 0, conf.PIT, OFF), *c), "Pilots' cockpit", "one square = 64 px"), label(f(cab, (-.30, .285, -1.63), (.5, -.1, .9), dict(fov=70)), "Cabin", "one square = 64 px"), label(f(CC.whole(cas.MX), (-6.2, 1.2, 6.2), (-1.2, .1, .4), dict(fov=30)), "CAS racks, 9M17 and S-5", "one square = 64 px; the pod is a stock PR mesh"), label(f(CC.whole(cas.MX), (-3.6, .75, 1.9), (-1.65, -.2, .30), dict(fov=36)), "CAS racks, closer", "one square = 64 px")], 3)
 
 
 def heat(uv): q = np.clip(np.log(np.maximum(uv[:, 0], 1) / LOW) / np.log(HIGH / LOW), 0, 1) * (len(RAMP) - 1); i = np.minimum(q.astype(int), len(RAMP) - 2); return RAMP[i] + (RAMP[i + 1] - RAMP[i]) * (q - i)[:, None]
@@ -301,13 +302,20 @@ def textures():
     def add(p, title, a, h, save=None):
         i = Image.new("RGB", (640, 640), (222, 225, 229)); q = fit(a); i.paste(q, ((640 - q.width) // 2, (640 - q.height) // 2)); c.append(label(i, title, f"{h['w']} x {h['h']} {h['fmt']}, {p.name}")); Image.fromarray(a.astype(np.uint8)).save(o / f"{save or p.stem}.jpg", quality=92)
     X = V.D / "textures"; R = cas.OUT / "textures"
-    for p, title, gloss in ((X / f"{N}_c.dds", "Outside, colour", 0), (X / f"{N}_b.dds", "Outside, normals", "Outside, gloss"), (X / f"{N}_pit_c.dds", "Pilots' cockpit, colour", "Pilots' cockpit, gloss"), (X / f"{N}_cockpit_c.dds", "Cabin, colour", "Cabin, gloss"), (R / f"{cas.A}_racks_c.dds", "CAS racks, colour", 0), (R / f"{cas.A}_racks_b.dds", "CAS racks, normals", "CAS racks, gloss"), (ROOT / "objects/vehicles/air/nva_the_mi4/textures/nva_the_mi4_c.dds", "Vietnamese paint", 0)):
+    for p, title, gloss in ((X / f"{N}_c.dds", "Outside, colour", 0), (X / f"{N}_b.dds", "Outside, normals", "Outside, gloss"), (X / f"{N}_pit_c.dds", "Pilots' cockpit, colour", "Pilots' cockpit, gloss"), (X / f"{N}_cockpit_c.dds", "Cabin, colour", "Cabin, gloss"), (R / f"{cas.A}_racks_c.dds", "CAS racks, colour", 0), (R / f"{cas.A}_racks_b.dds", "CAS racks, normals", "CAS racks, gloss"), (F.OUT / f"textures/{F.N}_c.dds", "Missile 9M17M, colour", 0), (F.OUT / f"textures/{F.N}_b.dds", "Missile 9M17M, normals", "Missile 9M17M, gloss"), (ROOT / "objects/vehicles/air/nva_the_mi4/textures/nva_the_mi4_c.dds", "Vietnamese paint", 0)):
         a, h = dds.read(p), audit.dds(p.read_bytes()); add(p, title, a[..., :3], h)
         if gloss: add(p, gloss, np.repeat(a[..., 3:4], 3, 2), h, p.stem + "_alpha")
     return board(c, 4)
 
 
-JOBS = {"1_plain": lambda: mesh_views("shaded", "Plain"), "2_edged": lambda: mesh_views("edged", "Edged faces"), "3_wireframe": lambda: mesh_views("lines", "Wireframe"), "4_lods": lods, "5_wreck": wreck, "6_collision": collision, "7_checker": checker, "8_density": density, "9_seams": seams, "10_parts": parts, "11_bake": bake, "12_textures": textures}
+def missile():
+    """The Falanga: paint, edges of every level, and its size on the screen where the next level takes over."""
+    m = CC.SM[cas.MIS]; s = lambda l: [(cas.MIS, *q[1:]) for q in V.soup(m, 0, l)]; e, t = (-1.9, .62, .95), (0, 0, 0); n = count(m, 0); d = distances()["missile"]; k = dict(fov=30)
+    c = [label(V.view(s(0), e, t, 980, 560, tex=CC.TX, **k), "Missile 9M17M Falanga", "own mesh and textures, 512 x 256"), label(V.view(s(0), (1.5, .75, -1.5), t, 980, 560, tex=CC.TX, **k), "From the other side", "canards and tracers sit on one pair of wings, cable ducts on the other"), label(W.wire(s(0), e, t, 980, 560, style="edged", **k), "LOD0", f"{big(n[0])} triangles")]
+    return board(c + [label(W.wire(s(l), e, t, 980, 560, style="edged", **k), f"LOD{l}, from {d[l]} m", f"{big(n[l])} triangles, {1.16 / d[l] / 2 / np.tan(np.radians(27)) * 1080:.0f} px long on a screen of 1080 lines") for l in (1, 2, 3)], 3)
+
+
+JOBS = {"1_plain": lambda: mesh_views("shaded", "Plain"), "2_edged": lambda: mesh_views("edged", "Edged faces"), "3_wireframe": lambda: mesh_views("lines", "Wireframe"), "4_lods": lods, "5_wreck": wreck, "6_collision": collision, "7_checker": checker, "8_density": density, "9_seams": seams, "10_parts": parts, "11_bake": bake, "12_textures": textures, "13_missile": missile}
 
 
 def draw(n): JOBS[n]().save(D / f"{n}.png", optimize=True); return n

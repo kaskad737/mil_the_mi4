@@ -57,7 +57,9 @@ def floating(T, L, cell=.02):
     big = f(L[np.argmax(np.bincount(L)[L])]); return [(T[L == l].reshape(-1, 3).min(0).round(2).tolist(), T[L == l].reshape(-1, 3).max(0).round(2).tolist()) for l in root if f(l) != big]
 
 
-def hang(s): return floating(*parts(s))
+def hang(a):
+    """Pieces that hang in the air seen from d metres: a gap narrower than a pixel at that distance (1080 lines, 0.9 rad) does not count."""
+    s, d = a; return floating(*parts(s), max(.02, d * .9 / 1080 / 2))
 
 
 if __name__ == "__main__":
@@ -75,11 +77,19 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(6) as ex: R = list(ex.map(job, J, chunksize=8))
     for g in ("cabin outwards, LOD0", "cabin outwards, LOD1", "cabin outwards, LOD2", "skin inwards, pilot", "skin inwards, co-pilot", "skin inwards, passenger L", "skin inwards, passenger R"):
         k = [x for x in R if x[0].startswith(g)]; print(g, "points:", sum(x[1] for x in k), sorted(k, key=lambda x: -x[1])[:3])
-    A_ = [("outside LOD0", V.soup(b, 1, 0, OFF)), ("cabin", V.soup(b, 0, conf.CABIN, OFF)), ("main rotor", V.soup(r, 0, 0)), ("tail rotor", V.soup(t, 0, 0))]
+    A_ = [("outside LOD0", V.soup(b, 1, 0, OFF), 0), ("cabin", V.soup(b, 0, conf.CABIN, OFF), 0), ("main rotor", V.soup(r, 0, 0), 0), ("tail rotor", V.soup(t, 0, 0), 0)]
     # the machine as it stands at every distance: each part switches LODs at its own one, and at every step the rotors must stay on their shafts
     far = lambda f, g: [int(x) for x in re.findall(rf"setSubGeometryLodDistance {g} \d (\d+)", (V.D / f).read_text())]; D = far(f"{V.N}.tweak", 1), far(f"{V.N}_mainrotor/{V.N}_mainrotor.tweak", 0), far(f"{V.N}_tailrotor/{V.N}_tailrotor.tweak", 0); seen = set()
     for d in sorted({0, *sum(D, [])}):
         k = tuple(sum(d >= x for x in q) for q in D)
-        if k not in seen: seen.add(k); A_.append((f"whole machine from {d} m, LOD {k}:", V.soup(b, 1, k[0], OFF) + V.soup(r, 0, k[1], at=M.HUB) + V.soup(t, 0, k[2], at=M.TAIL)))
+        if k not in seen: seen.add(k); A_.append((f"whole machine from {d} m, LOD {k}:", V.soup(b, 1, k[0], OFF) + V.soup(r, 0, k[1], at=M.HUB) + V.soup(t, 0, k[2], at=M.TAIL), d))
+    # the armed versions the same way: a bar of a weapon rack that ends beside its spar is seen by no other check
+    import cas, cas_check as CC
+    CC.setup()
+    for v in cas.ALL:
+        E = [int(x) for x in re.findall(r"setSubGeometryLodDistance 0 \d (\d+)", (cas.OUT / (v if v == cas.AF else "") / f"{v}_racks/{v}_racks.tweak").read_text())]
+        for d in sorted({0, *D[0], *E}): h, q = (sum(d >= x for x in c) for c in (D[0], E)); A_.append((f"{v} from {d} m, hull LOD {h}, racks LOD {q}:", V.soup(b, 1, h, OFF) + CC.rack(v, q) + sum((CC.stock(n, q, w) for n, p in CC.items(v) for w in p), []), d))
+    bad = 0
     with ProcessPoolExecutor(8) as ex:
-        for (n, _), o in zip(A_, ex.map(hang, [s for _, s in A_])): print("hangs in the air,", n, o or "none")
+        for (n, *_), o in zip(A_, ex.map(hang, [q[1:] for q in A_])): bad += len(o); print("hangs in the air,", n, o or "none")
+    print("RESULT:", "clean" if not bad else f"{bad} pieces hang in the air")

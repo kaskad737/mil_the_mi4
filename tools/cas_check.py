@@ -4,18 +4,18 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
 from bf2map import staticmesh as S, dds
-import cas, conf, model as M, preview as PV
+import cas, conf, falanga as F, model as M, preview as PV
 from bake import OFF
 from show import view
 
 W = zipfile.ZipFile(PV.CZ + "objects_weapons_client.zip"); LOW = {n.lower(): n for n in W.namelist()}; L = "weapons/armament/"
-STOCK = {cas.POD: L + "launchers/ru_ub32_57mm/meshes/ru_ub32_57mm.bundledmesh", cas.MIS: L + "missiles/gazelle_at3_wire/meshes/gazelle_at3_dummy.bundledmesh"}
-TEX = {cas.POD: L + "launchers/ru_ub32_57mm/textures/ru_ub32_57mm_c.dds", cas.MIS: L + "missiles/gazelle_at3_wire/textures/at3_missile_c.dds"}
+STOCK = {cas.POD: L + "launchers/ru_ub32_57mm/meshes/ru_ub32_57mm.bundledmesh"}
+TEX = {cas.POD: L + "launchers/ru_ub32_57mm/textures/ru_ub32_57mm_c.dds"}
 bad = []
 
 
 def items(k):
-    """Pods and missiles as written in the .tweak files, in vehicle coordinates: [(stock name, positions)]."""
+    """Pods and missiles as written in the .tweak files, in vehicle coordinates: [(name, positions)]."""
     d = cas.OUT / (k if k == cas.AF else ""); o = []
     for ok, n, f, at in ((k in cas.ROCKETS, cas.POD, d / f"{k}_armament/{k}_armament.tweak", 0), (k in cas.MISSILES, cas.MIS, d / f"{k}.tweak", cas.SEAT)):
         if ok: o.append((n, np.array([list(map(float, q.split("/"))) for q in re.findall(rf"addTemplate {n}\s+ObjectTemplate.setPosition (\S+)", f.read_text())]) + at))
@@ -32,11 +32,11 @@ def setup():
     global SC, SM, TX
     SC = PV.scene(); SM = {n: S.parse(W.read(LOW[p]), bundled=True) for n, p in STOCK.items()}; TX = dict(SC[3]); X = cas.OUT / f"textures/{cas.A}_racks"
     for n, p in TEX.items(): f = cas.ROOT / "work/castex" / p.split("/")[-1]; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(W.read(LOW[p])) if not f.exists() else None; TX[n] = (dds.read(f).astype(float), None)
-    TX["rack"] = (dds.read(f"{X}_c.dds").astype(float), dds.read(f"{X}_b.dds").astype(float))
+    TX["rack"] = (dds.read(f"{X}_c.dds").astype(float), dds.read(f"{X}_b.dds").astype(float)); SM[cas.MIS] = PV.load(F.OUT / f"meshes/{F.GEO}.bundledmesh"); TX[cas.MIS] = tuple(dds.read(F.OUT / f"textures/{F.N}_{q}.dds").astype(float) for q in "cb")          # the missile is our own
 
 
 def whole(k, l=0, inside=False):
-    b, r, t, _, g = SC; s = PV.soup(b, 0 if inside else 1, 0 if inside else l, OFF) + (PV.soup(r, 0, min(l, 3), at=M.HUB) + PV.soup(t, 0, min(l, 2), at=M.TAIL) if not inside else []) + rack(k, min(l, 2)) + sum((stock(n, l, q) for n, p in items(k) for q in p), [])
+    b, r, t, _, g = SC; s = PV.soup(b, 0 if inside else 1, 0 if inside else l, OFF) + (PV.soup(r, 0, min(l, 3), at=M.HUB) + PV.soup(t, 0, min(l, 2), at=M.TAIL) if not inside else []) + rack(k, min(l, 3)) + sum((stock(n, l, q) for n, p in items(k) for q in p), [])
     return s + (g if l < 2 else [])
 
 
@@ -93,7 +93,7 @@ def clear():
 
 
 E_ = conf.EYE
-J = [("mixed_sight", cas.MX, 0, cas.EYE, tuple(np.array(cas.EYE) + [0, -.05, 1]), 1000, 600, dict(fov=50)), ("mixed_visor", cas.MX, -1, (.47, 1.69, 1.05), (.55, 1.45, 1.75), 1000, 600, dict(fov=63))] + [(f"{a}_{q}", k, l, eye, at, w, h, kw) for k, a in ((cas.S5, "s5"), (cas.AT, "9m14"), (cas.MX, "mixed"), (cas.AF, "april")) for q, l, eye, at, w, h, kw in (
+J = [("mixed_sight", cas.MX, 0, cas.EYE, tuple(np.array(cas.EYE) + [0, -.05, 1]), 1000, 600, dict(fov=50)), ("mixed_visor", cas.MX, -1, (.47, 1.69, 1.05), (.55, 1.45, 1.75), 1000, 600, dict(fov=63))] + [(f"{a}_{q}", k, l, eye, at, w, h, kw) for k, a in ((cas.S5, "s5"), (cas.AT, "9m17"), (cas.MX, "mixed"), (cas.AF, "april")) for q, l, eye, at, w, h, kw in (
     ("main", 0, (-7.5, 1.6, 9.5), (0, .3, -1.2), 1200, 700, dict(fov=70 if a == "april" else 42)), ("front", 0, (.01, 0, 30), (0, .3, 0), 1000, 600, dict(ortho=14.5 if a == "april" else 5.8)), ("rack", 0, (-4.6, .3, 3.4), (-1.2, -.2, .3), 1000, 600, {}), ("door", 0, (-4.6, .5, -1.0), (-1.0, .05, -1.5), 1000, 600, {}), ("rear", 0, (-4.4, -.9, -2.2), (-1.3, -.2, .3), 1000, 600, {}), ("lod", 2, (-9, 3, 11), (0, .4, -1.8), 600, 400, {}), ("pilot", -1, E_, (E_[0] - 1.5, E_[1] - 1.2, E_[2] + .7), 800, 500, dict(fov=63)))]
 
 

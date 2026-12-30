@@ -8,7 +8,7 @@ from meshlib import norm, corner, Charts, warp
 import model as M
 
 AL = (-46., 54.)                           # section angles where the barrel is cut: below - bottom, above - top. Behind the canopy the top starts at M.CUT: there the fairing of the rotor mast rises out of the side
-TB, TT, TK = (float(np.interp(a, M._al, M._sv) / M._sv[-1] / 2) for a in (*AL, M.CUT)); T0 = float(np.interp(0., M._al, M._sv) / M._sv[-1] / 2)
+TB, TT, TK, TC = (float(np.interp(a, M._al, M._sv) / M._sv[-1] / 2) for a in (*AL, M.CUT, -63)); T0 = float(np.interp(0., M._al, M._sv) / M._sv[-1] / 2)
 ZC, ZN, ZK, ZD, ZT = 3.69, 3.27, -2.66, -3.85, 1.3   # the nose in front of ZN is cut off and opens like a flower, its petals start at ZC; the stern behind ZK is a flower too, its petals start at ZD; the front petals of the sheets start at ZF; the canopy opening separates the bonnet from the rear top
 CN = (-46, 0, 54)          # section angles of the slits of the round ends, 8 petals with -90 and 90
 ZF = dict(L=1.64, R=1.64, B=1.64, TF=2.85); CF = dict(L=(27,), R=(27,), B=(-63,), TF=())          # front petals; the sides have one slit: the louvred panel and the vent lie below it
@@ -27,9 +27,9 @@ def petal(t, cuts):
 
 
 def piece(st):
-    """Piece of the barrel for face centres: N nose, S stern, L, R sides, B bottom, TF bonnet, TR rear top. And the petal: 0 - main sheet."""
+    """Piece of the barrel for face centres: N nose, S stern, L, R sides, B bottom, C the flat underside of the nose with its cheeks, TF bonnet, TR rear top. And the petal: 0 - main sheet."""
     t = np.minimum(st[:, 1], 1 - st[:, 1]); sg = np.sign(M.ub(1.) - M.ub(0.)); ahead = lambda z: (st[:, 0] - M.ub(z)) * sg > 0
-    n = np.where(t < TB, "B", np.where(t > np.where(ahead(M.FRAME), TT, TK), np.where(ahead(ZT), "TF", "TR"), np.where(st[:, 1] < .5, "L", "R"))); n = np.where(ahead(ZN), "N", np.where(ahead(ZK), n, "S"))
+    n = np.where(t < TB, "B", np.where(t > np.where(ahead(M.FRAME), TT, TK), np.where(ahead(ZT), "TF", "TR"), np.where(st[:, 1] < .5, "L", "R"))); n = np.where((t < TC) & ahead(M.GS), "C", n); n = np.where(ahead(ZN), "N", np.where(ahead(ZK), n, "S"))
     e = np.where((n == "N") & ~ahead(ZC) | (n == "S") & ahead(ZD), petal(st[:, 1], CN), 0)
     for p, z in ZF.items(): e = np.where((n == p) & ahead(z), FRONT + petal(st[:, 1], CF[p]), e)
     return n, e
@@ -63,7 +63,7 @@ def split(m):
             f = F[k == n]; e = np.repeat(pt[k == n][:, None], 3, 1)          # vertices on a slit belong to both petals; a petal is told apart by a shift of its old UV
             if g[3] == "body" and n in ZF: e = np.where(P[f][..., 2] > ZF[n] + 1e-4, FRONT + petal(ST[f][..., 1].mean(1), CF[n])[:, None], 0)          # a face may cross the line where the petals hang on the main sheet: every corner goes to its own side of it. A whole face sent to one side takes its far corner off the sheet, and the picture tears into wedges at the corners of the hood windows
             q, j = np.unique(np.stack([f.reshape(-1), e.reshape(-1)], 1), axis=0, return_inverse=True); u = q[:, 0]; st = ST[u].copy()
-            if g[3] == "body" and n == "B": st[:, 1] = np.where(st[:, 1] < .5, st[:, 1] + .5, st[:, 1] - .5)          # the bottom is one piece, without a seam on the axis
+            if g[3] == "body" and n in ("B", "C"): st[:, 1] = np.where(st[:, 1] < .5, st[:, 1] + .5, st[:, 1] - .5)          # the bottom is one piece, without a seam on the axis
             out.append([P[u], st + np.stack([0 * u, 2 * q[:, 1]], 1), j.reshape(-1, 3), g[3] + "@" + str(n), g[4], g[5], g[6], sm[u]])
     m.g = out
 
@@ -80,7 +80,7 @@ def strip(P):
     return np.stack([np.repeat(np.concatenate([z, np.cumsum(u)])[:, None], P.shape[1], 1), v + np.concatenate([z, np.cumsum(c)])[:, None]], 2)
 
 
-ARC = dict(L=(AL[0], AL[1]), R=(180 - AL[1], 180 - AL[0]), B=(-90 - (90 + AL[0]), AL[0]), TF=(AL[1], 180 - AL[1]), TR=(M.CUT, 180 - M.CUT))
+ARC = dict(L=(AL[0], AL[1]), R=(180 - AL[1], 180 - AL[0]), B=(-90 - (90 + AL[0]), AL[0]), C=(-117, -63), TF=(AL[1], 180 - AL[1]), TR=(M.CUT, 180 - M.CUT))
 
 
 def slits(n, cuts):
@@ -93,7 +93,7 @@ def reference(n):
     out = []; tri = lambda h, w: (lambda i: np.concatenate([np.stack([i, i + w, i + w + 1], 1), np.stack([i, i + w + 1, i + 1], 1)]))((np.arange(h - 1)[:, None] * w + np.arange(w - 1)).reshape(-1))
     def patch(z, a, e=0, at=None, to=1):
         P, t = surface(z, a, n == "TR"); U = strip(P) * [to, 1]; U = U if at is None else U - U[0, :1] + at
-        if n == "B": t = np.where(t < .5, t + .5, t - .5)
+        if n in ("B", "C"): t = np.where(t < .5, t + .5, t - .5)
         b = sum(len(q[0]) for q in out); out.append((P.reshape(-1, 3), np.stack([np.repeat(M.ub(z), len(a)), np.tile(t, len(z)) + 2 * e], 1), tri(len(z), len(a)) + b, U.reshape(-1, 2))); return U
     side = lambda a, c: int(petal(surface(np.array([ZK]), np.array([a]))[1], c)[0])
     if n in "NS":          # a round end: an uncut disc in the middle, wide petals around it
@@ -103,9 +103,11 @@ def reference(n):
         P, st, F = (np.concatenate([q[k] for q in out]) for k in range(3)); key = np.array(key); _, u, j = np.unique(key, axis=0, return_index=True, return_inverse=True); j = j.reshape(-1); Q = P[u]
         zs = np.linspace(3.899 if n == "N" else -4.27, z0, 300); G = surface(zs, A)[0]; o = G[0].mean(0)[:2]; r = np.concatenate([np.zeros((1, w + 1)), np.cumsum(np.linalg.norm(np.diff(G, axis=0), axis=2), 0)]) + np.linalg.norm(G[0, :, :2] - o, axis=1)          # distance from the centre along the skin
         sg = 1 if n == "N" else -1; s = np.array([np.interp(sg * -q[2], sg * -zs, r[:, c]) for q, c in zip(Q, key[u][:, 2] % (w + 1))]); return P, st, F, arap(Q, norm(Q[:, :2] - o + 1e-9) * s[:, None], j[F], 300)[j]
+    if n == "C":          # the flat underside of the nose, bent down along the cheeks; behind GF only a leg on each side of the glass is left of it
+        z = np.array(sorted({*np.linspace(M.GF, ZN, 18).round(4), *np.linspace(M.GS, M.GF, 4).round(4), *(q for q in M.STAT[0] if M.GS <= q <= ZN)}, reverse=True)); A = np.linspace(*ARC[n], 25); patch(z, A); P, st, F, U = (q[0] for q in zip(*out)); w = len(A); i, j = F.min(1) // w, F.min(1) % w; F = F[(z[i] <= M.GF) <= ((A[j] < -108.01) | (A[j] > -72.01))]; u, k = np.unique(F, return_inverse=True); return P[u], st[u], k.reshape(-1, 3), arap(P[u], U[u], k.reshape(-1, 3), 200)
     lo, hi = ARC[n]; D = slits(n, CF.get(n, ())); A = np.unique(np.round(np.concatenate([np.linspace(a, b, 25) for a, b in zip(D, D[1:])]), 6)); U = patch({"TF": np.linspace(ZF["TF"], 1.6, 24), "TR": np.linspace(M.FRAME, ZK, 30)}.get(n, np.linspace(ZF.get(n, ZN), ZK, 40)), A); at = lambda i, a: U[i, int(abs(A - a).argmin())]
     if n in ZF:
-        for a, b in zip(D, D[1:]): patch(np.linspace(ZF[n], ZN, 14), np.linspace(a, b, 13), FRONT + side((a + b) / 2, CF[n]), at(0, a), -1)
+        for a, b in zip(D, D[1:]): patch(np.linspace(ZF[n], M.GS, 7) if n == "B" and a >= -117 and b <= -63 else np.linspace(ZF[n], ZN, 14), np.linspace(a, b, 13), FRONT + side((a + b) / 2, CF[n]), at(0, a), -1)
     return tuple(np.concatenate([q[k] for q in out]) for k in range(4))
 
 

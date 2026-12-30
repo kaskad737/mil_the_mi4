@@ -1,0 +1,43 @@
+hudBuilder.createSplitNode		VehicleHuds Mi4ATHud
+hudBuilder.setNodeLogicShowVariable 	EQUAL GuiIndex 60502
+
+rem ------------crosshair-------------------------
+
+hudBuilder.createSplitNode		Mi4ATHud Mi4ATCross
+hudBuilder.setNodeLogicShowVariable 	EQUAL GuiIndex 60502
+
+hudBuilder.createPictureNode		Mi4ATCross Mi4ATCrosshair 144 44 512 512 
+hudBuilder.setPictureNodeTexture 	Ingame\Vehicles\Icons\Hud\Air\Attack\SA342\APX_M397.dds
+
+hudBuilder.createObjectMarkerNode 		Mi4ATCross Mi4ATLaserHudMarkers  0 0 800 600
+hudBuilder.setObjectMarkerNodeTexture 		0 Ingame\Vehicles\Icons\Hud\Air\Attack\F15\HeatSeeking\lockBoxFriendly.tga
+hudBuilder.setObjectMarkerNodeTexture 		1 Ingame\Vehicles\Icons\Hud\Air\Attack\Ah1z\ah1z_lockbox.dds
+hudBuilder.setObjectMarkerNodeTexture 		2 Ingame\Vehicles\Icons\Hud\Air\Attack\Ah1z\ah1z_lockboxLocked.dds
+hudBuilder.setObjectMarkerNodeTextureSize	0 32 32
+hudBuilder.setObjectMarkerNodeTextureSize	1 64 64
+hudBuilder.setObjectMarkerNodeTextureSize	2 64 64
+hudBuilder.setObjectMarkerNodeObjects 		4
+hudBuilder.setObjectMarkerNodeLockOnType	1
+hudBuilder.setObjectMarkerNodeWeapon 		1
+hudBuilder.setNodeColor		 		1 0 0 1
+
+hudBuilder.createObjectSelectionNode 		Mi4ATCross Mi4ATTVTargetSelectNode 368 268 64 64
+hudBuilder.setObjectSelectionNodePointerSize 	64 64
+
+rem -------------------------------------- Ammo Count ----------------------------------------------------1
+
+hudBuilder.createTextNode		Mi4ATHud Mi4ATSaggerText 460 520 100 10
+hudBuilder.setTextNodeStyle		Fonts/vehicleHudFont_6.dif 1
+hudBuilder.setTextNodeString		"9M17M"
+hudBuilder.setNodeLogicShowVariable 	EQUAL GuiIndex 60502
+hudBuilder.setNodeColor			0 0 0 1
+
+hudBuilder.createTextNode		Mi4ATHud Mi4ATSaggerAmmo 460 520 100 10
+hudBuilder.setTextNodeStyle		Fonts/vehicleHudFont_6.dif 2
+hudBuilder.setNodeLogicShowVariable 	EQUAL GuiIndex 60502
+hudBuilder.setTextNodeStringVariable	PrimaryAmmoString
+hudBuilder.setNodeColor		 	0.7 0 0 1
+
+rem --------------- blurred sight -----------------
+hudBuilder.createPictureNode		Mi4ATHud Mi4ATscope 0 0 1024 1024
+hudBuilder.setPictureNodeTexture 	Ingame\Vehicles\Icons\Hud\Land\tankscope.dds
