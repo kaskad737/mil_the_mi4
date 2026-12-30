@@ -240,7 +240,7 @@ Requirements:
 - [PR Portable Map Editor](https://github.com/izmash/pr_portable_map_editor) in `tools_ext/pr_portable_map_editor`;
 - your own PR installation, and reference helicopters unpacked from it into `work/reference/heli`.
 
-These folders sit next to `mil_the_mi4`, not inside it. The game path is set at the top of `check.py`, `preview.py`, `hud.py`, `audit.py`, `cas_level.py` and `install_test.py`: replace it with yours.
+These folders sit next to `mil_the_mi4`, not inside it. The game path is set at the top of `check.py`, `preview.py`, `hud.py`, `audit.py`, `cas_level.py`, `install_test.py` and `installed.py`: replace it with yours.
 
 From the folder that contains `mil_the_mi4` (about 5 minutes with all checks and pictures):
 ```
@@ -265,7 +265,7 @@ This builds the archives, runs seventeen checks, draws every picture and writes 
 | `lods`, `flicker` | change of the outline at every LOD switch; surfaces so close that they flicker from afar |
 | `colfit` | how far the bullet collision is from the visible surface, and the doorway |
 
-Pictures and documents: `preview`, `gallery`, `wire`, `closeups`, `headview`, `uvmap`, `tour` (30 close views), `sheet` (the model sheet), `export` (OBJ and PNG archive in `source/`), `readme` (the numbers in this file). By hand: `everypart.py` (every part on a picture of its own, the cockpit from the heads of the pilots), `look.py` (any place from any side), `photofit.py` and `camfit.py` (see [Shape](#shape)), `starter.py` (a script for a new model, see [Claude Code skills](#claude-code-skills)).
+Pictures and documents: `preview`, `gallery`, `wire`, `closeups`, `headview`, `uvmap`, `tour` (30 close views), `sheet` (the model sheet), `export` (OBJ and PNG archive in `source/`), `readme` (the numbers in this file). By hand: `everypart.py` (every part on a picture of its own, the cockpit from the heads of the pilots), `look.py` (any place from any side), `photofit.py` and `camfit.py` (see [Shape](#shape)), `starter.py` (a script for a new model, see [Claude Code skills](#claude-code-skills)), `installed.py` (after an installation: does the game folder hold everything that the test map spawns).
 
 `RESULT: clean` from `check` means that no problem was found. The only Russian text in the code is what is painted on the model: the labels in the cockpit (`pitpaint.py`) and the stencils on the missile (`falanga.py`).
 

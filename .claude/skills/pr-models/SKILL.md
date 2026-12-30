@@ -150,6 +150,7 @@ Throw out what belongs to the Mi-4 only: `cas*.py`, `ubt*.py`, `falanga.py`, `nv
 | `gallery.py`, `closeups.py`, `wire.py` | pictures for the README; a picture without a script goes stale unnoticed | change the list |
 | `readme.py` | writes the numbers of the last build into the README and stops when a line is not found | change the list of lines |
 | `install_test.py`, `cas_level.py` | files for a test on a map | change name and places |
+| `installed.py` | reads the game folder after the installation: is everything there that the map spawns and the files name | map and part of the name as arguments |
 | `audit.py` | every number of the model next to seven PR helicopters; empty and double triangles in every mesh | change names |
 | `tour.py`, `look.py` | 30 close views with textures; a magnifier: `--back` paints back faces red, `--split` takes the paint apart into layers, `--who` names the part under a pixel | change `VIEWS` |
 | `photofit.py` | finds the camera of a photo from 6 or more points and draws the outline of the model over it | as is |
@@ -174,7 +175,7 @@ From the project root: `export PYTHONPATH=.pydeps:tools_ext/pr_portable_map_edit
 2. Make sure the game is closed.
 3. Copy both archives into `content/`, append `fileManager.mountArchive content/<name>_server.zip Objects` to `serverarchives.con` and the `_client.zip` line to `clientarchives.con`. The last existing line may lack a line break: add one or the commands merge.
 4. Map spawner: an `ObjectSpawner` template and an instance inside `if v_arg1 == host`, `setControlPointId` and layer like the neighbouring spawner.
-5. Compare the copies byte by byte. For later fixes replace only the two archives and restart the game.
+5. Compare the copies byte by byte, then run `python3 mil_the_mi4/tools/installed.py <map> <part of the name>`: it reads the game folder and tells whether the archives hold everything that the map spawns and the files name. **A renamed template needs a new `server.zip` of the map**, otherwise the vehicle is simply not there, without a message. For later fixes replace only the two archives and restart the game.
 6. Tell the tester: map, mode, layer, where it stands, what to verify: loading, outside view, every seat, take-off, hover, landing, entry and exit, weapon, crate, wreck, distant view. Restore the original mod before playing on servers.
 
 ## Working with others
