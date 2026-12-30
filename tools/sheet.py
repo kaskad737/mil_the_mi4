@@ -135,7 +135,7 @@ The transport uses {mb(N):.1f} MB, the CAS versions add {mb(cas.A, F.N):.1f} MB,
 
 {table(("Sheet", "Pieces", "Filled", "Used twice", "Mirrored", "Stretched over 1.5×", "px per metre: lowest 5 %", "median", "highest 5 %"), [(n, o["islands"], f"{o['fill']:.0f} %", f"{o['shared']:.0f} %", f"{o['mirrored']:.0f} %", f"{o['stretch']:.1f} %", f"{o['den5']:.0f}", f"{o['den50']:.0f}", f"{o['den95']:.0f}") for n, _, _, o, _ in U])}
 
-- One UV channel. Pieces of different parts are at least {GAP[0]} px apart outside, {GAP[2]} in the pilots' cockpit, {GAP[1]} in the cabin, {GAP[3]} on the racks and {GAP[4]} on the missile; faces of one part at least 3 px. PR asks for 3 ([Texture Bleeding]({DOCS}modding/texturing/bleeding.html)). `tools/uvmap.py` measures it in the finished files.
+- One UV channel. Pieces of different parts are at least {GAP[0]} px apart outside, {GAP[2]} in the pilots' cockpit, {GAP[1]} in the cabin, {GAP[3]} on the racks and {GAP[4]} on the missile; faces of one part at least 3 px. Closer are only strips of one unrolled pipe or strap, where a strip that nobody sees was cut out between them: the paint runs on there, so nothing can bleed. PR asks for 3 ([Texture Bleeding]({DOCS}modding/texturing/bleeding.html)). `tools/uvmap.py` measures it in the finished files.
 - "Filled" counts the closest LOD only. The rest of the outside sheet belongs to the rotors, distant LODs and the wreck.
 - "Used twice" are small parts that come in pairs (wheels, struts, bolts). The two sides of the hull have UV of their own, so numbers and wear can differ.
 - All LODs and the wreck share one layout.

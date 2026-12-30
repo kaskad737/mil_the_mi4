@@ -143,7 +143,7 @@ The transport uses 8.2 MB, the CAS versions add 0.8 MB, the Vietnamese paint 2.8
 | CAS racks | 725 | 53 % | 59 % | 48 % | 4.0 % | 64 | 170 | 213 |
 | Missile | 36 | 69 % | 41 % | 30 % | 2.9 % | 359 | 366 | 393 |
 
-- One UV channel. Pieces of different parts are at least 6 px apart outside, 6 in the pilots' cockpit, 4 in the cabin, 6 on the racks and 6 on the missile; faces of one part at least 3 px. PR asks for 3 ([Texture Bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html)). `tools/uvmap.py` measures it in the finished files.
+- One UV channel. Pieces of different parts are at least 6 px apart outside, 6 in the pilots' cockpit, 4 in the cabin, 6 on the racks and 6 on the missile; faces of one part at least 3 px. Closer are only strips of one unrolled pipe or strap, where a strip that nobody sees was cut out between them: the paint runs on there, so nothing can bleed. PR asks for 3 ([Texture Bleeding](https://realitymod.gitlab.io/public/RealityDocs/modding/texturing/bleeding.html)). `tools/uvmap.py` measures it in the finished files.
 - "Filled" counts the closest LOD only. The rest of the outside sheet belongs to the rotors, distant LODs and the wreck.
 - "Used twice" are small parts that come in pairs (wheels, struts, bolts). The two sides of the hull have UV of their own, so numbers and wear can differ.
 - All LODs and the wreck share one layout.
