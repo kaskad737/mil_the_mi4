@@ -33,29 +33,29 @@ The crate comes from the shared PR device `supply_drop_helilight_gb`. A militia 
 ## Versions
 | | |
 |---|---|
-| ![Transport](preview/types/mil_the_mi4.jpg) | ![S-5](preview/types/mil_ahe_mi4_s5.jpg) |
+| [![Transport](preview/types/mil_the_mi4.jpg)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/types/mil_the_mi4.jpg?v=ea8af79d) | [![S-5](preview/types/mil_ahe_mi4_s5.jpg)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/types/mil_ahe_mi4_s5.jpg?v=22788648) |
 | **`mil_the_mi4`**: transport, open door | **`mil_ahe_mi4_s5`**: 4 rocket pods |
-| ![9M17](preview/types/mil_ahe_mi4_9m17.jpg) | ![Mixed](preview/types/mil_ahe_mi4_mixed.jpg) |
+| [![9M17](preview/types/mil_ahe_mi4_9m17.jpg)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/types/mil_ahe_mi4_9m17.jpg?v=e25bbfc1) | [![Mixed](preview/types/mil_ahe_mi4_mixed.jpg)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/types/mil_ahe_mi4_mixed.jpg?v=266fca28) |
 | **`mil_ahe_mi4_9m17`**: 4 Falanga missiles | **`mil_ahe_mi4_mixed`**: 2 rocket pods and 2 Falangas |
-| ![April Fools](preview/types/mil_ahe_mi4_aprilfools.jpg) | ![Gondola](preview/types/gondola.jpg) |
+| [![April Fools](preview/types/mil_ahe_mi4_aprilfools.jpg)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/types/mil_ahe_mi4_aprilfools.jpg?v=1a48b53d) | [![Gondola](preview/types/gondola.jpg)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/types/gondola.jpg?v=f9306f34) |
 | **`mil_ahe_mi4_aprilfools`**: 40 rocket pods | Belly gondola with its machine gun, the same on all versions |
 
-Side views: [transport](preview/types/mil_the_mi4_side.jpg), [S-5](preview/types/mil_ahe_mi4_s5_side.jpg), [9M17](preview/types/mil_ahe_mi4_9m17_side.jpg), [mixed](preview/types/mil_ahe_mi4_mixed_side.jpg). `tools/gallery.py` draws these pictures from the finished files. They are not game screenshots: lighting and shaders in PR look different.
+Side views: [transport](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/types/mil_the_mi4_side.jpg?v=5152096b), [S-5](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/types/mil_ahe_mi4_s5_side.jpg?v=fb1b335d), [9M17](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/types/mil_ahe_mi4_9m17_side.jpg?v=8bf70f66), [mixed](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/types/mil_ahe_mi4_mixed_side.jpg?v=40344222). `tools/gallery.py` draws these pictures from the finished files. They are not game screenshots: lighting and shaders in PR look different.
 
 **Vietnamese Mi-4** (`nva_` prefix), the same helicopters in the paint of the Vietnam People's Air Force:
 
 | | |
 |---|---|
-| ![Transport](preview/nva/transport.jpg) | ![S-5](preview/nva/s5.jpg) |
+| [![Transport](preview/nva/transport.jpg)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/nva/transport.jpg?v=9bd576e3) | [![S-5](preview/nva/s5.jpg)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/nva/s5.jpg?v=7699d547) |
 | **`nva_the_mi4`**: transport | **`nva_ahe_mi4_s5`**: 4 rocket pods |
-| ![9M17](preview/nva/9m17.jpg) | ![Mixed](preview/nva/mixed.jpg) |
+| [![9M17](preview/nva/9m17.jpg)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/nva/9m17.jpg?v=5f81f84f) | [![Mixed](preview/nva/mixed.jpg)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/nva/mixed.jpg?v=612b27a5) |
 | **`nva_ahe_mi4_9m17`**: 4 Falanga missiles | **`nva_ahe_mi4_mixed`**: 2 rocket pods and 2 Falangas |
 
 **Close-ups** (`tools/closeups.py`):
 
 | | |
 |---|---|
-| ![Pilots' cockpit](preview/5_cockpit.png) Pilots' cockpit | ![Details](preview/6_details.png) Louvred lid and nose leg, step, wheel, leg bracket, shut CAS door, windshield |
+| [![Pilots' cockpit](preview/5_cockpit.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/5_cockpit.png?v=7651aa08) Pilots' cockpit | [![Details](preview/6_details.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/6_details.png?v=e439adf6) Louvred lid and nose leg, step, wheel, leg bracket, shut CAS door, windshield |
 
 **Status (30 December 2026, version 32):** the helicopters load in game on Test Airfield, and issues found on in-game screenshots have been fixed. Versions 30 to 32 are checked by scripts and on pictures of the finished files, but **not yet seen in game**.
 
@@ -182,12 +182,12 @@ Every triangle of the finished files, hidden lines removed. `python3 mil_the_mi4
 
 | | |
 |---|---|
-| ![General view](preview/wireframe/1_general.png) General view | ![Front](preview/wireframe/3_front.png) Front |
-| ![Left](preview/wireframe/2_left.png) Left | ![Right](preview/wireframe/5_right.png) Right |
-| ![Pilot's seat](preview/wireframe/6_cockpit_pilot.png) Cockpit from the pilot's seat | ![Co-pilot's seat](preview/wireframe/7_cockpit_copilot.png) Cockpit from the co-pilot's seat |
-| ![Instrument panel](preview/wireframe/8_cockpit_panel.png) Instrument panel | ![Top](preview/wireframe/4_top.png) Top |
-| ![Open door](preview/wireframe/10_door_open.png) Cabin door, open on the transport | ![Shut door](preview/wireframe/11_door_shut.png) Cabin door, shut on the CAS versions |
-| ![Rear](preview/wireframe/12_rear.png) Rear, left side | ![CAS](preview/wireframe/9_cas_mixed.png) CAS version with rockets and missiles |
+| [![General view](preview/wireframe/1_general.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/wireframe/1_general.png?v=9f54fb50) General view | [![Front](preview/wireframe/3_front.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/wireframe/3_front.png?v=5f6b9e6f) Front |
+| [![Left](preview/wireframe/2_left.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/wireframe/2_left.png?v=d3918aab) Left | [![Right](preview/wireframe/5_right.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/wireframe/5_right.png?v=b5ef97c3) Right |
+| [![Pilot's seat](preview/wireframe/6_cockpit_pilot.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/wireframe/6_cockpit_pilot.png?v=9710d312) Cockpit from the pilot's seat | [![Co-pilot's seat](preview/wireframe/7_cockpit_copilot.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/wireframe/7_cockpit_copilot.png?v=124624a3) Cockpit from the co-pilot's seat |
+| [![Instrument panel](preview/wireframe/8_cockpit_panel.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/wireframe/8_cockpit_panel.png?v=42efe9cd) Instrument panel | [![Top](preview/wireframe/4_top.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/wireframe/4_top.png?v=6086359c) Top |
+| [![Open door](preview/wireframe/10_door_open.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/wireframe/10_door_open.png?v=6caba7f0) Cabin door, open on the transport | [![Shut door](preview/wireframe/11_door_shut.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/wireframe/11_door_shut.png?v=514b84e8) Cabin door, shut on the CAS versions |
+| [![Rear](preview/wireframe/12_rear.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/wireframe/12_rear.png?v=18a458b1) Rear, left side | [![CAS](preview/wireframe/9_cas_mixed.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/wireframe/9_cas_mixed.png?v=eaa4b10d) CAS version with rockets and missiles |
 
 [↑ Table of contents](#table-of-contents)
 
@@ -299,7 +299,7 @@ Rocket pods and rockets, guidance, damage and sounds of the missile (`hot2_missi
 [↑ Table of contents](#table-of-contents)
 
 ## Gondola gun
-![View through the sight](preview/7_gunner.png)
+[![View through the sight](preview/7_gunner.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/7_gunner.png?v=f6828dfa)
 
 Every Mi-4 has it. It looks like the 12.7 mm Afanasev A-12.7 of the real machine and fires as the 7.62 mm PKT of the PR vehicles. The mesh is ours (`tools/ubt.py`), made after a side photo of the gun; the texture and the sounds are stock. `mil_the_mi4_ubt` starts from the settings of the stock Berezin UBT and takes from the PKT on the T-72 and BTR the round (`762_54_g3`, 855 m/s), recoil, spread, overheating, 900 rounds per minute, boxes of 250 rounds and the sounds. Every version has one box in the gun and five spare; the CAS versions use the same setup under their own name, `mil_ahe_mi4_ubt`. The bullet leaves the muzzle (`fire.projectileStartPosition`), 15 cm under the sight, and the gun is raised by 0.18° in the mount, so the sight is zeroed at 200 m (`ZERO` in `tools/conf.py`). Calculated: 12 cm low at 10 m, within 7 cm from 50 to 200 m, about 40 cm low at 300 m.
 - It turns 30° to each side and 55° down, the limits of the real mount, and 4° up. The pivot sits 2 cm in front of the plate, so a small notch is enough for all angles, and nothing of the hull turns with the gunner. The gunner's eye swings around the pivot 42 cm behind it and must stay inside the gondola, because the game does not draw faces seen from behind. `tools/ubt_check.py` turns the finished gun through 169 directions, tests every edge of it against every triangle of the helicopter, measures the view and draws it to `preview/ubt`.

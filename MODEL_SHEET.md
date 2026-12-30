@@ -27,9 +27,9 @@ From the [Guidelines for Community Assets](https://realitymod.gitlab.io/public/R
 
 | PR asks for | Here |
 |---|---|
-| Wireframe, edged faces and plain views from the side, top and front | [wireframe](preview/sheet/3_wireframe.png), [edged faces](preview/sheet/2_edged.png), [plain](preview/sheet/1_plain.png) |
+| Wireframe, edged faces and plain views from the side, top and front | [wireframe](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/3_wireframe.png?v=65da1c8f), [edged faces](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/2_edged.png?v=fc454ed5), [plain](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/1_plain.png?v=a1e922eb) |
 | Triangle count beside every picture | written in the pictures |
-| UV of every object | [outside](preview/uv/mil_the_mi4_c_lines.png), [cockpit](preview/uv/mil_the_mi4_pit_c_lines.png), [cabin](preview/uv/mil_the_mi4_cockpit_c_lines.png), [racks](preview/uv/mil_ahe_mi4_racks_c_lines.png), [missile](preview/uv/ru_at_9m17m_c_lines.png) |
+| UV of every object | [outside](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/mil_the_mi4_c_lines.png?v=5ce20565), [cockpit](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/mil_the_mi4_pit_c_lines.png?v=9893a48a), [cabin](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/mil_the_mi4_cockpit_c_lines.png?v=f21ddc17), [racks](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/mil_ahe_mi4_racks_c_lines.png?v=463d17cb), [missile](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/ru_at_9m17m_c_lines.png?v=4990d725) |
 | Few texture sheets, UV space used | the hull has one 2048 sheet |
 | At least 3 px between UV pieces | 4 px or more between parts, 3 px or more between the faces of one part |
 | Last LOD under 300 triangles, with one material | hull 290, wreck 298 |
@@ -44,15 +44,15 @@ Every picture carries its own triangle count. Plain faces show smoothing errors,
 
 | | |
 |---|---|
-| ![Plain](preview/sheet/1_plain.png) Plain, the normals of the model | ![Edged faces](preview/sheet/2_edged.png) Edged faces |
-| ![Wireframe](preview/sheet/3_wireframe.png) Wireframe | ![LODs](preview/sheet/4_lods.png) All LODs, and their real size on the screen |
-| ![Wreck](preview/sheet/5_wreck.png) Wreck | ![Collision](preview/sheet/6_collision.png) Collision meshes |
-| ![Checker](preview/sheet/7_checker.png) Checker: stretch and direction of the UV | ![Density](preview/sheet/8_density.png) Texture density |
-| ![Seams](preview/sheet/9_seams.png) Where the UV is cut | ![Moving parts](preview/sheet/10_parts.png) Moving parts |
-| ![Bake](preview/sheet/11_bake.png) Detailed mesh and what is baked from it | ![Textures](preview/sheet/12_textures.png) Texture sheets |
-| ![Missile](preview/sheet/13_missile.png) The missile, all its LODs | |
+| [![Plain](preview/sheet/1_plain.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/1_plain.png?v=a1e922eb) Plain, the normals of the model | [![Edged faces](preview/sheet/2_edged.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/2_edged.png?v=fc454ed5) Edged faces |
+| [![Wireframe](preview/sheet/3_wireframe.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/3_wireframe.png?v=65da1c8f) Wireframe | [![LODs](preview/sheet/4_lods.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/4_lods.png?v=8c7d8dcd) All LODs, and their real size on the screen |
+| [![Wreck](preview/sheet/5_wreck.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/5_wreck.png?v=046132e1) Wreck | [![Collision](preview/sheet/6_collision.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/6_collision.png?v=84b65161) Collision meshes |
+| [![Checker](preview/sheet/7_checker.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/7_checker.png?v=96fefc84) Checker: stretch and direction of the UV | [![Density](preview/sheet/8_density.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/8_density.png?v=041d5ee3) Texture density |
+| [![Seams](preview/sheet/9_seams.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/9_seams.png?v=be9a1f21) Where the UV is cut | [![Moving parts](preview/sheet/10_parts.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/10_parts.png?v=25aba435) Moving parts |
+| [![Bake](preview/sheet/11_bake.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/11_bake.png?v=bfda2f4e) Detailed mesh and what is baked from it | [![Textures](preview/sheet/12_textures.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/12_textures.png?v=175b873e) Texture sheets |
+| [![Missile](preview/sheet/13_missile.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/sheet/13_missile.png?v=1ad28440) The missile, all its LODs | |
 
-More: [wireframes in large size](preview/wireframe), [UV layouts](preview/uv), [all versions](preview/types), [cockpit](preview/5_cockpit.png), [details](preview/6_details.png).
+More: [wireframes in large size](preview/wireframe), [UV layouts](preview/uv), [all versions](preview/types), [cockpit](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/5_cockpit.png?v=7651aa08), [details](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/6_details.png?v=e439adf6).
 
 ## Triangles
 
@@ -150,10 +150,10 @@ The transport uses 8.2 MB, the CAS versions add 0.8 MB, the Vietnamese paint 2.8
 
 | | |
 |---|---|
-| ![Outside](preview/uv/mil_the_mi4_c_lines.png) Outside | ![Racks](preview/uv/mil_ahe_mi4_racks_c_lines.png) CAS racks and door |
-| ![Cockpit](preview/uv/mil_the_mi4_pit_c_lines.png) Pilots' cockpit | ![Cabin](preview/uv/mil_the_mi4_cockpit_c_lines.png) Cabin |
+| [![Outside](preview/uv/mil_the_mi4_c_lines.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/mil_the_mi4_c_lines.png?v=5ce20565) Outside | [![Racks](preview/uv/mil_ahe_mi4_racks_c_lines.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/mil_ahe_mi4_racks_c_lines.png?v=463d17cb) CAS racks and door |
+| [![Cockpit](preview/uv/mil_the_mi4_pit_c_lines.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/mil_the_mi4_pit_c_lines.png?v=9893a48a) Pilots' cockpit | [![Cabin](preview/uv/mil_the_mi4_cockpit_c_lines.png)](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/mil_the_mi4_cockpit_c_lines.png?v=f21ddc17) Cabin |
 
-The same over the textures: [outside](preview/uv/mil_the_mi4_c_uv.png), [cockpit](preview/uv/mil_the_mi4_pit_c_uv.png), [cabin](preview/uv/mil_the_mi4_cockpit_c_uv.png), [racks](preview/uv/mil_ahe_mi4_racks_c_uv.png), [missile](preview/uv/ru_at_9m17m_c_uv.png). The layout of the missile: [lines](preview/uv/ru_at_9m17m_c_lines.png).
+The same over the textures: [outside](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/mil_the_mi4_c_uv.png?v=f6fa8259), [cockpit](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/mil_the_mi4_pit_c_uv.png?v=f11bf348), [cabin](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/mil_the_mi4_cockpit_c_uv.png?v=a1dead02), [racks](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/mil_ahe_mi4_racks_c_uv.png?v=afbfdca6), [missile](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/ru_at_9m17m_c_uv.png?v=219e2c76). The layout of the missile: [lines](https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/preview/uv/ru_at_9m17m_c_lines.png?v=4990d725).
 
 ## Materials
 

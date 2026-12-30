@@ -1,7 +1,7 @@
 """Puts the numbers of the finished build into README.md, so nobody types them and none of them goes stale. Runs at the end of all.sh, after lods.py and uvmap.py, and reads their logs in work/mi4log.
 python3 mil_the_mi4/tools/readme.py [--check]          --check: only say which numbers are old
 Every place is found by its words. If the words were rewritten, the script stops and names the place: then change the pattern here too."""
-import re, sys
+import hashlib, re, sys
 from pathlib import Path
 import cas, falanga as F
 
@@ -38,4 +38,16 @@ put(r"(\d+) rivets and screws are painted", find("build", r"rivets on the textur
 put(r"The outline changes by ([\d.]+)–([\d.]+) %, at the last step by ([\d.]+) %", min(change[:-1]), max(change[:-1]), round(change[-1])); put(r"smallest gap in the finished files is (\d+) px outside and (\d+) px in the cabin", gap["mil_the_mi4"], gap["mil_the_mi4_cockpit"])
 put(r"\*\*Textures\*\*, ([\d.]+) MB for the transport, ([\d.]+) MB more for the CAS versions and ([\d.]+) MB more for the Vietnamese paint", "%.1f" % size("mil_the_mi4"), "%.1f" % size("mil_ahe", F.N), "%.1f" % size("nva_"))
 print("\n".join(OLD) or "nothing old")
-if "--check" not in sys.argv: FILE.write_text(T); print(f"README.md: {len(OLD)} numbers renewed")
+
+
+def fresh(t):
+    """Links to pictures get a mark made from the content of the file. GitHub opens a picture under an address that browsers keep for long, so a new picture showed up as the old one; a changed file now has a changed address. May run again and again."""
+    raw = "https://raw.githubusercontent.com/kaskad737/mil_the_mi4/master/"; pic = r"preview/[^)?\s]+\.(?:png|jpg)"
+    t = re.sub(rf"\[(!\[[^\]]*\]\({pic}\))\]\({raw}{pic}\?v=\w+\)", r"\1", t); t = re.sub(rf"\({raw}({pic})\?v=\w+\)", r"(\1)", t)          # back to the plain form
+    new = lambda f: f"({raw}{f}?v={hashlib.md5((ROOT / 'mil_the_mi4' / f).read_bytes()).hexdigest()[:8]})"
+    return re.sub(rf"(!?)\[([^\]]*)\]\(({pic})\)", lambda m: f"[![{m[2]}]({m[3]})]{new(m[3])}" if m[1] else f"[{m[2]}]{new(m[3])}", t)
+
+
+if "--check" not in sys.argv:
+    T = fresh(T); s = ROOT / "mil_the_mi4/MODEL_SHEET.md"; s.write_text(fresh(s.read_text()))
+    FILE.write_text(T); print(f"README.md: {len(OLD)} numbers renewed")
